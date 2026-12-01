@@ -41,6 +41,9 @@ public final class EquipTooltip {
             if (tpl > 0) {
                 add.add(Component.translatable("tooltip.shincolle.equip.triple_shot", tpl).withStyle(ChatFormatting.AQUA));
             }
+            if (Equipment.isClusterBomb(eq)) {
+                add.add(Component.translatable("tooltip.shincolle.equip.cluster").withStyle(ChatFormatting.AQUA));
+            }
             if (Equipment.isTorpedo(eq)) {
                 add.add(Component.translatable("tooltip.shincolle.equip.torpedo").withStyle(ChatFormatting.AQUA));
             }

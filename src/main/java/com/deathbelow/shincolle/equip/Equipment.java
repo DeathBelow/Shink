@@ -101,6 +101,11 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
         return e.id.equals("cannon_15in_quad") ? 0.2F : 0.15F;
     }
 
+    /** Cluster bombs: heavy shells drop bomblets along their arc. */
+    public static boolean isClusterBomb(Equipment e) {
+        return e.id.equals("shell_cluster_bomb");
+    }
+
     /** Torpedoes turn heavy attacks on the water into torpedo runs. */
     public static boolean isTorpedo(Equipment e) {
         return e.kind == Kind.TORPEDO || e.kind == Kind.HEAVY_TORPEDO;
@@ -188,5 +193,6 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
             // special shells
             new Equipment("shell_type1_ap", Kind.HEAVY_SHELL, 1000,           s(0, 4F, 0, 0, 0, -.04F, 2, .06F, .04F, 0, 0, 0, 0, 0)),
             new Equipment("shell_type3", Kind.HEAVY_SHELL, 2000,              s(0, 2F, 0, 0, 0, -.04F, 4, 0, .10F, 0, 6F, 0, 0, 0)),
+            new Equipment("shell_cluster_bomb", Kind.HEAVY_SHELL, 4000,       s(0, 0, 8F, 0, -.3F, -.01F, -2, 0, 0, 0, 0, 0, 0, 0)),
             new Equipment("shell_depleted_uranium", Kind.HEAVY_SHELL, 4500,   s(0, 6F, 0, 0, 0, -.06F, 3, .09F, .06F, 0, 0, 0, 0, 0)));
 }

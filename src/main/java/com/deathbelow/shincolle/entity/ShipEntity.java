@@ -138,7 +138,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private Equipment.Stats equipStats = Equipment.Stats.NONE;
     /** Gun mounts: chance that one trigger pull fires two (twin mounts) or three (triple/quad turrets) shots. */
     private float doubleShot, tripleShot;
-    private boolean hasTorpedoes;
+    private boolean hasTorpedoes, hasCluster;
 
     protected ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
         super(type, level);
@@ -162,19 +162,21 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private void updateEquipment() {
         Equipment.Stats sum = Equipment.Stats.NONE;
         float dbl = 0, tpl = 0;
-        boolean torp = false;
+        boolean torp = false, cluster = false;
         for (ItemStack stack : equipment.getItems()) {
             if (stack.getItem() instanceof EquipmentItem item) {
                 sum = sum.plus(item.equipment().stats());
                 dbl += Equipment.doubleShotChance(item.equipment());
                 tpl += Equipment.tripleShotChance(item.equipment());
                 torp |= Equipment.isTorpedo(item.equipment());
+                cluster |= Equipment.isClusterBomb(item.equipment());
             }
         }
         this.equipStats = sum;
         this.doubleShot = Math.min(dbl, 0.6F);
         this.tripleShot = Math.min(tpl, 0.5F);
         this.hasTorpedoes = torp;
+        this.hasCluster = cluster;
         if (this.level().isClientSide()) {
             return;
         }
@@ -197,7 +199,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     /** Ticks between shots, after equipment. */
     public int getAttackInterval() {
-        return Math.max(5, Math.round(stats().attackInterval() / (1.0F + Math.max(0.0F, equipStats.fireRate()))));
+        return Math.max(5, Math.round(stats().attackInterval() / (1.0F + Math.max(-0.5F, equipStats.fireRate()))));
     }
 
     /** Ticks between heavy shots, after equipment. */
@@ -595,6 +597,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             } else {
                 shell.setPos(this.getX(), this.getY() + this.getBbHeight() * 0.8, this.getZ());
                 shell.launchAt(target, getHeavyDamage(), i);
+                if (hasCluster) {
+                    shell.makeCluster();
+                }
             }
             server.addFreshEntity(shell);
         }

@@ -31,6 +31,11 @@ public class HeavyShell extends Projectile implements ItemSupplier {
     private static final EntityDataAccessor<Vector3fc> DATA_START = SynchedEntityData.defineId(HeavyShell.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Vector3fc> DATA_VEL = SynchedEntityData.defineId(HeavyShell.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Boolean> DATA_TORPEDO = SynchedEntityData.defineId(HeavyShell.class, EntityDataSerializers.BOOLEAN);
+    /** 0 normal shell, 1 cluster bomb (drops bomblets), 2 bomblet. */
+    private static final EntityDataAccessor<Integer> DATA_CLUSTER = SynchedEntityData.defineId(HeavyShell.class, EntityDataSerializers.INT);
+    private static final net.minecraft.core.particles.DustParticleOptions RED_TRAIL =
+            new net.minecraft.core.particles.DustParticleOptions(0xE01818, 1.2F);
+    private double radius = RADIUS;
     private static final double TORPEDO_SPEED = 0.5;
     public static final double RADIUS = 3.5;
     private static final double SPEED = 0.7;  // blocks per tick, horizontally
@@ -57,6 +62,34 @@ public class HeavyShell extends Projectile implements ItemSupplier {
         builder.define(DATA_START, new Vector3f());
         builder.define(DATA_VEL, new Vector3f());
         builder.define(DATA_TORPEDO, false);
+        builder.define(DATA_CLUSTER, 0);
+    }
+
+    /**
+     * Cluster bomb (original "Cluster Bomb" shell): on its way it drops a bomblet every 8 ticks
+     * (ticks 8-40), each falling along its own arc and bursting for half damage in a smaller blast.
+     */
+    public void makeCluster() {
+        this.entityData.set(DATA_CLUSTER, 1);
+        if (salvo == null) {
+            salvo = new java.util.HashMap<>();
+        }
+    }
+
+    private void dropBomblet(ServerLevel server) {
+        HeavyShell b = new HeavyShell(ModEntities.HEAVY_SHELL.get(), server);
+        b.setOwner(this.getOwner());
+        b.setPos(this.getX(), this.getY() - 0.3, this.getZ());
+        Vec3 step = positionAt(age).subtract(positionAt(age - 1));
+        b.damage = this.damage * 0.5F;
+        b.radius = 2.5;
+        b.salvo = this.salvo;
+        b.flightTicks = MAX_LIFE;
+        b.entityData.set(DATA_CLUSTER, 2);
+        b.entityData.set(DATA_GRAVITY, 0.06F);
+        b.entityData.set(DATA_START, new Vector3f((float) b.getX(), (float) b.getY(), (float) b.getZ()));
+        b.entityData.set(DATA_VEL, new Vector3f((float) step.x, (float) Math.min(step.y, 0.1), (float) step.z));
+        server.addFreshEntity(b);
     }
 
     public boolean isTorpedo() {
@@ -168,10 +201,16 @@ public class HeavyShell extends Projectile implements ItemSupplier {
             if (isTorpedo()) {
                 this.level().addParticle(ParticleTypes.BUBBLE, this.getX(), this.getY(), this.getZ(), 0.0, 0.05, 0.0);
                 this.level().addParticle(ParticleTypes.FISHING, this.getX(), this.getY() + 0.3, this.getZ(), 0.0, 0.0, 0.0);
+            } else if (this.entityData.get(DATA_CLUSTER) > 0) {
+                this.level().addParticle(RED_TRAIL, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
             } else {
                 this.level().addParticle(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
             }
             return;
+        }
+        if (this.entityData.get(DATA_CLUSTER) == 1 && age >= 8 && age <= 40 && age % 8 == 0
+                && this.level() instanceof ServerLevel server) {
+            dropBomblet(server);
         }
         // Reached the aim point (targets on the water have no block to hit), fell into the sea, or flew too long.
         if (age >= flightTicks || (this.isInWater() && !isTorpedo()) || age > MAX_LIFE) {
@@ -192,7 +231,7 @@ public class HeavyShell extends Projectile implements ItemSupplier {
             return;
         }
         if (this.getOwner() instanceof ShipEntity ship) {
-            for (LivingEntity e : server.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(RADIUS),
+            for (LivingEntity e : server.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius),
                     e -> e.isAlive() && isEnemy(ship, e))) {
                 float dmg = damage + ship.specialDamageAgainst(e);
                 if (ship.getRandom().nextFloat() < ship.getCritChance()) {

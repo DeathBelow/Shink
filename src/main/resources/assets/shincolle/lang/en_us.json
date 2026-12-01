@@ -218,5 +218,7 @@
   "gui.shincolle.turret.tip": "On: while sitting she still fires at targets in range, without moving (turret). Off: sitting means she holds fire.",
   "tooltip.shincolle.equip.double_shot": "Twin mount: %s%% chance a shot fires twice (light: double damage, heavy: two shells)",
   "tooltip.shincolle.equip.triple_shot": "Triple turret: %s%% chance a shot fires three times (light: triple damage, heavy: three shells)",
-  "tooltip.shincolle.equip.torpedo": "On the water, heavy attacks at targets on or in the water become torpedoes"
+  "tooltip.shincolle.equip.torpedo": "On the water, heavy attacks at targets on or in the water become torpedoes",
+  "item.shincolle.shell_cluster_bomb": "Cluster Bomb",
+  "tooltip.shincolle.equip.cluster": "Heavy shells drop bomblets along their arc (half damage each)"
 }
