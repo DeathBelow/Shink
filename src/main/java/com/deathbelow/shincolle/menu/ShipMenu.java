@@ -1,6 +1,7 @@
 package com.deathbelow.shincolle.menu;
 
 import com.deathbelow.shincolle.entity.ShipEntity;
+import com.deathbelow.shincolle.equip.EquipmentItem;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.Entity;
@@ -11,7 +12,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Ship screen: the ship's cargo (3 x 6) plus the player's inventory.
+ * Ship screen: the ship's cargo (3 x 6), her 6 equipment slots, plus the player's inventory.
  * Slot positions match the original GuiShipInventory texture.
  * Buttons go through vanilla's menu-button packet, handled in {@link #clickMenuButton}.
  */
@@ -33,11 +34,26 @@ public class ShipMenu extends AbstractContainerMenu {
         SimpleContainer cargo = ship.getCargo();
         this.cargoSize = cargo.getContainerSize();
         cargo.startOpen(playerInv.player);
+        SimpleContainer equip = ship.getEquipment();
+        equip.startOpen(playerInv.player);
 
         for (int row = 0; row < 6; row++) {
             for (int col = 0; col < 3; col++) {
                 addSlot(new Slot(cargo, col + row * 3, 8 + col * 18, 18 + row * 18));
             }
+        }
+        for (int i = 0; i < ShipEntity.EQUIP_SLOTS; i++) {
+            addSlot(new Slot(equip, i, 144, 18 + i * 18) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return stack.getItem() instanceof EquipmentItem;
+                }
+
+                @Override
+                public int getMaxStackSize() {
+                    return 1;
+                }
+            });
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -97,6 +113,7 @@ public class ShipMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
         ship.getCargo().stopOpen(player);
+        ship.getEquipment().stopOpen(player);
     }
 
     @Override
@@ -108,12 +125,17 @@ public class ShipMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         ItemStack copy = stack.copy();
         int total = this.slots.size();
-        if (index < cargoSize) {
-            if (!moveItemStackTo(stack, cargoSize, total, true)) {
+        int shipSlots = cargoSize + ShipEntity.EQUIP_SLOTS;
+        if (index < shipSlots) {
+            if (!moveItemStackTo(stack, shipSlots, total, true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (!moveItemStackTo(stack, 0, cargoSize, false)) {
-            return ItemStack.EMPTY;
+        } else {
+            // Equipment goes onto the ship first, everything else (and spare equipment) into the cargo.
+            boolean moved = stack.getItem() instanceof EquipmentItem && moveItemStackTo(stack, cargoSize, shipSlots, false);
+            if (!moved && !moveItemStackTo(stack, 0, cargoSize, false)) {
+                return ItemStack.EMPTY;
+            }
         }
         if (stack.isEmpty()) {
             slot.setByPlayer(ItemStack.EMPTY);

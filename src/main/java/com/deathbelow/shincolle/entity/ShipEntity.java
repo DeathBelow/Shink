@@ -3,7 +3,10 @@ package com.deathbelow.shincolle.entity;
 import com.deathbelow.shincolle.ModSounds;
 import com.deathbelow.shincolle.ModItems;
 import com.deathbelow.shincolle.ShinColle;
+import com.deathbelow.shincolle.equip.Equipment;
+import com.deathbelow.shincolle.equip.EquipmentItem;
 import com.deathbelow.shincolle.menu.ShipMenu;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
@@ -39,7 +42,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
@@ -104,12 +106,111 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     public static final int CARGO_SIZE = 18;
     private final SimpleContainer cargo = new SimpleContainer(CARGO_SIZE);
 
+    // Equipment: 6 slots; bonuses are summed whenever a slot changes.
+    public static final int EQUIP_SLOTS = 6;
+    private static final Identifier EQUIP_BONUS = Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, "equipment");
+    /** Heavy gear can't slow a ship below half her base speed (the original could reach ~0). */
+    private static final float MIN_SPEED_FACTOR = -0.5F;
+    private static final float MAX_DEFENSE = 0.75F, MAX_DODGE = 0.5F;
+    private final SimpleContainer equipment = new SimpleContainer(EQUIP_SLOTS) {
+        @Override
+        public int getMaxStackSize() {
+            return 1;
+        }
+
+        @Override
+        public boolean canPlaceItem(int slot, ItemStack stack) {
+            return stack.getItem() instanceof EquipmentItem;
+        }
+    };
+    private Equipment.Stats equipStats = Equipment.Stats.NONE;
+
     protected ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
         super(type, level);
         // Ships stand on water; open water is as good as land for pathing.
         this.setPathfindingMalus(PathType.WATER, 0.0F);
         this.setPathfindingMalus(PathType.WATER_BORDER, 0.0F);
         this.moveControl = new ShipMoveControl(this);
+        this.equipment.addListener(c -> updateEquipment());
+    }
+
+    // ------------------------------------------------------------------ equipment
+
+    public SimpleContainer getEquipment() {
+        return equipment;
+    }
+
+    /** Sum of all equipped items' bonuses (both sides; the client copy is filled while her screen is open). */
+    public Equipment.Stats equipStats() {
+        return equipStats;
+    }
+
+    private void updateEquipment() {
+        Equipment.Stats sum = Equipment.Stats.NONE;
+        for (ItemStack stack : equipment.getItems()) {
+            Equipment.Stats s = EquipmentItem.statsOf(stack);
+            if (s != null) {
+                sum = sum.plus(s);
+            }
+        }
+        this.equipStats = sum;
+        if (this.level().isClientSide()) {
+            return;
+        }
+        setEquipModifier(Attributes.MAX_HEALTH, sum.hp(), AttributeModifier.Operation.ADD_VALUE);
+        setEquipModifier(Attributes.ATTACK_DAMAGE, sum.firepower(), AttributeModifier.Operation.ADD_VALUE);
+        setEquipModifier(Attributes.MOVEMENT_SPEED, Math.max(MIN_SPEED_FACTOR, sum.speed()), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        setEquipModifier(Attributes.KNOCKBACK_RESISTANCE, sum.knockback(), AttributeModifier.Operation.ADD_VALUE);
+        if (this.getHealth() > this.getMaxHealth()) {
+            this.setHealth(this.getMaxHealth());
+        }
+    }
+
+    private void setEquipModifier(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
+                                  double value, AttributeModifier.Operation op) {
+        AttributeInstance inst = this.getAttribute(attribute);
+        if (inst != null) {
+            inst.addOrReplacePermanentModifier(new AttributeModifier(EQUIP_BONUS, value, op));
+        }
+    }
+
+    /** Ticks between shots, after equipment. */
+    public int getAttackInterval() {
+        return Math.max(5, Math.round(stats().attackInterval() / (1.0F + Math.max(0.0F, equipStats.fireRate()))));
+    }
+
+    /** Gun range in blocks, after equipment. */
+    public float getAttackRange() {
+        return stats().attackRange() + equipStats.range();
+    }
+
+    public float getHitChance() {
+        return Mth.clamp(HIT_CHANCE + equipStats.accuracy(), 0.05F, 1.0F);
+    }
+
+    public float getCritChance() {
+        return Mth.clamp(equipStats.crit(), 0.0F, 1.0F);
+    }
+
+    public float getDefense() {
+        return Mth.clamp(equipStats.defense(), 0.0F, MAX_DEFENSE);
+    }
+
+    public float getDodge() {
+        return Mth.clamp(equipStats.dodge(), 0.0F, MAX_DODGE);
+    }
+
+    /** Equipment evasion and defense. Damage that ignores armor (falling into the void, /kill...) ignores these too. */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (!source.is(DamageTypeTags.BYPASSES_ARMOR) && amount > 0) {
+            if (getDodge() > 0 && this.random.nextFloat() < getDodge()) {
+                level.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY(0.5), this.getZ(), 4, 0.3, 0.2, 0.3, 0.02);
+                return false;
+            }
+            amount *= 1.0F - getDefense();
+        }
+        return super.hurtServer(level, source, amount);
     }
 
     // ------------------------------------------------------------------ water
@@ -270,7 +371,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     public boolean killedEntity(ServerLevel level, LivingEntity victim, DamageSource source) {
         // XP scales with how tough the victim was.
-        addXp(Math.max(1, Math.round(victim.getMaxHealth())));
+        addXp(Math.max(1, Math.round(victim.getMaxHealth() * (1.0F + Math.max(0.0F, equipStats.xp())))));
         this.entityData.set(DATA_KILLS, getKills() + 1);
         return super.killedEntity(level, victim, source);
     }
@@ -291,6 +392,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putInt("ShipFollowMin", getFollowMin());
         out.putInt("ShipFollowMax", getFollowMax());
         ContainerHelper.saveAllItems(out.child("ShipCargo"), cargo.getItems());
+        ContainerHelper.saveAllItems(out.child("ShipEquip"), equipment.getItems());
     }
 
     @Override
@@ -316,6 +418,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_AMMO, ammo);
         this.entityData.set(DATA_FUEL, fuel);
         in.child("ShipCargo").ifPresent(c -> ContainerHelper.loadAllItems(c, cargo.getItems()));
+        in.child("ShipEquip").ifPresent(c -> ContainerHelper.loadAllItems(c, equipment.getItems()));
+        updateEquipment();
     }
 
     public static AttributeSupplier.Builder shipAttributes(double health, double damage, double speed) {
@@ -336,7 +440,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     protected void registerGoals() {
         this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
         this.goalSelector.addGoal(2, new ShipGoals.Flee(this));
-        this.goalSelector.addGoal(3, new RangedAttackGoal(this, 1.0, stats().attackInterval(), stats().attackRange()));
+        this.goalSelector.addGoal(3, new ShipGoals.RangedAttack(this));
         this.goalSelector.addGoal(4, new ShipGoals.Follow(this));
         this.goalSelector.addGoal(5, new ShipGoals.Pickup(this));
         this.goalSelector.addGoal(6, new RandomStrollGoal(this, 0.8));
@@ -384,8 +488,18 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         double tx = target.getX();
         double ty = target.getY(0.5);
         double tz = target.getZ();
-        if (this.random.nextFloat() < HIT_CHANCE) {
+        if (this.random.nextFloat() < getHitChance()) {
             float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            if (target.isInWater()) {
+                damage += equipStats.antiSub();
+            } else if (isAirborne(target)) {
+                damage += equipStats.antiAir();
+            }
+            boolean crit = this.random.nextFloat() < getCritChance();
+            if (crit) {
+                damage *= 1.5F;
+                server.sendParticles(ParticleTypes.CRIT, tx, ty, tz, 12, 0.3, 0.3, 0.3, 0.2);
+            }
             target.hurtServer(server, this.damageSources().mobAttack(this), damage);
             server.sendParticles(ParticleTypes.EXPLOSION, tx, ty, tz, 1, 0.0, 0.0, 0.0, 0.0);
         } else {
@@ -395,6 +509,15 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             server.sendParticles(ParticleTypes.POOF, tx, target.getY(), tz, 8, 0.3, 0.2, 0.3, 0.02);
         }
         target.playSound(ModSounds.EXPLODE.get(), 0.6F, 0.9F + this.random.nextFloat() * 0.2F);
+    }
+
+    /** Flying: off the ground with at least two blocks of air below (bats, phantoms, ghasts, blazes in the air...). */
+    private static boolean isAirborne(LivingEntity target) {
+        if (target.onGround()) {
+            return false;
+        }
+        BlockPos below = target.blockPosition().below();
+        return target.level().getBlockState(below).isAir() && target.level().getBlockState(below.below()).isAir();
     }
 
     /**
@@ -670,7 +793,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
      */
     public double getFirepower() {
         double base = this.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
-        return base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1);
+        return base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1) + equipStats.firepower();
     }
 
     public SimpleContainer getCargo() {
@@ -681,6 +804,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     protected void dropEquipment(ServerLevel level) {
         super.dropEquipment(level);
         Containers.dropContents(level, this, cargo);
+        Containers.dropContents(level, this, equipment);
     }
 
     @Override

@@ -18,8 +18,11 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * Slots: 0-3 materials (Grudge, Abyssium, ammo, Polymetal), 4 fuel, 5 output.
- * When all four materials have at least 16 and the output is empty, the materials are taken
- * and a build starts; each tick of furnace fuel advances it by one tick.
+ * The player picks what to build (ships or equipment, once or on repeat). When all four materials
+ * have at least 16 and the output is empty, the materials are taken and a build starts;
+ * each tick of furnace fuel advances it by one tick.
+ * Once: all of each material (up to 64) is used, then the mode switches off.
+ * Repeat: after the first build, every build uses the same amounts again, until switched off.
  */
 public class SmallShipyardBlockEntity extends BaseContainerBlockEntity {
     public static final int SLOT_FUEL = 4;
@@ -32,6 +35,11 @@ public class SmallShipyardBlockEntity extends BaseContainerBlockEntity {
     private int fuelMax;
     private int progress;
     private int goal; // 0 = idle
+    public static final int MODE_NONE = 0, MODE_SHIP = 1, MODE_EQUIP = 2;
+    private int mode;          // what to build next
+    private boolean repeat;
+    private int buildKind = MODE_SHIP; // what the build in progress makes
+    private boolean hasRecipe;  // buildMats holds the last build's amounts
 
     /** Synced to the screen: fuel left, fuel max, progress, goal. */
     private final ContainerData data = new ContainerData() {
@@ -42,6 +50,8 @@ public class SmallShipyardBlockEntity extends BaseContainerBlockEntity {
                 case 1 -> fuelMax;
                 case 2 -> progress;
                 case 3 -> goal;
+                case 4 -> mode;
+                case 5 -> repeat ? 1 : 0;
                 default -> 0;
             };
         }
@@ -53,15 +63,31 @@ public class SmallShipyardBlockEntity extends BaseContainerBlockEntity {
                 case 1 -> fuelMax = value;
                 case 2 -> progress = value;
                 case 3 -> goal = value;
+                case 4 -> mode = value;
+                case 5 -> repeat = value != 0;
                 default -> { }
             }
         }
 
         @Override
         public int getCount() {
-            return 4;
+            return 6;
         }
     };
+
+    /** Mode button pressed: off -> once -> repeat -> off (pressing the other mode switches to it, once). */
+    public void pressMode(int pressed) {
+        if (mode != pressed) {
+            mode = pressed;
+            repeat = false;
+        } else if (!repeat) {
+            repeat = true;
+        } else {
+            mode = MODE_NONE;
+            repeat = false;
+        }
+        setChanged();
+    }
 
     public SmallShipyardBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.SMALL_SHIPYARD_BE.get(), pos, state);
@@ -70,17 +96,27 @@ public class SmallShipyardBlockEntity extends BaseContainerBlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, SmallShipyardBlockEntity be) {
         boolean changed = false;
 
-        if (be.goal == 0 && be.items.get(SLOT_OUTPUT).isEmpty()) {
+        if (be.goal == 0 && be.mode != MODE_NONE && be.items.get(SLOT_OUTPUT).isEmpty()) {
             int[] mats = new int[4];
             for (int i = 0; i < 4; i++) {
                 ItemStack s = be.items.get(i);
                 mats[i] = s.getItem() == ShipyardRecipes.materialFor(i) ? Math.min(s.getCount(), ShipyardRecipes.MAX_AMOUNT) : 0;
             }
-            if (ShipyardRecipes.canBuild(mats)) {
+            if (be.repeat && be.hasRecipe) {
+                // Repeat: the same amounts as last time, or wait until there is enough.
+                boolean enough = true;
+                for (int i = 0; i < 4; i++) {
+                    enough &= mats[i] >= be.buildMats[i];
+                }
+                mats = enough ? be.buildMats.clone() : null;
+            }
+            if (mats != null && ShipyardRecipes.canBuild(mats)) {
                 for (int i = 0; i < 4; i++) {
                     be.items.get(i).shrink(mats[i]);
                     be.buildMats[i] = mats[i];
                 }
+                be.hasRecipe = true;
+                be.buildKind = be.mode;
                 be.goal = ShipyardRecipes.buildTicks(mats);
                 be.progress = 0;
                 changed = true;
@@ -105,7 +141,12 @@ public class SmallShipyardBlockEntity extends BaseContainerBlockEntity {
                 be.fuelLeft--;
                 be.progress++;
                 if (be.progress >= be.goal) {
-                    be.items.set(SLOT_OUTPUT, ShipyardRecipes.rollShip(be.buildMats, level.getRandom()));
+                    be.items.set(SLOT_OUTPUT, be.buildKind == MODE_EQUIP
+                            ? ShipyardRecipes.rollEquipment(be.buildMats, level.getRandom())
+                            : ShipyardRecipes.rollShip(be.buildMats, level.getRandom()));
+                    if (!be.repeat) {
+                        be.mode = MODE_NONE; // "once" is done
+                    }
                     be.goal = 0;
                     be.progress = 0;
                     changed = true;
@@ -155,6 +196,10 @@ public class SmallShipyardBlockEntity extends BaseContainerBlockEntity {
         out.putInt("FuelMax", fuelMax);
         out.putInt("Progress", progress);
         out.putInt("Goal", goal);
+        out.putInt("Mode", mode);
+        out.putBoolean("Repeat", repeat);
+        out.putInt("BuildKind", buildKind);
+        out.putBoolean("HasRecipe", hasRecipe);
         for (int i = 0; i < 4; i++) {
             out.putInt("Mat" + i, buildMats[i]);
         }
@@ -169,6 +214,10 @@ public class SmallShipyardBlockEntity extends BaseContainerBlockEntity {
         fuelMax = in.getIntOr("FuelMax", 0);
         progress = in.getIntOr("Progress", 0);
         goal = in.getIntOr("Goal", 0);
+        mode = in.getIntOr("Mode", MODE_NONE);
+        repeat = in.getBooleanOr("Repeat", false);
+        buildKind = in.getIntOr("BuildKind", MODE_SHIP);
+        hasRecipe = in.getBooleanOr("HasRecipe", false);
         for (int i = 0; i < 4; i++) {
             buildMats[i] = in.getIntOr("Mat" + i, 0);
         }

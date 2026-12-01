@@ -21,7 +21,7 @@ public class ShipyardMenu extends AbstractContainerMenu {
 
     /** Client side. */
     public ShipyardMenu(int id, Inventory playerInv) {
-        this(id, playerInv, new SimpleContainer(SmallShipyardBlockEntity.SLOTS), new SimpleContainerData(4));
+        this(id, playerInv, new SimpleContainer(SmallShipyardBlockEntity.SLOTS), new SimpleContainerData(6));
     }
 
     public ShipyardMenu(int id, Inventory playerInv, Container container, ContainerData data) {
@@ -71,6 +71,18 @@ public class ShipyardMenu extends AbstractContainerMenu {
     public int fuelMax() { return data.get(1); }
     public int progress() { return data.get(2); }
     public int goal() { return data.get(3); }
+    public int mode() { return data.get(4); }
+    public boolean repeat() { return data.get(5) != 0; }
+
+    /** Buttons: 0 = Ships, 1 = Equipment. */
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if ((id == 0 || id == 1) && container instanceof SmallShipyardBlockEntity be) {
+            be.pressMode(id == 0 ? SmallShipyardBlockEntity.MODE_SHIP : SmallShipyardBlockEntity.MODE_EQUIP);
+            return true;
+        }
+        return false;
+    }
 
     /** True when the material slots don't yet hold 16 of each. */
     public boolean missingMaterials() {

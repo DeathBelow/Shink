@@ -144,5 +144,76 @@ public final class ShipGoals {
         }
     }
 
+    /**
+     * Cannon fire, like vanilla's ranged attack goal, but the interval and range are read every time
+     * so equipment changes take effect at once.
+     */
+    public static class RangedAttack extends Goal {
+        private final ShipEntity ship;
+        private LivingEntity target;
+        private int cooldown = -1;
+        private int seeTime;
+
+        public RangedAttack(ShipEntity ship) {
+            this.ship = ship;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity t = ship.getTarget();
+            if (t == null || !t.isAlive()) {
+                return false;
+            }
+            target = t;
+            return true;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse() || (target != null && target.isAlive() && !ship.getNavigation().isDone());
+        }
+
+        @Override
+        public void stop() {
+            target = null;
+            seeTime = 0;
+            cooldown = -1;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (target == null) {
+                return;
+            }
+            float range = ship.getAttackRange();
+            double distSqr = ship.distanceToSqr(target.getX(), target.getY(), target.getZ());
+            boolean canSee = ship.getSensing().hasLineOfSight(target);
+            seeTime = canSee ? seeTime + 1 : 0;
+            if (distSqr <= range * range && seeTime >= 5) {
+                ship.getNavigation().stop();
+            } else {
+                ship.getNavigation().moveTo(target, 1.0);
+            }
+            ship.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            if (--cooldown == 0) {
+                if (!canSee || distSqr > range * range) {
+                    cooldown = 1; // try again next tick
+                    return;
+                }
+                float power = net.minecraft.util.Mth.clamp((float) Math.sqrt(distSqr) / range, 0.1F, 1.0F);
+                ship.performRangedAttack(target, power);
+                cooldown = ship.getAttackInterval();
+            } else if (cooldown < 0) {
+                cooldown = ship.getAttackInterval();
+            }
+        }
+    }
+
     private ShipGoals() {}
 }

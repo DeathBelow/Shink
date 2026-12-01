@@ -38,7 +38,10 @@ Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn 
 - [~] Leveling + XP — XP from kills, cap 150, HP/damage growth done; training book TODO
 - [ ] Morale / emotion system + emotes
 - [x] Ammo & grudge (fuel) consumption — per-shot ammo by gun class, fuel burn, hand-loading, cargo auto-restock
-- [ ] Equipment slots (cannon, torpedo, airplane, radar, armor, turbine, catapult, drum, flare, searchlight, machinegun, compass, ammo)
+- [~] Equipment — 6 slots on the ship screen; 29 small-build items (single/twin cannons, AA guns, torpedoes, armor, radar/sonar,
+      shells, compass, flare, searchlight) with HP, firepower, defense, fire rate, speed (floored at 50%), range, crit, accuracy,
+      evasion, anti-air, anti-sub, knockback, XP. TODO: large-build items, aircraft, turbines, catapults, drums, night effects
+      of flare/searchlight, ammo/fuel cost of heavy gear, double/triple hits, enchanting
 - [~] Ship screen — reworked with tabs (Status / Combat / Behavior) + tooltips: cargo, stats, HP/XP/ammo/fuel bars, Resupply, rename,
       combat on/off, On-sight, Flee HP%, Follow min/max, Pick up items. TODO as systems arrive: equipment slots, kills,
       armor/move stats, marriage, formation, emotion icon, kanji name + class badge, anti-air/anti-sub, timekeeper,
@@ -52,7 +55,7 @@ Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn 
 - [ ] Ship tank (store ship as item), spawn eggs, Kaitai Hammer (dismantle)
 
 ## 4. Blocks & machines
-- [~] Small Shipyard — builds ships (original rules, model, GUI art); equipment building TODO; Kongou moves to Large Shipyard later
+- [~] Small Shipyard — Ships / Equipment mode buttons (once or repeat), original roll rules; Kongou moves to Large Shipyard later
 - [ ] Large Shipyard (multiblock: Grudge Heavy / Polymetal)
 - [ ] Crane (`TileEntityCrane`) — ship loading/unloading
 - [ ] Admiral's Desk + Book + Radar (`GuiDesk`, `GuiBook`)

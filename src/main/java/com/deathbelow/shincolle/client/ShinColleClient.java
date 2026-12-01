@@ -26,6 +26,7 @@ public final class ShinColleClient {
         modBus.addListener(ShinColleClient::registerLayers);
         modBus.addListener(ShinColleClient::registerRenderers);
         modBus.addListener(ShinColleClient::registerScreens);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(EquipTooltip::onTooltip);
     }
 
     private static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {

@@ -1,6 +1,8 @@
 package com.deathbelow.shincolle.block;
 
 import com.deathbelow.shincolle.ModItems;
+import com.deathbelow.shincolle.equip.Equipment;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.util.RandomSource;
@@ -8,7 +10,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Small Shipyard rules, after the original SmallRecipes / ShipCalc:
+ * Small Shipyard rules, after the original SmallRecipes / ShipCalc / EquipCalc:
  * - each of the 4 materials needs 16..64; all of each stack goes in
  * - build time grows with the total (64 mats = 1 min ... 256 mats = 8 min of fuel)
  * - the ship is rolled from the material mix: every ship has a "typical total" (mean),
@@ -75,6 +77,53 @@ public final class ShipyardRecipes {
             }
         }
         return new ItemStack(SHIPS.get(0).egg().get());
+    }
+
+    /**
+     * Equipment roll, like the original small build: first the category (each has a typical total,
+     * lowered by its preferred material), then an item of that category - more materials favour the rarer ones.
+     */
+    public static ItemStack rollEquipment(int[] mats, RandomSource random) {
+        int total = mats[0] + mats[1] + mats[2] + mats[3];
+        Equipment.Kind[] kinds = Equipment.Kind.values();
+        double[] kw = new double[kinds.length];
+        for (int i = 0; i < kinds.length; i++) {
+            Equipment.Kind k = kinds[i];
+            kw[i] = weight(total, k.mean - (k.preferred >= 0 ? mats[k.preferred] : 0));
+        }
+        Equipment.Kind kind = kinds[pick(kw, random)];
+
+        List<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < Equipment.ALL.size(); i++) {
+            if (Equipment.ALL.get(i).kind() == kind) {
+                ids.add(i);
+            }
+        }
+        double[] iw = new double[ids.size()];
+        for (int i = 0; i < ids.size(); i++) {
+            iw[i] = weight(total, Equipment.ALL.get(ids.get(i)).rarity());
+        }
+        return new ItemStack(ModItems.EQUIPMENT.get(ids.get(pick(iw, random))).get());
+    }
+
+    private static double weight(int total, int mean) {
+        double d = (total - mean) / SIGMA;
+        return Math.exp(-0.5 * d * d) + 0.01;
+    }
+
+    private static int pick(double[] weights, RandomSource random) {
+        double sum = 0;
+        for (double w : weights) {
+            sum += w;
+        }
+        double r = random.nextDouble() * sum;
+        for (int i = 0; i < weights.length; i++) {
+            r -= weights[i];
+            if (r <= 0) {
+                return i;
+            }
+        }
+        return weights.length - 1;
     }
 
     private ShipyardRecipes() {}

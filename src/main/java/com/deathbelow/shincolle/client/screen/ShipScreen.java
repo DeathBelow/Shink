@@ -39,7 +39,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     private static final int TEXT = 0xFF404040;
     private static final int RED = 0xFFC02020;
     private static final int OPT_X = 174, OPT_Y = 133, OPT_W = 63;
-    private static final int STATS_X = 76, PAGES = 2;
+    private static final int STATS_X = 76, PAGES = 3;
 
     private enum Tab {
         STATUS(new ItemStack(Items.BOOK)),
@@ -176,14 +176,25 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
             list.add(new Stat("level", Component.translatable("gui.shincolle.level", level), TEXT));
             list.add(new Stat("xp", level >= ShipEntity.MAX_LEVEL ? Component.translatable("gui.shincolle.xp_max")
                     : Component.translatable("gui.shincolle.xp", ship.getXp(), ShipEntity.xpToNextLevel(level)), TEXT));
-        } else {
+        } else if (statsPage == 1) {
             list.add(new Stat("firepower", Component.translatable("gui.shincolle.firepower", String.format("%.1f", ship.getFirepower())), TEXT));
-            list.add(new Stat("reload", Component.translatable("gui.shincolle.reload", String.format("%.1f", ship.stats().attackInterval() / 20.0F)), TEXT));
+            list.add(new Stat("defense", Component.translatable("gui.shincolle.defense", pct(ship.getDefense())), TEXT));
+            list.add(new Stat("reload", Component.translatable("gui.shincolle.reload", String.format("%.1f", ship.getAttackInterval() / 20.0F)), TEXT));
             list.add(new Stat("movement", Component.translatable("gui.shincolle.movement",
                     String.format("%.2f", ship.getAttributeValue(Attributes.MOVEMENT_SPEED))), TEXT));
-            list.add(new Stat("range", Component.translatable("gui.shincolle.range", Math.round(ship.stats().attackRange())), TEXT));
+            list.add(new Stat("range", Component.translatable("gui.shincolle.range", String.format("%.1f", ship.getAttackRange()).replace(".0", "")), TEXT));
+            list.add(new Stat("accuracy", Component.translatable("gui.shincolle.accuracy", pct(ship.getHitChance())), TEXT));
+        } else {
+            list.add(new Stat("crit", Component.translatable("gui.shincolle.crit", pct(ship.getCritChance())), TEXT));
+            list.add(new Stat("dodge", Component.translatable("gui.shincolle.dodge", pct(ship.getDodge())), TEXT));
+            list.add(new Stat("anti_air", Component.translatable("gui.shincolle.anti_air", String.format("%.1f", ship.equipStats().antiAir())), TEXT));
+            list.add(new Stat("anti_sub", Component.translatable("gui.shincolle.anti_sub", String.format("%.1f", ship.equipStats().antiSub())), TEXT));
         }
         return list;
+    }
+
+    private static int pct(float v) {
+        return Math.round(v * 100);
     }
 
     private static int statY(int i) {
@@ -199,6 +210,11 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     }
 
     private void statTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        // Empty equipment slot: say what goes there.
+        if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.container == menu.getShip().getEquipment()) {
+            g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.shincolle.equip_slot.tip"), 170), mouseX, mouseY);
+            return;
+        }
         int rx = mouseX - leftPos, ry = mouseY - topPos;
         if (rx < 73 || rx > 134) {
             return;

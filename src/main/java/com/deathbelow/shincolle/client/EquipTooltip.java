@@ -1,0 +1,58 @@
+package com.deathbelow.shincolle.client;
+
+import com.deathbelow.shincolle.equip.Equipment;
+import com.deathbelow.shincolle.equip.EquipmentItem;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+
+/** Lists an equipment item's bonuses under its name. Green = good for the ship, red = a drawback. */
+public final class EquipTooltip {
+
+    public static void onTooltip(ItemTooltipEvent event) {
+        Equipment.Stats s = EquipmentItem.statsOf(event.getItemStack());
+        if (s == null) {
+            return;
+        }
+        List<Component> lines = event.getToolTip();
+        int at = Math.min(1, lines.size());
+        List<Component> add = new java.util.ArrayList<>();
+        flat(add, "hp", s.hp());
+        flat(add, "firepower", s.firepower());
+        percent(add, "defense", s.defense());
+        percent(add, "fire_rate", s.fireRate());
+        percent(add, "speed", s.speed());
+        flat(add, "range", s.range());
+        percent(add, "crit", s.crit());
+        percent(add, "accuracy", s.accuracy());
+        percent(add, "dodge", s.dodge());
+        flat(add, "anti_air", s.antiAir());
+        flat(add, "anti_sub", s.antiSub());
+        percent(add, "knockback", s.knockback());
+        percent(add, "xp", s.xp());
+        add.add(Component.translatable("tooltip.shincolle.equip.hint").withStyle(ChatFormatting.DARK_GRAY));
+        lines.addAll(at, add);
+    }
+
+    private static void flat(List<Component> out, String key, float v) {
+        if (v != 0) {
+            out.add(Component.translatable("tooltip.shincolle.equip." + key, num(v))
+                    .withStyle(v > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
+        }
+    }
+
+    private static void percent(List<Component> out, String key, float v) {
+        if (v != 0) {
+            int p = Math.round(v * 100);
+            out.add(Component.translatable("tooltip.shincolle.equip." + key, (p > 0 ? "+" : "") + p)
+                    .withStyle(v > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
+        }
+    }
+
+    private static String num(float v) {
+        return v == Math.round(v) ? String.valueOf(Math.round(v)) : String.format("%.2f", v).replaceAll("0+$", "");
+    }
+
+    private EquipTooltip() {}
+}

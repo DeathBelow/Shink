@@ -2,6 +2,9 @@ package com.deathbelow.shincolle;
 
 import com.deathbelow.shincolle.block.ModBlocks;
 import com.deathbelow.shincolle.entity.ModEntities;
+import com.deathbelow.shincolle.equip.Equipment;
+import com.deathbelow.shincolle.equip.EquipmentItem;
+import java.util.List;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
@@ -36,6 +39,11 @@ public final class ModItems {
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.KONGOU.get()));
     public static final DeferredItem<SpawnEggItem> DESTROYER_I_SPAWN_EGG = ITEMS.registerItem("destroyer_i_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.DESTROYER_I.get()));
+
+    /** Ship equipment, one item per entry in {@link Equipment#ALL}. */
+    public static final List<DeferredItem<EquipmentItem>> EQUIPMENT = Equipment.ALL.stream()
+            .map(eq -> ITEMS.registerItem(eq.id(), p -> new EquipmentItem(eq, p), p -> p.stacksTo(1)))
+            .toList();
 
     private ModItems() {}
 }
