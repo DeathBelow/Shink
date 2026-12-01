@@ -26,6 +26,22 @@ jobs:
       - name: Build
         run: gradle build --stacktrace
 
+      - name: Server smoke test (start a real server, check the log)
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          (gradle runServer > server.log 2>&1 &)
+          for i in $(seq 1 150); do
+            if grep -q 'Done (' server.log || grep -q 'BUILD FAILED' server.log; then break; fi
+            sleep 3
+          done
+          pkill -f 'net.neoforged' || true; pkill -f 'GradleDaemon' || true; sleep 2
+          echo "===== server errors / warnings mentioning the mod ====="
+          grep -inE "shincolle" server.log | grep -iE "error|exception|fail|warn|invalid|unknown|missing" || echo "(none)"
+          echo "===== all ERROR lines ====="
+          grep -E "\[.*ERROR" server.log | head -60 || true
+          grep -q 'Done (' server.log || { echo "Server did not finish starting"; tail -80 server.log; exit 1; }
+          if grep -inE "shincolle" server.log | grep -qiE "error|exception|failed"; then exit 1; fi
+
       - name: Upload mod jar
         uses: actions/upload-artifact@v4
         with:
