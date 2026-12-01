@@ -122,6 +122,12 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         public boolean canPlaceItem(int slot, ItemStack stack) {
             return stack.getItem() instanceof EquipmentItem;
         }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            updateEquipment();
+        }
     };
     private Equipment.Stats equipStats = Equipment.Stats.NONE;
 
@@ -131,7 +137,6 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.setPathfindingMalus(PathType.WATER, 0.0F);
         this.setPathfindingMalus(PathType.WATER_BORDER, 0.0F);
         this.moveControl = new ShipMoveControl(this);
-        this.equipment.addListener(c -> updateEquipment());
     }
 
     // ------------------------------------------------------------------ equipment
