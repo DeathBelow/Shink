@@ -67,7 +67,9 @@ public class ShipwreckItem extends Item {
             player.sendSystemMessage(Component.translatable("message.shincolle.redeploy_cost", cost));
             return InteractionResult.FAIL;
         }
-        EntityType<?> type = EntityType.byString(data.getStringOr("Type", "")).orElse(null);
+        Identifier id = Identifier.tryParse(data.getStringOr("Type", ""));
+        EntityType<?> type = id == null ? null
+                : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
         Entity e = type == null ? null : type.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
         if (!(e instanceof ShipEntity ship)) {
             return InteractionResult.FAIL;

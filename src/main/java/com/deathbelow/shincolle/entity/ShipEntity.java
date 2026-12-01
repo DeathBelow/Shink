@@ -1036,7 +1036,6 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         net.minecraft.world.entity.item.ItemEntity drop = new net.minecraft.world.entity.item.ItemEntity(
                 level, this.getX(), this.getY() + 0.5, this.getZ(), wreck);
         drop.setUnlimitedLifetime();
-        drop.setInvulnerable(true);
         level.addFreshEntity(drop);
         if (this.getOwner() instanceof ServerPlayer owner) {
             owner.sendSystemMessage(Component.translatable("message.shincolle.sunk", this.getDisplayName(),
