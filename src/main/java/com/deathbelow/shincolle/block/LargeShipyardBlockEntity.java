@@ -208,7 +208,7 @@ public class LargeShipyardBlockEntity extends BaseContainerBlockEntity {
         stock[material] -= n;
         ItemStack out = new ItemStack(ShipyardRecipes.materialFor(material), n);
         if (!player.getInventory().add(out) && !out.isEmpty()) {
-            player.drop(out, false);
+            Containers.dropItemStack(player.level(), player.getX(), player.getY(), player.getZ(), out);
         }
         setChanged();
     }
