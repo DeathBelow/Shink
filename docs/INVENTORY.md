@@ -1,0 +1,95 @@
+# ShinColle Rewrite — Feature Inventory
+
+Source: ShinColle 1.12.2 by PinkaLulan (MIT). Target: latest Minecraft (26.2.x) + NeoForge.
+This is the checklist of what the old mod did. Numbers and balance are **not** carried over.
+
+Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[cut]` dropped on purpose
+
+## 1. Ship girls (46 classes, 19 also have hostile "Mob" variants)
+
+**Shipgirls (friendly + hostile variant)**
+- Battleships: Kongou, Hiei, Haruna, Kirishima, Nagato, Yamato
+- Carriers: Akagi, Kaga
+- Heavy cruisers: Atago, Takao
+- Light cruisers: Tenryuu, Tatsuta
+- Destroyers: Akatsuki, Hibiki, Ikazuchi, Inazuma, Shimakaze
+- Submarines: Ro-500, U-511
+
+**Abyssals**
+- Destroyers: I, Ro, Ha, Ni-class, Destroyer Hime
+- Cruisers: Ri, Ne-class, Heavy Cruiser Hime
+- Carriers: Wo-class, Carrier Hime, CV WD
+- Battleships: Ru, Ta, Re-class, Battleship Hime
+- Submarines: Ka, Yo, So-class, Submarine Hime, SS NH
+- Installations / Hime: Airfield, Harbour, Isolated, Midway, Northern
+- Transport: Wa-class
+
+## 2. Other entities
+- **Mounts** (rideable rigging for Hime): Airfield, Battleship, Carrier, Carrier WD, Harbour, Isolated, Midway, Submarine Hime
+- **Summons**: airplanes (generic, Takoyaki, torpedo bomber, Zero — friendly and hostile), Floating Fort, Rensouhou (3 variants)
+- **Projectiles**: Abyss missile, beam, static projectile, ship fishing hook
+- Custom item entity (`BasicEntityItem`)
+
+## 3. Core ship systems
+- [ ] Ownership / taming (owner paper, change owner)
+- [ ] Stats: HP, firepower (light/heavy/air), armor, attack speed, move speed, range, crit, double/triple hit, dodge, AA, ASW, regen, knockback resist
+- [ ] Leveling + XP, training book
+- [ ] Morale / emotion system + emotes
+- [ ] Ammo & grudge (fuel) consumption
+- [ ] Equipment slots (cannon, torpedo, airplane, radar, armor, turbine, catapult, drum, flare, searchlight, machinegun, compass, ammo)
+- [ ] Ship inventory GUI (multi-page, behavior toggles)
+- [ ] Teams + formations with formation buffs (`GuiFormation`)
+- [ ] Combat AI: ranged attacks, aircraft launching, submarine behavior, guarding, waypoint following
+- [ ] Custom pathfinding (water/air movement)
+- [ ] Marriage ring, repair (bucket, Repair Goddess), modernization kit, combat rations / food
+- [ ] Chunk loading by ships
+- [ ] Timekeeping voice lines (hourly)
+- [ ] Ship tank (store ship as item), spawn eggs, Kaitai Hammer (dismantle)
+
+## 4. Blocks & machines
+- [ ] Small Shipyard (build ships/equipment from resources)
+- [ ] Large Shipyard (multiblock: Grudge Heavy / Polymetal)
+- [ ] Crane (`TileEntityCrane`) — ship loading/unloading
+- [ ] Admiral's Desk + Book + Radar (`GuiDesk`, `GuiBook`)
+- [ ] Waypoint block
+- [ ] Vol Core / Vol Block
+- [ ] Resource blocks: Abyssium, Polymetal (+ ore, gravel), Grudge (+ Heavy, Heavy Deco, XP)
+- [ ] Frame block, light blocks (air/liquid, technical)
+
+## 5. Items
+Abyss Metal & Nugget, Ammo, Grudge, Instant Construction Material, Recipe Paper, Pointer, Target Wrench, OP Tool, Toy Airplane, plus everything in section 3.
+
+## 6. World & misc
+- [ ] Worldgen: polymetal ore / gravel, chest loot
+- [ ] Hostile ship spawning
+- [ ] Player capability "Teitoku" (admiral data, teams)
+- [ ] Commands: change owner, emotes, get ship, kill, ship attrs, clear drop, ship info, stop AI, update owner UID
+- [ ] Player skills (`ShipSkillHandler`)
+- [ ] ~20 custom particles (lasers, lightning, emotions, text, team markers…)
+- [ ] Config options
+
+## 7. Assets to reuse
+- Textures, 174 sound files + `sounds.json`
+- Language files: en_US, ja_JP, zh_CN, zh_TW (~840 lines each) — need converting to `.json`
+- 71 entity models (code-built) — convert shapes with a script, rewrite animations
+
+## 8. Integrations
+- [cut] Metamorph (was a debug dependency)
+- [ ] Baubles → Curios (optional, later)
+- [ ] Gendustry (`intermod/` folder) — check if still relevant
+
+## 9. Known bugs — do NOT repeat
+1. **Timekeeping sound spam when the daylight cycle is off.**
+   The sound plays whenever `worldTime % 1000 == 0`. With `doDaylightCycle false`
+   the time stops moving, and `/time set day` (1000) or `noon` (6000) are exact
+   multiples of 1000, so the check passes every update and the voice line loops.
+   Fix: track the last hour played per ship and fire only when the hour *changes*.
+   (This source snapshot doesn't even compile at that spot: `getWorldHourTime()`
+   doesn't exist and `playTimeSound` takes a `World`, not an hour. The zip appears
+   to be a mid-edit copy, not exactly the released build.)
+2. **Mobility near zero.** Unconfirmed until tested. Most likely cause: in a formation,
+   speed = slowest team member's speed (`getMinMOVInTeam`), and that function
+   returns **0** whenever the team list is empty or throws, e.g. right after a
+   world load before team members are loaded. Speed then gets clamped to 0 and
+   the ship stands still. Fix: never let a lookup failure become speed 0; fall
+   back to the ship's own speed.

@@ -1,0 +1,18 @@
+package com.deathbelow.shincolle;
+
+import com.mojang.logging.LogUtils;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import org.slf4j.Logger;
+
+@Mod(ShinColle.MOD_ID)
+public final class ShinColle {
+    public static final String MOD_ID = "shincolle";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public ShinColle(IEventBus modBus, ModContainer container) {
+        ModItems.ITEMS.register(modBus);
+        LOGGER.info("ShinColle Rewrite loaded");
+    }
+}
