@@ -37,7 +37,7 @@ Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn 
 - [ ] Stats: HP, firepower (light/heavy/air), armor, attack speed, move speed, range, crit, double/triple hit, dodge, AA, ASW, regen, knockback resist
 - [~] Leveling + XP — XP from kills, cap 150, HP/damage growth done; training book TODO
 - [ ] Morale / emotion system + emotes
-- [ ] Ammo & grudge (fuel) consumption
+- [x] Ammo & grudge (fuel) consumption — per-shot ammo by gun class, fuel burn, hand-loading, cargo auto-restock
 - [ ] Equipment slots (cannon, torpedo, airplane, radar, armor, turbine, catapult, drum, flare, searchlight, machinegun, compass, ammo)
 - [~] Ship inventory GUI — original art, 18-slot cargo, stats + XP bar, sit/combat toggles done; equipment slots, extra pages, more behaviour toggles TODO
 - [ ] Teams + formations with formation buffs (`GuiFormation`)

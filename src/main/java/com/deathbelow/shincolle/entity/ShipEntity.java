@@ -268,8 +268,15 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_XP, in.getIntOr("ShipXp", 0));
         setPassive(in.getBooleanOr("ShipPassive", false));
         setWild(in.getBooleanOr("ShipWild", false));
-        this.entityData.set(DATA_AMMO, in.getIntOr("ShipAmmo", 0));
-        this.entityData.set(DATA_FUEL, in.getIntOr("ShipFuel", 0));
+        int ammo = in.getIntOr("ShipAmmo", -1);
+        int fuel = in.getIntOr("ShipFuel", -1);
+        if (ammo < 0 || fuel < 0) {
+            // Saved before ammo/fuel existed: give the starting supply instead of an empty ship.
+            ammo = stats().heavyGuns() ? START_SHOTS_HEAVY : START_SHOTS_LIGHT;
+            fuel = START_FUEL;
+        }
+        this.entityData.set(DATA_AMMO, ammo);
+        this.entityData.set(DATA_FUEL, fuel);
         in.child("ShipCargo").ifPresent(c -> ContainerHelper.loadAllItems(c, cargo.getItems()));
     }
 
