@@ -1,0 +1,30 @@
+name: Dump Minecraft sources (dev reference)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.3"
+      - name: Create Minecraft artifacts
+        run: gradle createMinecraftArtifacts --stacktrace
+      - name: Collect sources jar
+        run: |
+          mkdir -p out
+          find build .gradle ~/.gradle -name '*sources*.jar' -path '*neoforge*' 2>/dev/null | head -20
+          f=$(find build .gradle -name '*sources*.jar' 2>/dev/null | head -1)
+          cp "$f" out/minecraft-sources.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minecraft-sources
+          path: out/minecraft-sources.jar
+          retention-days: 3
