@@ -258,7 +258,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 if (this.tickCount % 20 == 0) {
                     restockFromCargo();
                 }
-                if (isPickupEnabled() && this.tickCount % 5 == 0) {
+                if (isPickupEnabled() && this.isAlive() && this.tickCount % 5 == 0) {
                     collectNearbyItems();
                 }
                 // Ran dry mid-fight: let go and stop chasing (the ranged goal keeps its own target).

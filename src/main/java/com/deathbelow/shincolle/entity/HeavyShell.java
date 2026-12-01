@@ -19,6 +19,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 /**
  * A ship's heavy attack (the original "abyss missile"): flies in an arc to where the target will be,
@@ -26,6 +28,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public class HeavyShell extends Projectile implements ItemSupplier {
     private static final EntityDataAccessor<Float> DATA_GRAVITY = SynchedEntityData.defineId(HeavyShell.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Vector3fc> DATA_START = SynchedEntityData.defineId(HeavyShell.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3fc> DATA_VEL = SynchedEntityData.defineId(HeavyShell.class, EntityDataSerializers.VECTOR3);
     public static final double RADIUS = 3.5;
     private static final double SPEED = 0.7;  // blocks per tick, horizontally
     private static final int MAX_LIFE = 200;
@@ -42,6 +46,8 @@ public class HeavyShell extends Projectile implements ItemSupplier {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_GRAVITY, 0.0F);
+        builder.define(DATA_START, new Vector3f());
+        builder.define(DATA_VEL, new Vector3f());
     }
 
     /** Aim at the target's predicted position; the arc rises about a quarter of the distance. */
@@ -57,49 +63,60 @@ public class HeavyShell extends Projectile implements ItemSupplier {
         aim = aim.add(move.x * t, 0, move.z * t);
         dxz = Math.sqrt(sq(aim.x - from.x) + sq(aim.z - from.z));
         Vec3 d = aim.subtract(from);
+        double g = 0.0;
+        Vec3 vel;
         if (dxz <= 4.0) {
             // Close: straight shot.
-            this.setDeltaMovement(d.normalize().scale(SPEED));
-            this.flightTicks = (int) Math.ceil(d.length() / SPEED) + 2;
-            return;
+            t = Math.max(1, (int) Math.ceil(d.length() / SPEED));
+            vel = d.scale(1.0 / t);
+        } else {
+            t = Math.max(1, (int) Math.ceil(dxz / SPEED));
+            double apex = d.length() * 0.25;
+            g = 8.0 * apex / ((double) t * t);
+            // Position after n ticks: start + vel*n - g*n(n+1)/2, which is exactly the aim point at n = t.
+            vel = new Vec3(d.x / t, d.y / t + g * (t + 1) / 2.0, d.z / t);
         }
-        t = Math.max(1, (int) Math.ceil(dxz / SPEED));
-        double apex = d.length() * 0.25;
-        double g = 8.0 * apex / ((double) t * t);
-        // Gravity is applied before each move: y(t) = t*vy - g*t(t+1)/2.
-        double vy = d.y / t + g * (t + 1) / 2.0;
+        this.flightTicks = t;
         this.entityData.set(DATA_GRAVITY, (float) g);
-        this.setDeltaMovement(d.x / t, vy, d.z / t);
-        this.flightTicks = t + 1;
+        this.entityData.set(DATA_START, new Vector3f((float) from.x, (float) from.y, (float) from.z));
+        this.entityData.set(DATA_VEL, new Vector3f((float) vel.x, (float) vel.y, (float) vel.z));
     }
 
     private static double sq(double v) {
         return v * v;
     }
 
+    /** Where the shell is after n ticks of flight. */
+    private Vec3 positionAt(int n) {
+        Vector3fc s = this.entityData.get(DATA_START);
+        Vector3fc v = this.entityData.get(DATA_VEL);
+        double g = this.entityData.get(DATA_GRAVITY);
+        return new Vec3(s.x() + v.x() * n, s.y() + v.y() * n - g * n * (n + 1) / 2.0, s.z() + v.z() * n);
+    }
+
     /**
-     * Own flight physics (no drag, our own gravity), the same on server and client, so the arc you see
-     * is the arc that lands: each tick gravity is applied, then the shell moves by its velocity.
+     * The flight path is computed from the launch (same formula on server and client), and the position is set
+     * directly each tick, so nothing else can push the shell off its arc: what you see is what lands.
      */
     @Override
     public void tick() {
+        this.setDeltaMovement(Vec3.ZERO); // no built-in movement
         super.tick();
         if (this.isRemoved()) {
             return;
         }
-        age++;
-        Vec3 vel = this.getDeltaMovement().add(0.0, -this.entityData.get(DATA_GRAVITY), 0.0);
-        this.setDeltaMovement(vel);
+        Vec3 now = this.position();
+        Vec3 next = positionAt(++age);
+        // Check what lies between here and the next point (blocks, or an enemy in the way).
+        this.setDeltaMovement(next.subtract(now));
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-        if (hit.getType() != HitResult.Type.MISS) {
+        this.setDeltaMovement(Vec3.ZERO);
+        if (hit.getType() != HitResult.Type.MISS && !this.level().isClientSide()) {
             this.setPos(hit.getLocation());
-            if (!this.level().isClientSide()) {
-                burst();
-            }
+            burst();
             return;
         }
-        this.setPos(this.position().add(vel));
-        this.updateRotation();
+        this.setPos(next);
         if (this.level().isClientSide()) {
             this.level().addParticle(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
             return;
