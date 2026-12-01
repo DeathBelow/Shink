@@ -49,6 +49,31 @@ public class HumanoidShipModel extends ShipModel {
         hide(hiddenParts);
     }
 
+    /**
+     * Pose the model for sitting; returns the original's extra downward offset (blocks, pre-scale).
+     * Generic fallback; ships with an original sit pose override this.
+     */
+    protected float sitPose(ShipRenderState state) {
+        legLeft.xRot = -1.45F;
+        legRight.xRot = -1.45F;
+        legLeft.yRot = -0.15F;
+        legRight.yRot = 0.15F;
+        return 0.8F;
+    }
+
+    /** Old ModelRenderer.offsetX/Y/Z were in blocks; modern parts use pixels. */
+    protected static void offset(ModelPart p, float x, float y, float z) {
+        p.x += x * 16.0F;
+        p.y += y * 16.0F;
+        p.z += z * 16.0F;
+    }
+
+    protected static void rot(ModelPart p, float x, float y, float z) {
+        p.xRot = x;
+        p.yRot = y;
+        p.zRot = z;
+    }
+
     @Override
     public void setupAnim(ShipRenderState state) {
         super.setupAnim(state); // reset to default pose
@@ -58,12 +83,8 @@ public class HumanoidShipModel extends ShipModel {
         head.xRot += state.xRot * Mth.DEG_TO_RAD;
 
         if (state.sitting) {
-            // Sit on the ground: legs forward, body lowered.
-            legLeft.xRot = -1.45F;
-            legRight.xRot = -1.45F;
-            legLeft.yRot = -0.15F;
-            legRight.yRot = 0.15F;
-            root.y += 0.35F * 16.0F;
+            // The original applied its sit offset after scaling, in blocks.
+            root.y += scale * sitPose(state) * 16.0F;
         } else {
             float pos = state.walkAnimationPos;
             float speed = Math.min(state.walkAnimationSpeed, 1.0F);

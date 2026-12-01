@@ -4,7 +4,8 @@ import com.deathbelow.shincolle.ShinColle;
 import com.deathbelow.shincolle.client.model.AkatsukiModelLayer;
 import com.deathbelow.shincolle.client.model.DestroyerIModel;
 import com.deathbelow.shincolle.client.model.DestroyerIModelLayer;
-import com.deathbelow.shincolle.client.model.HumanoidShipModel;
+import com.deathbelow.shincolle.client.model.AkatsukiModel;
+import com.deathbelow.shincolle.client.model.KongouModel;
 import com.deathbelow.shincolle.client.model.KongouModelLayer;
 import com.deathbelow.shincolle.client.renderer.ShipRenderer;
 import com.deathbelow.shincolle.client.screen.ShipScreen;
@@ -41,11 +42,10 @@ public final class ShinColleClient {
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         // Scale/offset values are the original mod's defaults for each model.
         event.registerEntityRenderer(ModEntities.AKATSUKI.get(), ctx -> new ShipRenderer<>(ctx,
-                new HumanoidShipModel(ctx.bakeLayer(ModModelLayers.AKATSUKI), 0.4F, 2.28F),
+                new AkatsukiModel(ctx.bakeLayer(ModModelLayers.AKATSUKI)),
                 "akatsuki", 0.4F));
-        // Kongou: alternate ahoge (ahoke00) is off by default, like the original.
         event.registerEntityRenderer(ModEntities.KONGOU.get(), ctx -> new ShipRenderer<>(ctx,
-                new HumanoidShipModel(ctx.bakeLayer(ModModelLayers.KONGOU), 0.45F, 1.79F, "ahoke00"),
+                new KongouModel(ctx.bakeLayer(ModModelLayers.KONGOU)),
                 "kongou", 0.5F));
         event.registerEntityRenderer(ModEntities.DESTROYER_I.get(), ctx -> new ShipRenderer<>(ctx,
                 new DestroyerIModel(ctx.bakeLayer(ModModelLayers.DESTROYER_I)),
