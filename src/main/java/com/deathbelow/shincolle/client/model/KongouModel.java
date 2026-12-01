@@ -110,7 +110,7 @@ public class KongouModel extends HumanoidShipModel {
         return ((int) state.ageInTicks + state.poseSeed) % 512 > 256 ? kneel() : sit();
     }
 
-    /** Sitting, knees up. */
+    /** Sitting cross-legged; original height is correct (the back cloth rests on the ground). */
     private float sit() {
         head.xRot += 0.14F;
         body.xRot = -0.4363F;
@@ -141,7 +141,7 @@ public class KongouModel extends HumanoidShipModel {
         return 0.31F; // original value; the back cloth rests on the ground
     }
 
-    /** Kneeling, legs folded under. */
+    /** Hugging her knees (arms forward, legs folded). */
     private float kneel() {
         float headX = head.xRot;
         head.xRot += 0.1F;
@@ -172,6 +172,6 @@ public class KongouModel extends HumanoidShipModel {
         legRight2.xRot = 2.75F;
         legRight2.zRot = -0.02F;
         offset(legRight2, 0, 0, 0.37F);
-        return 0.55F; // original value
+        return 1.69F; // hugging her knees: hips on the ground (each pose has its own contact point)
     }
 }

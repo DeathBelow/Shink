@@ -62,7 +62,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         Tab[] tabs = Tab.values();
         for (int i = 0; i < tabs.length; i++) {
             Tab t = tabs[i];
-            Button b = Button.builder(Component.translatable("gui.shincolle.tab." + t.name().toLowerCase()), x -> selectTab(t))
+            Button b = Button.builder(Component.translatable("gui.shincolle.tab." + t.name().toLowerCase()), x -> { selectTab(t); setFocused(null); })
                     .bounds(leftPos + 4 + i * 64, topPos - 18, 62, 18).build();
             b.setTooltip(Tooltip.create(Component.translatable("gui.shincolle.tab." + t.name().toLowerCase() + ".tip")));
             tabButtons.add(addRenderableWidget(b));
@@ -123,6 +123,8 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         if (minecraft != null && minecraft.gameMode != null) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
         }
+        // Don't leave the focus outline on whatever was just clicked.
+        this.setFocused(null);
     }
 
     private static Component onOff(String key, boolean on) {
