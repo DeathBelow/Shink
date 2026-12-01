@@ -49,7 +49,7 @@ Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn 
 - [ ] Ship tank (store ship as item), spawn eggs, Kaitai Hammer (dismantle)
 
 ## 4. Blocks & machines
-- [ ] Small Shipyard (build ships/equipment from resources)
+- [~] Small Shipyard — builds ships (original rules, model, GUI art); equipment building TODO; Kongou moves to Large Shipyard later
 - [ ] Large Shipyard (multiblock: Grudge Heavy / Polymetal)
 - [ ] Crane (`TileEntityCrane`) — ship loading/unloading
 - [ ] Admiral's Desk + Book + Radar (`GuiDesk`, `GuiBook`)
