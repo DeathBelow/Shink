@@ -145,25 +145,31 @@ public final class ShipGoals {
     }
 
     /**
-     * Gunfire, like vanilla's ranged attack goal, but with two independent guns: light (instant hits, ammo)
-     * and heavy (arcing shells, heavy ammo), each on its own reload. Intervals and range are read every
-     * time, so equipment changes take effect at once.
+     * Gunfire with two independent guns: light (instant hits, ammo) and heavy (arcing shells, heavy ammo),
+     * each on its own reload. Intervals and range are read every time, so equipment changes apply at once.
+     * Movement: out of range or out of sight she closes in; in range she keeps a preferred distance
+     * (about 60% of her range), backs off when something gets too close, and circles the target
+     * instead of standing still, switching direction now and then.
+     * A sitting ship uses the turret version: she stays put and fires at whatever is in range.
      */
     public static class RangedAttack extends Goal {
         private final ShipEntity ship;
+        private final boolean turret;
         private LivingEntity target;
         private int lightCooldown, heavyCooldown;
-        private int seeTime;
+        private int seeTime, repath;
+        private int strafeDir = 1;
 
-        public RangedAttack(ShipEntity ship) {
+        public RangedAttack(ShipEntity ship, boolean turret) {
             this.ship = ship;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+            this.turret = turret;
+            setFlags(turret ? EnumSet.of(Flag.LOOK) : EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
         public boolean canUse() {
             LivingEntity t = ship.getTarget();
-            if (t == null || !t.isAlive()) {
+            if (t == null || !t.isAlive() || ship.isOrderedToSit() != turret) {
                 return false;
             }
             target = t;
@@ -172,7 +178,7 @@ public final class ShipGoals {
 
         @Override
         public boolean canContinueToUse() {
-            return canUse() || (target != null && target.isAlive() && !ship.getNavigation().isDone());
+            return canUse();
         }
 
         @Override
@@ -180,12 +186,16 @@ public final class ShipGoals {
             // A short aim before the first shots; the heavy guns a bit longer.
             lightCooldown = Math.max(lightCooldown, 10);
             heavyCooldown = Math.max(heavyCooldown, 20);
+            repath = 0;
         }
 
         @Override
         public void stop() {
             target = null;
             seeTime = 0;
+            if (!turret) {
+                ship.getNavigation().stop();
+            }
         }
 
         @Override
@@ -205,12 +215,10 @@ public final class ShipGoals {
             boolean canSee = ship.getSensing().hasLineOfSight(target);
             seeTime = canSee ? seeTime + 1 : 0;
             boolean inRange = distSqr <= range * range;
-            if (inRange && seeTime >= 5) {
-                ship.getNavigation().stop();
-            } else {
-                ship.getNavigation().moveTo(target, 1.0);
-            }
             ship.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            if (!turret) {
+                move(range, Math.sqrt(distSqr), canSee && inRange);
+            }
             if (!canSee || !inRange || seeTime < 5) {
                 return;
             }
@@ -222,6 +230,30 @@ public final class ShipGoals {
             if (heavyCooldown <= 0 && ship.canUseHeavy()) {
                 ship.performHeavyAttack(target);
                 heavyCooldown = ship.getHeavyAttackInterval();
+            }
+        }
+
+        private void move(float range, double dist, boolean engaged) {
+            if (--repath > 0 && !ship.getNavigation().isDone()) {
+                return;
+            }
+            repath = 15 + ship.getRandom().nextInt(15);
+            if (!engaged) {
+                ship.getNavigation().moveTo(target, 1.0);
+                return;
+            }
+            double preferred = net.minecraft.util.Mth.clamp(range * 0.6, 3.0, range - 1.5);
+            if (ship.getRandom().nextInt(4) == 0) {
+                strafeDir = -strafeDir;
+            }
+            // Next point on a circle around the target, a little further round, drifting to the preferred distance.
+            double angle = Math.atan2(ship.getZ() - target.getZ(), ship.getX() - target.getX()) + strafeDir * 0.45;
+            double radius = dist < range * 0.35 ? preferred : dist + (preferred - dist) * 0.6;
+            double x = target.getX() + Math.cos(angle) * radius;
+            double z = target.getZ() + Math.sin(angle) * radius;
+            if (!ship.getNavigation().moveTo(x, ship.getY(), z, 1.0)) {
+                strafeDir = -strafeDir; // blocked that way: try the other side next time
+                repath = 5;
             }
         }
     }

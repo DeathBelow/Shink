@@ -481,7 +481,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     protected void registerGoals() {
         this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
         this.goalSelector.addGoal(2, new ShipGoals.Flee(this));
-        this.goalSelector.addGoal(3, new ShipGoals.RangedAttack(this));
+        this.goalSelector.addGoal(3, new ShipGoals.RangedAttack(this, false));
+        this.goalSelector.addGoal(3, new ShipGoals.RangedAttack(this, true)); // sitting: fire without moving
         this.goalSelector.addGoal(4, new ShipGoals.Follow(this));
         this.goalSelector.addGoal(5, new ShipGoals.Pickup(this));
         this.goalSelector.addGoal(6, new RandomStrollGoal(this, 0.8));

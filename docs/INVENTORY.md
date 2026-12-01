@@ -7,7 +7,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[cut]` dropped 
 
 ## 1. Ship girls (46 classes, 19 also have hostile "Mob" variants)
 
-Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn egg).
+Done so far: Akatsuki, Hibiki, Ikazuchi, Inazuma, Kongou; abyssal Destroyers I, Ro, Ha, Ni.
 
 **Shipgirls (friendly + hostile variant)**
 - Battleships: Kongou, Hiei, Haruna, Kirishima, Nagato, Yamato
@@ -56,7 +56,7 @@ Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn 
 
 ## 4. Blocks & machines
 - [~] Small Shipyard — Ships / Equipment mode buttons (once or repeat), original roll rules; Kongou moves to Large Shipyard later
-- [ ] Large Shipyard (multiblock: Grudge Heavy / Polymetal)
+- [x] Large Shipyard (multiblock: Heavy Grudge on a Polymetal frame) — stock, 100-1000 amounts, ships/equipment
 - [ ] Crane (`TileEntityCrane`) — ship loading/unloading
 - [ ] Admiral's Desk + Book + Radar (`GuiDesk`, `GuiBook`)
 - [ ] Waypoint block
@@ -103,9 +103,9 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
    back to the ship's own speed.
 
 ## 10. Later polish (noted during testing)
-- [ ] Low / out of ammo and fuel warnings from the ship (to the owner), only when she has nothing left to restock from
-- [ ] Combat AI: strafing, keeping preferred distance, not just standing still in line of sight
-- [ ] Rethink instant-hit 85% shots (projectiles / travel time / accuracy by range)
+- [x] Low / out of ammo and fuel warnings from the ship (to the owner), only when she has nothing left to restock from
+- [x] Combat AI: keeps ~60% of her range, backs off, circles the target; sitting ships fire as turrets
+- [ ] Rethink instant-hit 85% shots: make light shots real projectiles that can hit whatever is in the way (user idea)
 - [ ] Stats panel text placement fine-tuning
 - [ ] Revisit ocean spawn rates once more abyssal types exist
 - [ ] Heavy shell still lands past the target (arc tuning); a skeleton caught in the blast seemed to ignore the hit
