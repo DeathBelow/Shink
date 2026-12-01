@@ -19,9 +19,10 @@
   "gui.shincolle.standing": "Standing",
   "gui.shincolle.combat_on": "Combat: On",
   "gui.shincolle.combat_off": "Combat: Off",
-  "gui.shincolle.hp": "HP",
-  "gui.shincolle.firepower": "Firepower",
-  "gui.shincolle.range": "Range",
-  "gui.shincolle.reload": "Reload",
-  "gui.shincolle.xp": "XP"
+  "gui.shincolle.hp": "HP %s/%s",
+  "gui.shincolle.firepower": "ATK %s",
+  "gui.shincolle.range": "RNG %s",
+  "gui.shincolle.reload": "RLD %ss",
+  "gui.shincolle.xp": "XP %s/%s",
+  "gui.shincolle.xp_max": "XP MAX"
 }

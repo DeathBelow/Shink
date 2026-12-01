@@ -49,7 +49,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
 
     private void updateButtons() {
         ShipEntity ship = menu.getShip();
-        sitButton.setMessage(Component.translatable(ship.isOrderedToSit() ? "gui.shincolle.sitting" : "gui.shincolle.standing"));
+        sitButton.setMessage(Component.translatable(ship.isInSittingPose() ? "gui.shincolle.sitting" : "gui.shincolle.standing"));
         combatButton.setMessage(Component.translatable(ship.isPassive() ? "gui.shincolle.combat_off" : "gui.shincolle.combat_on"));
     }
 
@@ -66,7 +66,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
 
         ShipEntity ship = menu.getShip();
         // Ship preview in the red panel, following the mouse.
-        int size = (int) (60.0F / Math.max(1.0F, ship.getBbHeight()));
+        int size = (int) (48.0F / Math.max(1.0F, ship.getBbHeight()));
         InventoryScreen.extractEntityInInventoryFollowsMouse(g, leftPos + 166, topPos + 16, leftPos + 250, topPos + 124,
                 size, 0.0625F, mouseX, mouseY, ship);
     }
@@ -80,23 +80,19 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         String lv = "Lv " + level;
         g.text(font, lv, imageWidth - 8 - font.width(lv), 6, TEXT_LIGHT, true);
 
-        // Stats panel (middle column of the original texture).
+        // Stats panel (middle column of the original texture): one short line each.
         int x = 72;
-        int y = 20;
-        g.text(font, Component.translatable("gui.shincolle.hp"), x, y, TEXT, false);
-        g.text(font, Math.round(ship.getHealth()) + "/" + Math.round(ship.getMaxHealth()), x, y + 9, TEXT, false);
-        y += 22;
-        g.text(font, Component.translatable("gui.shincolle.firepower"), x, y, TEXT, false);
-        g.text(font, String.format("%.1f", ship.getAttributeValue(Attributes.ATTACK_DAMAGE)), x, y + 9, TEXT, false);
-        y += 22;
-        g.text(font, Component.translatable("gui.shincolle.range"), x, y, TEXT, false);
-        g.text(font, Math.round(ship.stats().attackRange()) + " m", x, y + 9, TEXT, false);
-        y += 22;
-        g.text(font, Component.translatable("gui.shincolle.reload"), x, y, TEXT, false);
-        g.text(font, String.format("%.1f s", ship.stats().attackInterval() / 20.0F), x, y + 9, TEXT, false);
+        g.text(font, Component.translatable("gui.shincolle.hp", Math.round(ship.getHealth()), Math.round(ship.getMaxHealth())), x, 22, TEXT, false);
+        g.text(font, Component.translatable("gui.shincolle.firepower", String.format("%.1f", ship.getAttributeValue(Attributes.ATTACK_DAMAGE))), x, 36, TEXT, false);
+        g.text(font, Component.translatable("gui.shincolle.range", Math.round(ship.stats().attackRange())), x, 50, TEXT, false);
+        g.text(font, Component.translatable("gui.shincolle.reload", String.format("%.1f", ship.stats().attackInterval() / 20.0F)), x, 64, TEXT, false);
 
-        // XP bar under the stats.
-        int barX = 72, barY = 112, barW = 60;
+        // XP: numbers, then the bar.
+        int barX = 72, barY = 108, barW = 60;
+        Component xpText = level >= ShipEntity.MAX_LEVEL
+                ? Component.translatable("gui.shincolle.xp_max")
+                : Component.translatable("gui.shincolle.xp", ship.getXp(), ShipEntity.xpToNextLevel(level));
+        g.text(font, xpText, barX, 96, TEXT, false);
         g.fill(barX, barY, barX + barW, barY + 4, 0xFF202020);
         if (level >= ShipEntity.MAX_LEVEL) {
             g.fill(barX, barY, barX + barW, barY + 4, 0xFFFFD040);
@@ -104,6 +100,5 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
             int filled = Math.round(barW * ship.getXp() / (float) ShipEntity.xpToNextLevel(level));
             g.fill(barX, barY, barX + filled, barY + 4, 0xFF60E060);
         }
-        g.text(font, Component.translatable("gui.shincolle.xp"), barX, barY - 9, TEXT, false);
     }
 }
