@@ -61,6 +61,23 @@ public class HumanoidShipModel extends ShipModel {
         return 0.8F;
     }
 
+    /**
+     * Base animation every frame (the original's "normal pose"); the sit pose is applied on top.
+     * Generic fallback: simple walk swing and breathing. Ships with an original pose override this.
+     */
+    protected void idleAndWalk(ShipRenderState state) {
+        float pos = state.walkAnimationPos;
+        float speed = Math.min(state.walkAnimationSpeed, 1.0F);
+        float swing = Mth.cos(pos * 0.6662F) * 1.2F * speed;
+        legLeft.xRot += swing;
+        legRight.xRot -= swing;
+        armLeft.xRot -= swing * 0.6F;
+        armRight.xRot += swing * 0.6F;
+        float breathe = Mth.cos(state.ageInTicks * 0.08F) * 0.02F;
+        armLeft.zRot -= breathe;
+        armRight.zRot += breathe;
+    }
+
     /** Old ModelRenderer.offsetX/Y/Z were in blocks; modern parts use pixels. */
     protected static void offset(ModelPart p, float x, float y, float z) {
         p.x += x * 16.0F;
@@ -82,22 +99,11 @@ public class HumanoidShipModel extends ShipModel {
         head.yRot += state.yRot * Mth.DEG_TO_RAD;
         head.xRot += state.xRot * Mth.DEG_TO_RAD;
 
+        idleAndWalk(state);
         if (state.sitting) {
             // The original applied its sit offset after scaling, in blocks.
             root.y += scale * sitPose(state) * 16.0F;
-        } else {
-            float pos = state.walkAnimationPos;
-            float speed = Math.min(state.walkAnimationSpeed, 1.0F);
-            float swing = Mth.cos(pos * 0.6662F) * 1.2F * speed;
-            legLeft.xRot += swing;
-            legRight.xRot -= swing;
-            armLeft.xRot -= swing * 0.6F;
-            armRight.xRot += swing * 0.6F;
         }
-
-        float breathe = Mth.cos(state.ageInTicks * 0.08F) * 0.02F;
-        armLeft.zRot -= breathe;
-        armRight.zRot += breathe;
 
         // Face layer follows body/neck/head.
         copyRotation(body, glowBody);
