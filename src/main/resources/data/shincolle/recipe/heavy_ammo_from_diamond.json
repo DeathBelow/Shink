@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "shincolle_heavy_ammo",
+  "key": {
+    "i": "#c:gems/diamond",
+    "a": "shincolle:grudge",
+    "b": "minecraft:blaze_powder"
+  },
+  "pattern": [
+    "iii",
+    "iai",
+    "ibi"
+  ],
+  "result": {
+    "id": "shincolle:heavy_ammo",
+    "count": 16
+  }
+}

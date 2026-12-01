@@ -1,0 +1,28 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ingots/bronze"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "shincolle_ammo",
+  "key": {
+    "i": "#c:ingots/bronze",
+    "a": "shincolle:grudge",
+    "b": "minecraft:gunpowder"
+  },
+  "pattern": [
+    "iii",
+    "iai",
+    "ibi"
+  ],
+  "result": {
+    "id": "shincolle:ammo",
+    "count": 12
+  }
+}

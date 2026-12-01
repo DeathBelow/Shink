@@ -30,8 +30,8 @@
   "item.shincolle.heavy_ammo": "Heavy Grudgeful Ammo",
   "gui.shincolle.ammo": "AMMO %s",
   "gui.shincolle.fuel": "FUEL %s:%s",
-  "block.shincolle.small_shipyard": "Small Shipyard",
+  "block.shincolle.small_shipyard": "Abyssal Hydrothermal Vent",
   "item.shincolle.polymetal": "Polymetallic Nodules",
-  "gui.shincolle.shipyard.need_materials": "Need 16+ of each material",
+  "gui.shincolle.shipyard.need_materials": "Need 16+ of each",
   "gui.shincolle.shipyard.need_fuel": "Out of fuel"
 }

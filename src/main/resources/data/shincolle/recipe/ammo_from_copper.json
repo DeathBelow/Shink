@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "shincolle_ammo",
+  "key": {
+    "i": "#c:ingots/copper",
+    "a": "shincolle:grudge",
+    "b": "minecraft:gunpowder"
+  },
+  "pattern": [
+    "iii",
+    "iai",
+    "ibi"
+  ],
+  "result": {
+    "id": "shincolle:ammo",
+    "count": 8
+  }
+}

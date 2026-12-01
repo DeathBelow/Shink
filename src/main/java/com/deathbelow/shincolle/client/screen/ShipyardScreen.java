@@ -34,11 +34,8 @@ public class ShipyardScreen extends AbstractContainerScreen<ShipyardMenu> {
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         g.centeredText(font, this.title, imageWidth / 2, 6, 0xFF404040);
         // Time left (original position), then any problem underneath.
-        String time = "--:--";
-        if (menu.goal() > 0) {
-            int secs = Math.max(0, menu.goal() - menu.progress()) / 20;
-            time = String.format("%d:%02d", secs / 60, secs % 60);
-        }
+        int secs = menu.goal() > 0 ? Math.max(0, menu.goal() - menu.progress()) / 20 : 0;
+        String time = String.format("%02d:%02d:%02d", secs / 3600, (secs / 60) % 60, secs % 60);
         g.centeredText(font, time, 71, 51, 0xFF404040);
         if (menu.goal() > 0 && menu.fuelLeft() <= 0) {
             g.centeredText(font, Component.translatable("gui.shincolle.shipyard.need_fuel"), 80, 67, 0xFFFF3333);
