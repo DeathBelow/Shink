@@ -76,5 +76,7 @@ public class AkatsukiModel extends EntityModel<LivingEntityRenderState> {
         glowHead.xRot = head.xRot;
         glowHead.yRot = head.yRot;
         glowHead.zRot = head.zRot;
+        // Face sits exactly on the head's front; nudge it forward so it doesn't z-fight.
+        glowHead.z -= 0.15F;
     }
 }
