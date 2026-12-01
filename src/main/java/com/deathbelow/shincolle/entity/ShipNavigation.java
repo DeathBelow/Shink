@@ -12,6 +12,8 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 public class ShipNavigation extends GroundPathNavigation {
     public ShipNavigation(Mob mob, Level level) {
         super(mob, level);
+        // Plan waypoints at the water surface rather than along the bottom.
+        this.setCanFloat(true);
     }
 
     @Override
