@@ -1007,12 +1007,41 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     public void die(DamageSource source) {
         if (!this.isRemoved() && !this.dead && this.level() instanceof ServerLevel level) {
-            Containers.dropContents(level, this, cargo);
-            Containers.dropContents(level, this, equipment);
-            cargo.clearContent();
-            equipment.clearContent();
+            if (this.isTame() && !this.isWild()) {
+                // Owned ship: she sinks into a Shipwreck that keeps everything (cargo and equipment included)
+                // and can be redeployed. Death costs her one level, like the original.
+                dropShipwreck(level);
+                cargo.clearContent();
+                equipment.clearContent();
+            } else {
+                Containers.dropContents(level, this, cargo);
+                Containers.dropContents(level, this, equipment);
+                cargo.clearContent();
+                equipment.clearContent();
+            }
         }
         super.die(source);
+    }
+
+    private void dropShipwreck(ServerLevel level) {
+        int newLevel = Math.max(1, getShipLevel() - 1);
+        this.entityData.set(DATA_LEVEL, newLevel);
+        this.entityData.set(DATA_XP, 0);
+        net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
+        this.saveWithoutId(out);
+        net.minecraft.nbt.CompoundTag entityTag = out.buildResult();
+        entityTag.remove("UUID");
+        ItemStack wreck = com.deathbelow.shincolle.item.ShipwreckItem.create(this, entityTag, newLevel);
+        net.minecraft.world.entity.item.ItemEntity drop = new net.minecraft.world.entity.item.ItemEntity(
+                level, this.getX(), this.getY() + 0.5, this.getZ(), wreck);
+        drop.setUnlimitedLifetime();
+        drop.setInvulnerable(true);
+        level.addFreshEntity(drop);
+        if (this.getOwner() instanceof ServerPlayer owner) {
+            owner.sendSystemMessage(Component.translatable("message.shincolle.sunk", this.getDisplayName(),
+                    com.deathbelow.shincolle.item.ShipwreckItem.levelCost(newLevel)).withStyle(net.minecraft.ChatFormatting.RED));
+        }
     }
 
     @Override

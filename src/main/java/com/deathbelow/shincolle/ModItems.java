@@ -54,6 +54,10 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> DESTROYER_NI_SPAWN_EGG = ITEMS.registerItem("destroyer_ni_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.DESTROYER_NI.get()));
 
+    /** An owned ship's remains; right-click to redeploy her. */
+    public static final DeferredItem<com.deathbelow.shincolle.item.ShipwreckItem> SHIPWRECK = ITEMS.registerItem("shipwreck",
+            com.deathbelow.shincolle.item.ShipwreckItem::new, p -> p.stacksTo(1).fireResistant());
+
     /** Ship equipment, one item per entry in {@link Equipment#ALL}. */
     public static final List<DeferredItem<EquipmentItem>> EQUIPMENT = Equipment.ALL.stream()
             .map(eq -> ITEMS.registerItem(eq.id(), p -> new EquipmentItem(eq, p), p -> p.stacksTo(1)))

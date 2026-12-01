@@ -11,6 +11,21 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 public final class EquipTooltip {
 
     public static void onTooltip(ItemTooltipEvent event) {
+        if (event.getItemStack().getItem() instanceof com.deathbelow.shincolle.item.ShipwreckItem) {
+            net.minecraft.nbt.CompoundTag d = com.deathbelow.shincolle.item.ShipwreckItem.data(event.getItemStack());
+            if (d != null) {
+                int lv = d.getIntOr("Level", 1);
+                List<Component> t = event.getToolTip();
+                t.add(Component.translatable("tooltip.shincolle.shipwreck.level", lv).withStyle(ChatFormatting.GRAY));
+                t.add(Component.translatable("tooltip.shincolle.shipwreck.cost",
+                        com.deathbelow.shincolle.item.ShipwreckItem.levelCost(lv)).withStyle(ChatFormatting.AQUA));
+                if (!d.getStringOr("Owner", "").isEmpty()) {
+                    t.add(Component.literal(d.getStringOr("Owner", "")).withStyle(ChatFormatting.RED));
+                }
+                t.add(Component.translatable("tooltip.shincolle.shipwreck.hint").withStyle(ChatFormatting.DARK_GRAY));
+            }
+            return;
+        }
         Equipment.Stats s = EquipmentItem.statsOf(event.getItemStack());
         if (s == null) {
             return;

@@ -220,5 +220,12 @@
   "tooltip.shincolle.equip.triple_shot": "Triple turret: %s%% chance a shot fires three times (light: triple damage, heavy: three shells)",
   "tooltip.shincolle.equip.torpedo": "On the water, heavy attacks at targets on or in the water become torpedoes",
   "item.shincolle.shell_cluster_bomb": "Cluster Bomb",
-  "tooltip.shincolle.equip.cluster": "Heavy shells drop bomblets along their arc (half damage each)"
+  "tooltip.shincolle.equip.cluster": "Heavy shells drop bomblets along their arc (half damage each)",
+  "item.shincolle.shipwreck": "Shipwreck",
+  "item.shincolle.shipwreck.named": "%s (Sunk)",
+  "tooltip.shincolle.shipwreck.level": "Level %s",
+  "tooltip.shincolle.shipwreck.cost": "Requires %s experience levels to redeploy",
+  "tooltip.shincolle.shipwreck.hint": "Right-click a block to redeploy her, with her cargo and equipment.",
+  "message.shincolle.sunk": "%s has sunk! Pick up her Shipwreck to redeploy her (costs %s experience levels).",
+  "message.shincolle.redeploy_cost": "You need %s experience levels to redeploy her."
 }
