@@ -169,7 +169,7 @@ public final class ShipGoals {
         @Override
         public boolean canUse() {
             LivingEntity t = ship.getTarget();
-            if (t == null || !t.isAlive() || ship.isOrderedToSit() != turret) {
+            if (t == null || !t.isAlive() || ship.isOrderedToSit() != turret || (turret && !ship.isTurretMode())) {
                 return false;
             }
             target = t;

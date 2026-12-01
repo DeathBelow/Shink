@@ -213,5 +213,7 @@
   "entity.shincolle.destroyer_ha": "Destroyer Ha-Class",
   "item.shincolle.destroyer_ha_spawn_egg": "Destroyer Ha-Class Spawn Egg",
   "entity.shincolle.destroyer_ni": "Destroyer Ni-Class",
-  "item.shincolle.destroyer_ni_spawn_egg": "Destroyer Ni-Class Spawn Egg"
+  "item.shincolle.destroyer_ni_spawn_egg": "Destroyer Ni-Class Spawn Egg",
+  "gui.shincolle.turret": "Sit & fire",
+  "gui.shincolle.turret.tip": "On: while sitting she still fires at targets in range, without moving (turret). Off: sitting means she holds fire."
 }

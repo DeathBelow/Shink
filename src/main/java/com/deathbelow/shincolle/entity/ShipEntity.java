@@ -95,6 +95,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Integer> DATA_HEAVY_AMMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_USE_LIGHT = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_USE_HEAVY = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_TURRET = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     /** Heavy attack: slower than the light guns (original: 120/spd+50 vs 80/spd+20 ticks), damage = this x base firepower. */
     public static final float HEAVY_DELAY_FACTOR = 1.7F, HEAVY_DAMAGE_FACTOR = 2.0F;
     private static final EntityDataAccessor<Integer> DATA_FUEL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
@@ -333,6 +334,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_HEAVY_AMMO, 0);
         builder.define(DATA_USE_LIGHT, true);
         builder.define(DATA_USE_HEAVY, true);
+        builder.define(DATA_TURRET, true);
         builder.define(DATA_FUEL, 0);
     }
 
@@ -412,6 +414,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putInt("ShipHeavyAmmo", getHeavyAmmo());
         out.putBoolean("ShipUseLight", usesLightGuns());
         out.putBoolean("ShipUseHeavy", usesHeavyGuns());
+        out.putBoolean("ShipTurret", isTurretMode());
         out.putInt("ShipFuel", getFuel());
         out.putInt("ShipKills", getKills());
         out.putBoolean("ShipOnsight", isOnsight());
@@ -450,6 +453,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_HEAVY_AMMO, heavy);
         this.entityData.set(DATA_USE_LIGHT, in.getBooleanOr("ShipUseLight", true));
         this.entityData.set(DATA_USE_HEAVY, in.getBooleanOr("ShipUseHeavy", true));
+        this.entityData.set(DATA_TURRET, in.getBooleanOr("ShipTurret", true));
         setOnsight(in.getBooleanOr("ShipOnsight", true));
         setPickupEnabled(in.getBooleanOr("ShipPickup", true));
         setFleeHp(in.getIntOr("ShipFleeHp", 35));
@@ -688,6 +692,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     public void setUseLightGuns(boolean v) { this.entityData.set(DATA_USE_LIGHT, v); }
     public boolean usesHeavyGuns() { return this.entityData.get(DATA_USE_HEAVY); }
     public void setUseHeavyGuns(boolean v) { this.entityData.set(DATA_USE_HEAVY, v); }
+
+    /** Fire while sitting (turret mode). */
+    public boolean isTurretMode() { return this.entityData.get(DATA_TURRET); }
+    public void setTurretMode(boolean v) { this.entityData.set(DATA_TURRET, v); }
 
     public boolean canUseLight() {
         return usesLightGuns() && (!usesSupplies() || getAmmo() > 0);

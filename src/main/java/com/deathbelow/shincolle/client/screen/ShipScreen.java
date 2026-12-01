@@ -100,7 +100,8 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         int x = leftPos + OPT_X, y = topPos + OPT_Y;
         // Status
         statusWidgets.add(addRenderableWidget(new CheckRow(x, y, ShipMenu.BUTTON_SIT, "gui.shincolle.sit", ship::isInSittingPose)));
-        statusWidgets.add(addRenderableWidget(new FlatButton(x, y + 15, ShipMenu.BUTTON_RESUPPLY, "gui.shincolle.resupply")));
+        statusWidgets.add(addRenderableWidget(new CheckRow(x, y + 14, ShipMenu.BUTTON_TURRET, "gui.shincolle.turret", ship::isTurretMode)));
+        statusWidgets.add(addRenderableWidget(new FlatButton(x, y + 30, ShipMenu.BUTTON_RESUPPLY, "gui.shincolle.resupply")));
         // Combat
         combatWidgets.add(addRenderableWidget(new CheckRow(x, y, ShipMenu.BUTTON_COMBAT, "gui.shincolle.combat", () -> !ship.isPassive())));
         combatWidgets.add(addRenderableWidget(new CheckRow(x, y + 14, ShipMenu.BUTTON_LIGHT, "gui.shincolle.use_light", ship::usesLightGuns)));

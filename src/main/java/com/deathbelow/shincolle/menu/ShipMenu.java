@@ -24,6 +24,7 @@ public class ShipMenu extends AbstractContainerMenu {
     public static final int BUTTON_PICKUP = 4;
     public static final int BUTTON_LIGHT = 5;
     public static final int BUTTON_HEAVY = 6;
+    public static final int BUTTON_TURRET = 7;
     /** Slider values are sent as SETTING * 1000 + value. */
     public static final int SETTING_FOLLOW_MIN = 1, SETTING_FOLLOW_MAX = 2, SETTING_FLEE = 3;
 
@@ -103,6 +104,7 @@ public class ShipMenu extends AbstractContainerMenu {
             case BUTTON_PICKUP -> ship.setPickupEnabled(!ship.isPickupEnabled());
             case BUTTON_LIGHT -> ship.setUseLightGuns(!ship.usesLightGuns());
             case BUTTON_HEAVY -> ship.setUseHeavyGuns(!ship.usesHeavyGuns());
+            case BUTTON_TURRET -> ship.setTurretMode(!ship.isTurretMode());
             default -> { return false; }
         }
         return true;
