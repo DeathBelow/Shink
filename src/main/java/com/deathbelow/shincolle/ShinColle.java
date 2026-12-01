@@ -13,6 +13,7 @@ public final class ShinColle {
 
     public ShinColle(IEventBus modBus, ModContainer container) {
         ModItems.ITEMS.register(modBus);
+        ModCreativeTabs.TABS.register(modBus);
         LOGGER.info("ShinColle Rewrite loaded");
     }
 }
