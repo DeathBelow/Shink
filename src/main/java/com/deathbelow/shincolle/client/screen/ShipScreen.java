@@ -243,7 +243,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         @Override
         public void onClick(MouseButtonEvent event, boolean doubleClick) {
             selectTab(t);
-            setFocused(null);
+            ShipScreen.this.setFocused(null);
         }
 
         @Override
@@ -270,7 +270,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         @Override
         public void onClick(MouseButtonEvent event, boolean doubleClick) {
             statsPage = (statsPage + 1) % PAGES;
-            setFocused(null);
+            ShipScreen.this.setFocused(null);
         }
 
         @Override
