@@ -41,7 +41,7 @@ public class KongouModel extends HumanoidShipModel {
 
     @Override
     protected float sitPose(ShipRenderState state) {
-        return (int) state.ageInTicks % 512 > 256 ? kneel() : sit();
+        return ((int) state.ageInTicks + state.poseSeed) % 512 > 256 ? kneel() : sit();
     }
 
     /** Sitting, knees up. */
@@ -72,7 +72,7 @@ public class KongouModel extends HumanoidShipModel {
         legRight2.xRot = 0.9F;
         hair01.xRot += 0.12F;
         hair02.xRot += 0.15F;
-        return 0.31F;
+        return 1.71F; // hips on the ground (computed with tools/lowest_point.py)
     }
 
     /** Kneeling, legs folded under. */
@@ -106,6 +106,6 @@ public class KongouModel extends HumanoidShipModel {
         legRight2.xRot = 2.75F;
         legRight2.zRot = -0.02F;
         offset(legRight2, 0, 0, 0.37F);
-        return 0.55F;
+        return 1.68F; // folded legs on the ground
     }
 }

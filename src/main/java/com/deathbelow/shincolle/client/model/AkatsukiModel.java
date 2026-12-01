@@ -40,6 +40,6 @@ public class AkatsukiModel extends HumanoidShipModel {
         rot(legRight, -0.9F, 0F, 0.14F);
         rot(legRight2, 1.2217F, -1.2217F, 1.0472F);
         offset(legRight2, -0.32F, 0.05F, 0.35F);
-        return 0.375F;
+        return 1.40F; // hips on the ground (the anchor sinks into it)
     }
 }

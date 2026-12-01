@@ -5,4 +5,6 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 /** Render state for ships: vanilla living-entity data plus ship-specific flags. */
 public class ShipRenderState extends LivingEntityRenderState {
     public boolean sitting;
+    /** Per-ship offset for idle/pose cycles, so ships don't all switch poses in sync. */
+    public int poseSeed;
 }
