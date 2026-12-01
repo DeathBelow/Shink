@@ -8,33 +8,50 @@ import java.util.List;
  *
  * @param id     registry name
  * @param kind   category (icon, shipyard group)
- * @param rarity material total (16..64 x 4 = 64..256) at which the shipyard rolls this item most often
+ * @param rarity material total at which the shipyard rolls this item most often
+ *               (Vent: 16..64 x 4 = 64..256; Large Shipyard: 100..1000 x 4 = 400..4000)
  * @param stats  what it adds to the ship
  */
 public record Equipment(String id, Kind kind, int rarity, Stats stats) {
 
-    /** Equipment categories, with the shipyard's "typical total" and preferred material (original small-build table). */
+    /**
+     * Equipment categories, with the shipyard's "typical total" and preferred material
+     * (original small- and large-build tables). Large kinds come only from the Large Shipyard.
+     */
     public enum Kind {
-        ARMOR("equip_armor", 80, 1),
-        FLARE("equip_flare", 80, 2),
-        SEARCHLIGHT("equip_searchlight", 80, 0),
-        COMPASS("equip_compass", 90, 0),
-        GUN("equip_machinegun", 100, 2),
-        SHELL("equip_ammo", 120, 2),
-        SINGLE_CANNON("equip_cannon_single", 128, 2),
-        TORPEDO("equip_torpedo", 160, 2),
-        RADAR("equip_radar", 200, 0),
-        TWIN_CANNON("equip_cannon_twin", 320, 2);
+        // Vent (small build)
+        ARMOR("equip_armor", 80, 1, false),
+        FLARE("equip_flare", 80, 2, false),
+        SEARCHLIGHT("equip_searchlight", 80, 0, false),
+        COMPASS("equip_compass", 90, 0, false),
+        GUN("equip_machinegun", 100, 2, false),
+        SHELL("equip_ammo", 120, 2, false),
+        SINGLE_CANNON("equip_cannon_single", 128, 2, false),
+        TORPEDO("equip_torpedo", 160, 2, false),
+        RADAR("equip_radar", 200, 0, false),
+        TWIN_CANNON("equip_cannon_twin", 320, 2, false),
+        // Large Shipyard (large build)
+        HEAVY_ARMOR("equip_armor", 500, 1, true),
+        HEAVY_GUN("equip_machinegun", 800, 2, true),
+        HEAVY_SHELL("equip_ammo", 1000, 2, true),
+        HEAVY_TORPEDO("equip_torpedo", 1200, 2, true),
+        TURBINE("equip_turbine", 1400, 0, true),
+        HEAVY_TWIN_CANNON("equip_cannon_twin", 1600, 2, true),
+        HEAVY_RADAR("equip_radar", 2000, 0, true),
+        HEAVY_TURBINE("equip_turbine", 3200, 0, true),
+        TRIPLE_CANNON("equip_cannon_triple", 4400, 2, true);
 
         public final String texture;
         public final int mean;
         /** Material slot that lowers the mean (0 Grudge, 1 Abyssium, 2 ammo, 3 Polymetal). */
         public final int preferred;
+        public final boolean large;
 
-        Kind(String texture, int mean, int preferred) {
+        Kind(String texture, int mean, int preferred, boolean large) {
             this.texture = texture;
             this.mean = mean;
             this.preferred = preferred;
+            this.large = large;
         }
     }
 
@@ -110,5 +127,44 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
             // misc
             new Equipment("abyssal_compass", Kind.COMPASS, 128,          s(0,     0,     0,     0,     0,     -.01F, 2,     0,     .05F,  0,     0,     0,     0,     .5F)),
             new Equipment("abyssal_flare", Kind.FLARE, 128,              s(0,     .5F,   0,     0,     0,     -.02F, 2,     .04F,  .05F,  0,     0,     .5F,   0,     0)),
-            new Equipment("abyssal_searchlight", Kind.SEARCHLIGHT, 128,  s(0,     0,     0,     -.06F, 0,     -.02F, 2,     .06F,  .10F,  -.10F, 0,     1F,    0,     0)));
+            new Equipment("abyssal_searchlight", Kind.SEARCHLIGHT, 128,  s(0,     0,     0,     -.06F, 0,     -.02F, 2,     .06F,  .10F,  -.10F, 0,     1F,    0,     0)),
+            // ---- Large Shipyard ----
+            // heavy twin cannons
+            new Equipment("cannon_14in_twin", Kind.HEAVY_TWIN_CANNON, 1000,   s(0, 4.5F, 0, 0, .2F, -.18F, 2, 0, 0, 0, 0, 0, 0, 0)),
+            new Equipment("cannon_16in_twin", Kind.HEAVY_TWIN_CANNON, 2400,   s(0, 6F, 0, 0, .2F, -.24F, 2, 0, 0, 0, 0, 0, 0, 0)),
+            new Equipment("cannon_20in_twin", Kind.HEAVY_TWIN_CANNON, 4000,   s(0, 7.5F, 0, 0, .2F, -.30F, 2.5F, 0, 0, 0, 0, 0, 0, 0)),
+            // triple / quadruple cannons
+            new Equipment("cannon_8in_triple", Kind.TRIPLE_CANNON, 1000,      s(0, 4.5F, 0, 0, .4F, -.25F, 1.5F, 0, 0, 0, 0, 0, 0, 0)),
+            new Equipment("cannon_12in_triple", Kind.TRIPLE_CANNON, 2200,     s(0, 6F, 0, 0, .4F, -.28F, 1.5F, 0, 0, 0, 0, 0, 0, 0)),
+            new Equipment("fortress_gun_15in", Kind.TRIPLE_CANNON, 2500,      s(14, 3F, 0, .06F, .2F, -.32F, 1.5F, 0, 0, 0, 0, 0, 0, 0)),
+            new Equipment("cannon_16in_triple", Kind.TRIPLE_CANNON, 3500,     s(0, 7.5F, 0, 0, .4F, -.32F, 2, 0, 0, 0, 0, 0, 0, 0)),
+            new Equipment("cannon_15in_quad", Kind.TRIPLE_CANNON, 4000,       s(0, 9F, 0, 0, .6F, -.40F, 2, 0, 0, 0, 0, 0, 0, 0)),
+            // autocannons
+            new Equipment("autocannon_40mm_twin", Kind.HEAVY_GUN, 1000,       s(0, 0, 0, 0, 0, -.05F, 0, .01F, 0, 0, 3.5F, 0, 0, 0)),
+            new Equipment("autocannon_40mm_quad", Kind.HEAVY_GUN, 2400,       s(0, 0, 0, 0, 0, -.08F, 0, .02F, 0, 0, 4.8F, 0, 0, 0)),
+            new Equipment("dp_gun_4in_twin_cic", Kind.HEAVY_GUN, 4000,        s(0, 1.5F, 0, 0, 0, -.10F, 2, .04F, .06F, 0, 6.5F, 0, 0, 0)),
+            // abyssal torpedoes
+            new Equipment("torpedo_cuttlefish", Kind.HEAVY_TORPEDO, 1000,     s(0, 0, 12.5F, 0, .1F, -.20F, 1, .09F, 0, 0, 0, 2.4F, 0, 0)),
+            new Equipment("torpedo_high_speed", Kind.HEAVY_TORPEDO, 2500,     s(0, 0, 16F, 0, .14F, -.25F, 1.3F, .11F, 0, 0, 0, 3.2F, 0, 0)),
+            new Equipment("torpedo_high_speed_mod2", Kind.HEAVY_TORPEDO, 3600, s(0, 0, 20F, 0, .18F, -.30F, 1.6F, .15F, .06F, 0, 0, 4.5F, 0, 0)),
+            new Equipment("torpedo_ambush", Kind.HEAVY_TORPEDO, 4000,         s(0, 0, 24F, 0, .2F, -.35F, 2, .2F, .06F, 0, 0, 6F, 0, 0)),
+            // abyssal radar
+            new Equipment("abyssal_air_radar", Kind.HEAVY_RADAR, 1000,        s(0, 2F, 0, .10F, 0, -.12F, 2, .03F, .15F, .04F, 2.4F, 0, 0, 0)),
+            new Equipment("abyssal_surface_radar", Kind.HEAVY_RADAR, 2000,    s(0, 1.5F, 2.5F, .10F, 0, -.12F, 2, .03F, .15F, .04F, 0, 0, 0, 0)),
+            new Equipment("abyssal_sonar_mk2", Kind.HEAVY_RADAR, 3200,        s(0, 0, 4.5F, .06F, 0, -.08F, 1, .04F, .10F, .04F, 0, 3.2F, 0, 0)),
+            new Equipment("abyssal_fcs_cic", Kind.HEAVY_RADAR, 4000,          s(0, 2F, 3F, .12F, 0, -.12F, 3, .06F, .18F, .08F, 2.4F, 2.4F, 0, 0)),
+            // engines: the only gear that makes a ship faster
+            new Equipment("abyssal_boiler", Kind.TURBINE, 1000,               s(0, 0, 0, 0, 0, .12F, 0, 0, 0, .06F, 0, 0, 0, 0)),
+            new Equipment("improved_abyssal_turbine", Kind.TURBINE, 4000,     s(0, 0, 0, 0, 0, .16F, 0, 0, 0, .08F, 0, 0, 0, 0)),
+            new Equipment("enhanced_abyssal_boiler", Kind.HEAVY_TURBINE, 2000, s(0, 0, 0, 0, 0, .20F, 0, 0, 0, .10F, 0, 0, 0, 0)),
+            new Equipment("grudge_engine", Kind.HEAVY_TURBINE, 3000,          s(0, 0, 0, 0, 0, .24F, 0, 0, 0, .12F, 0, 0, 0, 0)),
+            new Equipment("grudge_engine_new", Kind.HEAVY_TURBINE, 4400,      s(0, 0, 0, 0, 0, .28F, 0, 0, 0, .14F, 0, 0, 0, 0)),
+            // heavy armor
+            new Equipment("torpedo_bulge_l", Kind.HEAVY_ARMOR, 1000,          s(34, 0, 0, .04F, 0, -.18F, 0, 0, 0, .08F, 0, 0, .15F, 0)),
+            new Equipment("heavy_abyssal_armor", Kind.HEAVY_ARMOR, 2000,      s(10, 0, 0, .20F, 0, -.28F, 0, 0, 0, 0, 0, 0, .25F, 0)),
+            new Equipment("protection_bulkhead", Kind.HEAVY_ARMOR, 4000,      s(12, 0, 0, .24F, 0, -.35F, 0, 0, 0, 0, 0, 0, .3F, 0)),
+            // special shells
+            new Equipment("shell_type1_ap", Kind.HEAVY_SHELL, 1000,           s(0, 4F, 0, 0, 0, -.04F, 2, .06F, .04F, 0, 0, 0, 0, 0)),
+            new Equipment("shell_type3", Kind.HEAVY_SHELL, 2000,              s(0, 2F, 0, 0, 0, -.04F, 4, 0, .10F, 0, 6F, 0, 0, 0)),
+            new Equipment("shell_depleted_uranium", Kind.HEAVY_SHELL, 4500,   s(0, 6F, 0, 0, 0, -.06F, 3, .09F, .06F, 0, 0, 0, 0, 0)));
 }

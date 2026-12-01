@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "active=false": { "model": "shincolle:block/heavy_grudge_block" },
+    "active=true": { "model": "shincolle:block/heavy_grudge_block" }
+  }
+}

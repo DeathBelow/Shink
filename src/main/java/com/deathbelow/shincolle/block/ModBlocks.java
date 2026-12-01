@@ -37,6 +37,16 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> GRUDGE_BLOCK = BLOCKS.registerSimpleBlock("grudge_block",
             p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.5F).sound(SoundType.SAND));
 
+    /** Heavy Grudge Block: core of the Large Shipyard multiblock. */
+    public static final DeferredBlock<LargeShipyardBlock> HEAVY_GRUDGE_BLOCK = BLOCKS.registerBlock("heavy_grudge_block",
+            LargeShipyardBlock::new,
+            p -> p.mapColor(MapColor.COLOR_BLACK).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL)
+                    .lightLevel(state -> state.getValue(LargeShipyardBlock.ACTIVE) ? 12 : 4));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LargeShipyardBlockEntity>> LARGE_SHIPYARD_BE =
+            BLOCK_ENTITIES.register("large_shipyard",
+                    () -> new BlockEntityType<>(LargeShipyardBlockEntity::new, HEAVY_GRUDGE_BLOCK.get()));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SmallShipyardBlockEntity>> SMALL_SHIPYARD_BE =
             BLOCK_ENTITIES.register("small_shipyard",
                     () -> new BlockEntityType<>(SmallShipyardBlockEntity::new, SMALL_SHIPYARD.get()));

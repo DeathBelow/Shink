@@ -26,13 +26,36 @@ public final class ShipyardRecipes {
     private static final int TICKS_PER_EXTRA_MAT = 44;     // +7 min across the extra 192 materials
     private static final double SIGMA = 40.0;
 
+    // ---- Large Shipyard: 100..1000 of each material from its stock, 4..12 minutes ----
+    public static final int LARGE_MIN = 100, LARGE_MAX = 1000;
+    private static final int LARGE_BASE_TICKS = 4800;
+    private static final double LARGE_TICKS_PER_EXTRA_MAT = 9600.0 / 3600.0;
+    /** The large build works on totals of 400..4000, i.e. 15.625x the Vent's scale (like the original). */
+    private static final double LARGE_SIGMA = SIGMA * 15.625;
+
     private record Candidate(Supplier<? extends Item> egg, int mean, int preferred) {}
 
-    // Current roster. Kongou will move to the Large Shipyard once that exists.
+    // Vent roster.
     private static final List<Candidate> SHIPS = List.of(
             new Candidate(ModItems.DESTROYER_I_SPAWN_EGG, 64, -1),
-            new Candidate(ModItems.AKATSUKI_SPAWN_EGG, 150, AMMO),
-            new Candidate(ModItems.KONGOU_SPAWN_EGG, 280, ABYSSIUM));
+            new Candidate(ModItems.AKATSUKI_SPAWN_EGG, 150, AMMO));
+    // Large Shipyard roster (battleships and up).
+    private static final List<Candidate> LARGE_SHIPS = List.of(
+            new Candidate(ModItems.KONGOU_SPAWN_EGG, 1200, AMMO));
+
+    public static boolean canBuildLarge(int[] mats) {
+        for (int m : mats) {
+            if (m < LARGE_MIN || m > LARGE_MAX) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static int buildTicksLarge(int[] mats) {
+        int total = mats[0] + mats[1] + mats[2] + mats[3];
+        return LARGE_BASE_TICKS + (int) Math.round(LARGE_TICKS_PER_EXTRA_MAT * (total - LARGE_MIN * 4));
+    }
 
     public static Item materialFor(int slot) {
         return switch (slot) {
@@ -59,24 +82,19 @@ public final class ShipyardRecipes {
     }
 
     public static ItemStack rollShip(int[] mats, RandomSource random) {
+        return rollShip(mats, random, false);
+    }
+
+    public static ItemStack rollShip(int[] mats, RandomSource random, boolean large) {
+        List<Candidate> list = large ? LARGE_SHIPS : SHIPS;
+        double sigma = large ? LARGE_SIGMA : SIGMA;
         int total = mats[0] + mats[1] + mats[2] + mats[3];
-        double[] weights = new double[SHIPS.size()];
-        double sum = 0;
-        for (int i = 0; i < SHIPS.size(); i++) {
-            Candidate c = SHIPS.get(i);
-            int mean = c.mean() - (c.preferred() >= 0 ? mats[c.preferred()] : 0);
-            double d = (total - mean) / SIGMA;
-            weights[i] = Math.exp(-0.5 * d * d) + 0.01;
-            sum += weights[i];
+        double[] weights = new double[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            Candidate c = list.get(i);
+            weights[i] = weight(total, c.mean() - (c.preferred() >= 0 ? mats[c.preferred()] : 0), sigma);
         }
-        double r = random.nextDouble() * sum;
-        for (int i = 0; i < SHIPS.size(); i++) {
-            r -= weights[i];
-            if (r <= 0) {
-                return new ItemStack(SHIPS.get(i).egg().get());
-            }
-        }
-        return new ItemStack(SHIPS.get(0).egg().get());
+        return new ItemStack(list.get(pick(weights, random)).egg().get());
     }
 
     /**
@@ -84,14 +102,24 @@ public final class ShipyardRecipes {
      * lowered by its preferred material), then an item of that category - more materials favour the rarer ones.
      */
     public static ItemStack rollEquipment(int[] mats, RandomSource random) {
+        return rollEquipment(mats, random, false);
+    }
+
+    public static ItemStack rollEquipment(int[] mats, RandomSource random, boolean large) {
+        double sigma = large ? LARGE_SIGMA : SIGMA;
         int total = mats[0] + mats[1] + mats[2] + mats[3];
-        Equipment.Kind[] kinds = Equipment.Kind.values();
-        double[] kw = new double[kinds.length];
-        for (int i = 0; i < kinds.length; i++) {
-            Equipment.Kind k = kinds[i];
-            kw[i] = weight(total, k.mean - (k.preferred >= 0 ? mats[k.preferred] : 0));
+        List<Equipment.Kind> kinds = new ArrayList<>();
+        for (Equipment.Kind k : Equipment.Kind.values()) {
+            if (k.large == large) {
+                kinds.add(k);
+            }
         }
-        Equipment.Kind kind = kinds[pick(kw, random)];
+        double[] kw = new double[kinds.size()];
+        for (int i = 0; i < kinds.size(); i++) {
+            Equipment.Kind k = kinds.get(i);
+            kw[i] = weight(total, k.mean - (k.preferred >= 0 ? mats[k.preferred] : 0), sigma);
+        }
+        Equipment.Kind kind = kinds.get(pick(kw, random));
 
         List<Integer> ids = new ArrayList<>();
         for (int i = 0; i < Equipment.ALL.size(); i++) {
@@ -101,13 +129,13 @@ public final class ShipyardRecipes {
         }
         double[] iw = new double[ids.size()];
         for (int i = 0; i < ids.size(); i++) {
-            iw[i] = weight(total, Equipment.ALL.get(ids.get(i)).rarity());
+            iw[i] = weight(total, Equipment.ALL.get(ids.get(i)).rarity(), sigma);
         }
         return new ItemStack(ModItems.EQUIPMENT.get(ids.get(pick(iw, random))).get());
     }
 
-    private static double weight(int total, int mean) {
-        double d = (total - mean) / SIGMA;
+    private static double weight(int total, int mean, double sigma) {
+        double d = (total - mean) / sigma;
         return Math.exp(-0.5 * d * d) + 0.01;
     }
 

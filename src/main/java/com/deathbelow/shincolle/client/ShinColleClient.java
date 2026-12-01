@@ -38,6 +38,7 @@ public final class ShinColleClient {
     private static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.SHIP.get(), ShipScreen::new);
         event.register(ModMenus.SHIPYARD.get(), ShipyardScreen::new);
+        event.register(ModMenus.LARGE_SHIPYARD.get(), com.deathbelow.shincolle.client.screen.LargeShipyardScreen::new);
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

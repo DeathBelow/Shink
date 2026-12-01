@@ -32,6 +32,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> POLYMETAL_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.POLYMETAL_BLOCK);
     public static final DeferredItem<BlockItem> ABYSSIUM_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.ABYSSIUM_BLOCK);
     public static final DeferredItem<BlockItem> GRUDGE_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.GRUDGE_BLOCK);
+    public static final DeferredItem<BlockItem> HEAVY_GRUDGE_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.HEAVY_GRUDGE_BLOCK);
 
     public static final DeferredItem<SpawnEggItem> AKATSUKI_SPAWN_EGG = ITEMS.registerItem("akatsuki_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.AKATSUKI.get()));
