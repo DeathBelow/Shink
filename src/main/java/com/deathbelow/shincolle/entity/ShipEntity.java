@@ -1,6 +1,7 @@
 package com.deathbelow.shincolle.entity;
 
 import com.deathbelow.shincolle.ModSounds;
+import com.deathbelow.shincolle.ModItems;
 import com.deathbelow.shincolle.ShinColle;
 import com.deathbelow.shincolle.menu.ShipMenu;
 import net.minecraft.world.ContainerHelper;
@@ -55,6 +56,7 @@ import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -75,6 +77,18 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Boolean> DATA_PASSIVE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     /** Wild = spawned naturally at sea: hostile, can't be claimed, despawns, drops loot. */
     private static final EntityDataAccessor<Boolean> DATA_WILD = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private static final EntityDataAccessor<Integer> DATA_AMMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_FUEL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+
+    /** Shots per Grudgeful Ammo / Heavy Grudgeful Ammo item. */
+    public static final int SHOTS_PER_AMMO = 16;
+    public static final int SHOTS_PER_HEAVY_AMMO = 8;
+    /** Fuel is counted in ticks of activity; one Grudge = 5 minutes. */
+    public static final int FUEL_PER_GRUDGE = 20 * 60 * 5;
+    private static final int START_SHOTS_LIGHT = 4 * SHOTS_PER_AMMO;
+    private static final int START_SHOTS_HEAVY = 3 * SHOTS_PER_HEAVY_AMMO;
+    private static final int START_FUEL = 2 * FUEL_PER_GRUDGE;
 
     public static final int CARGO_SIZE = 18;
     private final SimpleContainer cargo = new SimpleContainer(CARGO_SIZE);
@@ -104,6 +118,14 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         super.tick();
         if (!this.level().isClientSide()) {
             stayOnWaterSurface();
+            if (this.isTame() && !this.isWild()) {
+                if (!this.isInSittingPose() && getFuel() > 0) {
+                    this.entityData.set(DATA_FUEL, getFuel() - 1);
+                }
+                if (this.tickCount % 20 == 0) {
+                    restockFromCargo();
+                }
+            }
         }
     }
 
@@ -159,6 +181,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_XP, 0);
         builder.define(DATA_PASSIVE, false);
         builder.define(DATA_WILD, false);
+        builder.define(DATA_AMMO, 0);
+        builder.define(DATA_FUEL, 0);
     }
 
     public int getShipLevel() {
@@ -232,6 +256,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putInt("ShipXp", getXp());
         out.putBoolean("ShipPassive", isPassive());
         out.putBoolean("ShipWild", isWild());
+        out.putInt("ShipAmmo", getAmmo());
+        out.putInt("ShipFuel", getFuel());
         ContainerHelper.saveAllItems(out.child("ShipCargo"), cargo.getItems());
     }
 
@@ -242,6 +268,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_XP, in.getIntOr("ShipXp", 0));
         setPassive(in.getBooleanOr("ShipPassive", false));
         setWild(in.getBooleanOr("ShipWild", false));
+        this.entityData.set(DATA_AMMO, in.getIntOr("ShipAmmo", 0));
+        this.entityData.set(DATA_FUEL, in.getIntOr("ShipFuel", 0));
         in.child("ShipCargo").ifPresent(c -> ContainerHelper.loadAllItems(c, cargo.getItems()));
     }
 
@@ -291,8 +319,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     public void performRangedAttack(LivingEntity target, float power) {
         // The ranged goal remembers its target, so also refuse to fire here when combat is off.
-        if (!(this.level() instanceof ServerLevel server) || isPassive()) {
+        if (!(this.level() instanceof ServerLevel server) || isPassive() || !canFight()) {
             return;
+        }
+        if (usesSupplies()) {
+            this.entityData.set(DATA_AMMO, getAmmo() - 1);
         }
         SoundEvent fire = stats().heavyGuns() ? ModSounds.FIRE_HEAVY.get() : ModSounds.FIRE_LIGHT.get();
         this.playSound(fire, 1.0F, 0.9F + this.random.nextFloat() * 0.2F);
@@ -324,7 +355,21 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
      */
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty() || this.isWild()) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!held.isEmpty() && this.isTame() && this.isOwnedBy(player) && isSupplyItem(held)) {
+            if (!this.level().isClientSide()) {
+                int count = player.isShiftKeyDown() ? held.getCount() : 1;
+                int loaded = loadSupplies(held, count);
+                if (!player.getAbilities().instabuild) {
+                    held.shrink(loaded);
+                }
+                if (loaded > 0) {
+                    this.playSound(ModSounds.FIRE_LIGHT.get(), 0.3F, 1.6F);
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (hand != InteractionHand.MAIN_HAND || !held.isEmpty() || this.isWild()) {
             return super.mobInteract(player, hand);
         }
         if (this.level().isClientSide()) {
@@ -364,6 +409,86 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_PASSIVE, passive);
         if (passive) {
             this.setTarget(null);
+        }
+    }
+
+    // ------------------------------------------------------------------ ammo / fuel
+
+    public int getAmmo() {
+        return this.entityData.get(DATA_AMMO);
+    }
+
+    public int getFuel() {
+        return this.entityData.get(DATA_FUEL);
+    }
+
+    /** Wild abyssals have unlimited supplies; owned ships use ammo and fuel. */
+    public boolean usesSupplies() {
+        return this.isTame() && !this.isWild();
+    }
+
+    public boolean hasFuel() {
+        return !usesSupplies() || getFuel() > 0;
+    }
+
+    public boolean canFight() {
+        return !usesSupplies() || (getAmmo() > 0 && getFuel() > 0);
+    }
+
+    /** Out of fuel: dead in the water. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || !hasFuel();
+    }
+
+    private boolean isSupplyItem(ItemStack stack) {
+        return stack.getItem() == ammoItem() || stack.getItem() == ModItems.GRUDGE.get();
+    }
+
+    private net.minecraft.world.item.Item ammoItem() {
+        return stats().heavyGuns() ? ModItems.HEAVY_AMMO.get() : ModItems.AMMO.get();
+    }
+
+    private int shotsPerItem() {
+        return stats().heavyGuns() ? SHOTS_PER_HEAVY_AMMO : SHOTS_PER_AMMO;
+    }
+
+    /** Loads up to {@code count} items from the stack; returns how many were used. */
+    private int loadSupplies(ItemStack stack, int count) {
+        if (stack.getItem() == ModItems.GRUDGE.get()) {
+            this.entityData.set(DATA_FUEL, getFuel() + count * FUEL_PER_GRUDGE);
+            return count;
+        }
+        if (stack.getItem() == ammoItem()) {
+            this.entityData.set(DATA_AMMO, getAmmo() + count * shotsPerItem());
+            return count;
+        }
+        return 0;
+    }
+
+    /** Running low? Take one ammo / one Grudge from her own cargo. */
+    private void restockFromCargo() {
+        for (int i = 0; i < cargo.getContainerSize(); i++) {
+            ItemStack stack = cargo.getItem(i);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            boolean needAmmo = getAmmo() < shotsPerItem() && stack.getItem() == ammoItem();
+            boolean needFuel = getFuel() < 20 * 60 && stack.getItem() == ModItems.GRUDGE.get();
+            if (needAmmo || needFuel) {
+                loadSupplies(stack, 1);
+                cargo.removeItem(i, 1);
+            }
+        }
+    }
+
+    /** New ship joins your fleet with a starting supply. */
+    @Override
+    public void tame(Player player) {
+        super.tame(player);
+        if (getAmmo() == 0 && getFuel() == 0) {
+            this.entityData.set(DATA_AMMO, stats().heavyGuns() ? START_SHOTS_HEAVY : START_SHOTS_LIGHT);
+            this.entityData.set(DATA_FUEL, START_FUEL);
         }
     }
 
@@ -407,7 +532,15 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         boolean onSurface = level.getBlockState(pos).isAir() && level.getFluidState(pos.below()).is(FluidTags.WATER);
         boolean inTopWater = level.getFluidState(pos).is(FluidTags.WATER) && level.getBlockState(pos.above()).isAir();
-        return onSurface || inTopWater;
+        if (!(onSurface || inTopWater)) {
+            return false;
+        }
+        // Other monsters can't spawn on open water, so without limits abyssals would take
+        // nearly the whole monster cap over the ocean.
+        if (random.nextInt(4) != 0) {
+            return false;
+        }
+        return level.getEntitiesOfClass(ShipEntity.class, new AABB(pos).inflate(64.0), ShipEntity::isWild).size() < 4;
     }
 
     /**

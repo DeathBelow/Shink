@@ -27,5 +27,7 @@
   "gui.shincolle.xp_max": "XP MAX",
   "item.shincolle.grudge": "Grudge",
   "item.shincolle.ammo": "Grudgeful Ammo",
-  "item.shincolle.heavy_ammo": "Heavy Grudgeful Ammo"
+  "item.shincolle.heavy_ammo": "Heavy Grudgeful Ammo",
+  "gui.shincolle.ammo": "AMMO %s",
+  "gui.shincolle.fuel": "FUEL %s:%s"
 }
