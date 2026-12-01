@@ -10,12 +10,23 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModEntities {
     public static final DeferredRegister.Entities ENTITIES = DeferredRegister.createEntities(ShinColle.MOD_ID);
 
-    public static final DeferredHolder<EntityType<?>, EntityType<AkatsukiEntity>> AKATSUKI =
-            ENTITIES.registerEntityType("akatsuki", AkatsukiEntity::new, MobCategory.CREATURE,
+    // ---- Ship girls ----
+    public static final DeferredHolder<EntityType<?>, EntityType<Ships.Akatsuki>> AKATSUKI =
+            ENTITIES.registerEntityType("akatsuki", Ships.Akatsuki::new, MobCategory.CREATURE,
                     b -> b.sized(0.6F, 1.3F).eyeHeight(1.1F).clientTrackingRange(10));
+    public static final DeferredHolder<EntityType<?>, EntityType<Ships.Kongou>> KONGOU =
+            ENTITIES.registerEntityType("kongou", Ships.Kongou::new, MobCategory.CREATURE,
+                    b -> b.sized(0.7F, 1.8F).eyeHeight(1.6F).clientTrackingRange(10));
+
+    // ---- Abyssals ----
+    public static final DeferredHolder<EntityType<?>, EntityType<Ships.DestroyerI>> DESTROYER_I =
+            ENTITIES.registerEntityType("destroyer_i", Ships.DestroyerI::new, MobCategory.CREATURE,
+                    b -> b.sized(1.0F, 1.1F).eyeHeight(0.8F).clientTrackingRange(10));
 
     public static void onAttributes(EntityAttributeCreationEvent event) {
-        event.put(AKATSUKI.get(), AkatsukiEntity.createAttributes().build());
+        event.put(AKATSUKI.get(), ShipEntity.shipAttributes(30, 4, 0.30).build());
+        event.put(KONGOU.get(), ShipEntity.shipAttributes(70, 10, 0.25).build());
+        event.put(DESTROYER_I.get(), ShipEntity.shipAttributes(24, 3, 0.28).build());
     }
 
     private ModEntities() {}

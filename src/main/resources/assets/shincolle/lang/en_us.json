@@ -2,5 +2,15 @@
   "itemGroup.shincolle": "ShinColle",
   "item.shincolle.abyss_metal": "Abyssal Metal",
   "item.shincolle.akatsuki_spawn_egg": "Akatsuki Spawn Egg",
-  "entity.shincolle.akatsuki": "Akatsuki"
+  "item.shincolle.kongou_spawn_egg": "Kongou Spawn Egg",
+  "item.shincolle.destroyer_i_spawn_egg": "Destroyer I-Class Spawn Egg",
+  "entity.shincolle.akatsuki": "Akatsuki",
+  "entity.shincolle.kongou": "Kongou",
+  "entity.shincolle.destroyer_i": "Destroyer I-Class",
+  "subtitles.shincolle.ship.fire_light": "Ship fires guns",
+  "subtitles.shincolle.ship.fire_heavy": "Battleship fires main guns",
+  "subtitles.shincolle.ship.explode": "Shell explodes",
+  "subtitles.shincolle.ship.idle": "Ship girl talks",
+  "subtitles.shincolle.ship.hurt": "Ship girl hurts",
+  "subtitles.shincolle.ship.death": "Ship girl sinks"
 }

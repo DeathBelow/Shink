@@ -1,0 +1,88 @@
+package com.deathbelow.shincolle.client.model;
+
+import com.deathbelow.shincolle.client.renderer.ShipRenderState;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
+
+/**
+ * Ship-girl models (Tabula-style humanoids with a separate "glow" face layer).
+ * Shared look-at, walk, idle and sit poses; the original per-ship animations come later.
+ */
+public class HumanoidShipModel extends ShipModel {
+    private final float scale;
+    private final float offsetY;
+    private final ModelPart body;
+    private final ModelPart head;
+    private final ModelPart armLeft;
+    private final ModelPart armRight;
+    private final ModelPart legLeft;
+    private final ModelPart legRight;
+    private final ModelPart glowBody;
+    private final ModelPart glowHead;
+    private final ModelPart neck;
+    private final ModelPart glowNeck;
+
+    /**
+     * @param scale       the original model's base render scale
+     * @param offsetY     the original model's base Y offset
+     * @param hiddenParts parts hidden by default (alternate faces, optional accessories)
+     */
+    public HumanoidShipModel(ModelPart root, float scale, float offsetY, String... hiddenParts) {
+        super(root);
+        this.scale = scale;
+        this.offsetY = offsetY;
+        this.body = part("body_main");
+        this.head = part("head");
+        this.armLeft = part("arm_left01");
+        this.armRight = part("arm_right01");
+        this.legLeft = part("leg_left01");
+        this.legRight = part("leg_right01");
+        this.glowBody = part("glow_body_main");
+        this.glowHead = part("glow_head");
+        ModelPart n = null, gn = null;
+        try { n = part("neck"); gn = part("glow_neck"); } catch (IllegalStateException ignored) { }
+        this.neck = n;
+        this.glowNeck = gn;
+
+        // Default expression: face 0, no mouth/blush overlays.
+        hide("face1", "face2", "face3", "face4", "mouth0", "mouth1", "mouth2", "flush0", "flush1");
+        hide(hiddenParts);
+    }
+
+    @Override
+    public void setupAnim(ShipRenderState state) {
+        super.setupAnim(state); // reset to default pose
+        placeRoot(scale, offsetY);
+
+        head.yRot += state.yRot * Mth.DEG_TO_RAD;
+        head.xRot += state.xRot * Mth.DEG_TO_RAD;
+
+        if (state.sitting) {
+            // Sit on the ground: legs forward, body lowered.
+            legLeft.xRot = -1.45F;
+            legRight.xRot = -1.45F;
+            legLeft.yRot = -0.15F;
+            legRight.yRot = 0.15F;
+            root.y += 0.35F * 16.0F;
+        } else {
+            float pos = state.walkAnimationPos;
+            float speed = Math.min(state.walkAnimationSpeed, 1.0F);
+            float swing = Mth.cos(pos * 0.6662F) * 1.2F * speed;
+            legLeft.xRot += swing;
+            legRight.xRot -= swing;
+            armLeft.xRot -= swing * 0.6F;
+            armRight.xRot += swing * 0.6F;
+        }
+
+        float breathe = Mth.cos(state.ageInTicks * 0.08F) * 0.02F;
+        armLeft.zRot -= breathe;
+        armRight.zRot += breathe;
+
+        // Face layer follows body/neck/head.
+        copyRotation(body, glowBody);
+        if (neck != null && glowNeck != null) {
+            copyRotation(neck, glowNeck);
+        }
+        copyRotation(head, glowHead);
+    }
+}

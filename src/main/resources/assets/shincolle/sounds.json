@@ -1,0 +1,74 @@
+{
+  "ship.fire_light": {
+    "sounds": [
+      "shincolle:fire01",
+      "shincolle:fire02",
+      "shincolle:fire03",
+      "shincolle:fire04"
+    ],
+    "subtitle": "subtitles.shincolle.ship.fire_light"
+  },
+  "ship.fire_heavy": {
+    "sounds": [
+      "shincolle:fireheavy01",
+      "shincolle:fireheavy02",
+      "shincolle:fireheavy03"
+    ],
+    "subtitle": "subtitles.shincolle.ship.fire_heavy"
+  },
+  "ship.explode": {
+    "sounds": [
+      "shincolle:fire05"
+    ],
+    "subtitle": "subtitles.shincolle.ship.explode"
+  },
+  "ship.idle": {
+    "sounds": [
+      "shincolle:idle01",
+      "shincolle:idle02",
+      "shincolle:idle03",
+      "shincolle:idle04",
+      "shincolle:idle05",
+      "shincolle:idle06",
+      "shincolle:idle18",
+      "shincolle:idle19",
+      "shincolle:idle20",
+      "shincolle:idle21",
+      "shincolle:idle12",
+      "shincolle:idle13",
+      "shincolle:idle14",
+      "shincolle:idle15",
+      "shincolle:idle16",
+      "shincolle:idle17",
+      "shincolle:idle22",
+      "shincolle:idle07",
+      "shincolle:idle08",
+      "shincolle:idle09",
+      "shincolle:idle10",
+      "shincolle:idle11"
+    ],
+    "subtitle": "subtitles.shincolle.ship.idle"
+  },
+  "ship.hurt": {
+    "sounds": [
+      "shincolle:hurt01",
+      "shincolle:hurt02",
+      "shincolle:hurt03",
+      "shincolle:hurt04",
+      "shincolle:hurt05",
+      "shincolle:hurt06",
+      "shincolle:hurt07",
+      "shincolle:hurt08"
+    ],
+    "subtitle": "subtitles.shincolle.ship.hurt"
+  },
+  "ship.death": {
+    "sounds": [
+      "shincolle:death01",
+      "shincolle:death02",
+      "shincolle:death03",
+      "shincolle:death04"
+    ],
+    "subtitle": "subtitles.shincolle.ship.death"
+  }
+}

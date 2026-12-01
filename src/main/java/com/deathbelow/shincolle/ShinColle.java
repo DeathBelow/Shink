@@ -13,6 +13,7 @@ public final class ShinColle {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public ShinColle(IEventBus modBus, ModContainer container) {
+        ModSounds.SOUNDS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         modBus.addListener(ModEntities::onAttributes);
         ModItems.ITEMS.register(modBus);
