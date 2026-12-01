@@ -1,5 +1,6 @@
 package com.deathbelow.shincolle;
 
+import com.deathbelow.shincolle.entity.ModEntities;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -12,6 +13,8 @@ public final class ShinColle {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public ShinColle(IEventBus modBus, ModContainer container) {
+        ModEntities.ENTITIES.register(modBus);
+        modBus.addListener(ModEntities::onAttributes);
         ModItems.ITEMS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         LOGGER.info("ShinColle Rewrite loaded");

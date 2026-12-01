@@ -1,4 +1,6 @@
 {
   "itemGroup.shincolle": "ShinColle",
-  "item.shincolle.abyss_metal": "Abyssal Metal"
+  "item.shincolle.abyss_metal": "Abyssal Metal",
+  "item.shincolle.akatsuki_spawn_egg": "Akatsuki Spawn Egg",
+  "entity.shincolle.akatsuki": "Akatsuki"
 }
