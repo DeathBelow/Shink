@@ -1,5 +1,6 @@
 package com.deathbelow.shincolle.menu;
 
+import com.deathbelow.shincolle.block.ShipyardFuel;
 import com.deathbelow.shincolle.block.ShipyardRecipes;
 import com.deathbelow.shincolle.block.SmallShipyardBlockEntity;
 import net.minecraft.world.Container;
@@ -63,7 +64,7 @@ public class ShipyardMenu extends AbstractContainerMenu {
     }
 
     private boolean isFuel(ItemStack stack) {
-        return player.level().fuelValues().burnDuration(stack) > 0;
+        return ShipyardFuel.burnTicks(stack) > 0;
     }
 
     public int fuelLeft() { return data.get(0); }

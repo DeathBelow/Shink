@@ -1,6 +1,5 @@
 package com.deathbelow.shincolle.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -21,18 +20,12 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Small Shipyard: turns Grudge, Abyssium, ammo and Polymetal (+ furnace fuel) into a ship. */
 public class SmallShipyardBlock extends BaseEntityBlock {
-    public static final MapCodec<SmallShipyardBlock> CODEC = simpleCodec(SmallShipyardBlock::new);
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
     public SmallShipyardBlock(Properties properties) {
         super(properties);
         registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ACTIVE, false));
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override

@@ -90,7 +90,7 @@ public class SmallShipyardBlockEntity extends BaseContainerBlockEntity {
         if (be.goal > 0) {
             if (be.fuelLeft <= 0) {
                 ItemStack fuel = be.items.get(SLOT_FUEL);
-                int burn = fuel.isEmpty() ? 0 : level.fuelValues().burnDuration(fuel);
+                int burn = fuel.isEmpty() ? 0 : ShipyardFuel.burnTicks(fuel);
                 if (burn > 0) {
                     be.fuelLeft = be.fuelMax = burn;
                     if (fuel.getItem() == Items.LAVA_BUCKET) {
