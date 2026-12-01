@@ -898,11 +898,19 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return cargo;
     }
 
+    /**
+     * On death, spill her cargo and equipment. Done here rather than in the loot/equipment drop step,
+     * which is skipped in some cases (it didn't fire when a player killed her).
+     */
     @Override
-    protected void dropEquipment(ServerLevel level) {
-        super.dropEquipment(level);
-        Containers.dropContents(level, this, cargo);
-        Containers.dropContents(level, this, equipment);
+    public void die(DamageSource source) {
+        if (!this.isRemoved() && !this.dead && this.level() instanceof ServerLevel level) {
+            Containers.dropContents(level, this, cargo);
+            Containers.dropContents(level, this, equipment);
+            cargo.clearContent();
+            equipment.clearContent();
+        }
+        super.die(source);
     }
 
     @Override
