@@ -59,11 +59,11 @@ Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn 
 - [ ] Frame block, light blocks (air/liquid, technical)
 
 ## 5. Items
-Abyss Metal & Nugget, Ammo, Grudge, Instant Construction Material, Recipe Paper, Pointer, Target Wrench, OP Tool, Toy Airplane, plus everything in section 3.
+Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Construction Material, Recipe Paper, Pointer, Target Wrench, OP Tool, Toy Airplane, plus everything in section 3.
 
 ## 6. World & misc
 - [ ] Worldgen: polymetal ore / gravel, chest loot
-- [ ] Hostile ship spawning
+- [~] Hostile ship spawning — wild Destroyer I-class on oceans (hostile, unclaimable, drops loot); more abyssal types TODO
 - [ ] Player capability "Teitoku" (admiral data, teams)
 - [ ] Commands: change owner, emotes, get ship, kill, ship attrs, clear drop, ship info, stop AI, update owner UID
 - [ ] Player skills (`ShipSkillHandler`)
