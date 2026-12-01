@@ -103,6 +103,9 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
    back to the ship's own speed.
 
 ## 10. Later polish (noted during testing)
+- [ ] Floating combat text over targets (Dodge / Critical / Double Hit), like the original
+- [ ] Summoner ships: Shimakaze summons Rensouhou-chan turrets that fight alongside her
+- [ ] Hostile boss variants with bigger scale levels (original hostile ships came in sizes 0-3, bigger = boss bar, stronger)
 - [x] Low / out of ammo and fuel warnings from the ship (to the owner), only when she has nothing left to restock from
 - [x] Combat AI: keeps ~60% of her range, backs off, circles the target; sitting ships fire as turrets
 - [ ] Rethink instant-hit 85% shots: make light shots real projectiles that can hit whatever is in the way (user idea)

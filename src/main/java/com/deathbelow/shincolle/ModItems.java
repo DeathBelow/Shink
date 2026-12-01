@@ -56,11 +56,7 @@ public final class ModItems {
 
     /** An owned ship's remains; right-click to redeploy her. */
     public static final DeferredItem<com.deathbelow.shincolle.item.ShipwreckItem> SHIPWRECK = ITEMS.registerItem("shipwreck",
-            com.deathbelow.shincolle.item.ShipwreckItem::new, p -> p.stacksTo(1).component(
-                    net.minecraft.core.component.DataComponents.DAMAGE_RESISTANT,
-                    new net.minecraft.world.item.component.DamageResistant(net.minecraft.tags.TagKey.create(
-                            net.minecraft.core.registries.Registries.DAMAGE_TYPE,
-                            net.minecraft.resources.Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, "shipwreck_immune")))));
+            com.deathbelow.shincolle.item.ShipwreckItem::new, p -> p.stacksTo(1).fireResistant());
 
     /** Ship equipment, one item per entry in {@link Equipment#ALL}. */
     public static final List<DeferredItem<EquipmentItem>> EQUIPMENT = Equipment.ALL.stream()

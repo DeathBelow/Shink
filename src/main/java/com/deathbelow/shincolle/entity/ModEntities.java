@@ -46,6 +46,11 @@ public final class ModEntities {
             ENTITIES.registerEntityType("destroyer_ni", Ships.DestroyerNi::new, MobCategory.MONSTER,
                     b -> b.sized(0.9F, 0.9F).eyeHeight(0.7F).clientTrackingRange(10));
 
+    // ---- Shipwreck (an indestructible item on the ground) ----
+    public static final DeferredHolder<EntityType<?>, EntityType<ShipwreckEntity>> SHIPWRECK =
+            ENTITIES.registerEntityType("shipwreck", ShipwreckEntity::new, MobCategory.MISC,
+                    b -> b.sized(0.25F, 0.25F).clientTrackingRange(6).updateInterval(20));
+
     // ---- Projectiles ----
     public static final DeferredHolder<EntityType<?>, EntityType<HeavyShell>> HEAVY_SHELL =
             ENTITIES.registerEntityType("heavy_shell", HeavyShell::new, MobCategory.MISC,
