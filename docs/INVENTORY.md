@@ -55,14 +55,14 @@ Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn 
 - [ ] Admiral's Desk + Book + Radar (`GuiDesk`, `GuiBook`)
 - [ ] Waypoint block
 - [ ] Vol Core / Vol Block
-- [ ] Resource blocks: Abyssium, Polymetal (+ ore, gravel), Grudge (+ Heavy, Heavy Deco, XP)
+- [~] Resource blocks: Abyssium [x], Polymetal [x] (+ ore [x], gravel [x]), Grudge [x] (+ Heavy, Heavy Deco, XP TODO)
 - [ ] Frame block, light blocks (air/liquid, technical)
 
 ## 5. Items
 Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Construction Material, Recipe Paper, Pointer, Target Wrench, OP Tool, Toy Airplane, plus everything in section 3.
 
 ## 6. World & misc
-- [ ] Worldgen: polymetal ore / gravel, chest loot
+- [~] Worldgen: polymetal ore [x] / seabed gravel [x], chest loot TODO
 - [~] Hostile ship spawning — wild Destroyer I-class on oceans (hostile, unclaimable, drops loot); more abyssal types TODO
 - [ ] Player capability "Teitoku" (admiral data, teams)
 - [ ] Commands: change owner, emotes, get ship, kill, ship attrs, clear drop, ship info, stop AI, update owner UID
