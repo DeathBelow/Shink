@@ -1,6 +1,23 @@
 package com.deathbelow.shincolle.entity;
 
 import com.deathbelow.shincolle.ModSounds;
+import com.deathbelow.shincolle.ShinColle;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -13,13 +30,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
@@ -37,9 +52,139 @@ import net.minecraft.world.phys.Vec3;
  */
 public abstract class ShipEntity extends TamableAnimal implements RangedAttackMob {
     private static final float HIT_CHANCE = 0.85F;
+    public static final int MAX_LEVEL = 150;
+    /** Per level, each stat grows by this fraction of its base value. */
+    private static final double GROWTH_PER_LEVEL = 0.03;
+    private static final Identifier LEVEL_BONUS = Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, "level_bonus");
+
+    private static final EntityDataAccessor<Integer> DATA_LEVEL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_XP = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 
     protected ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
         super(type, level);
+        // Ships stand on water; open water is as good as land for pathing.
+        this.setPathfindingMalus(PathType.WATER, 0.0F);
+        this.setPathfindingMalus(PathType.WATER_BORDER, 0.0F);
+    }
+
+    // ------------------------------------------------------------------ water
+
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return new ShipNavigation(this, level);
+    }
+
+    @Override
+    public boolean canStandOnFluid(FluidState fluid) {
+        return fluid.is(FluidTags.WATER);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // If submerged (spawned or knocked under), rise to the surface.
+        if (this.isInWater() && this.level().getFluidState(this.blockPosition().above()).is(FluidTags.WATER)) {
+            this.setDeltaMovement(this.getDeltaMovement().scale(0.5).add(0.0, 0.08, 0.0));
+        }
+    }
+
+    // ------------------------------------------------------------------ level / xp
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_LEVEL, 1);
+        builder.define(DATA_XP, 0);
+    }
+
+    public int getShipLevel() {
+        return this.entityData.get(DATA_LEVEL);
+    }
+
+    public int getXp() {
+        return this.entityData.get(DATA_XP);
+    }
+
+    public static int xpToNextLevel(int level) {
+        return 20 + level * 10;
+    }
+
+    /** Gives XP and handles level-ups. Server side only. */
+    public void addXp(int amount) {
+        if (this.level().isClientSide() || amount <= 0) {
+            return;
+        }
+        int level = getShipLevel();
+        int xp = getXp() + amount;
+        boolean leveled = false;
+        while (level < MAX_LEVEL && xp >= xpToNextLevel(level)) {
+            xp -= xpToNextLevel(level);
+            level++;
+            leveled = true;
+        }
+        if (level >= MAX_LEVEL) {
+            xp = 0;
+        }
+        this.entityData.set(DATA_XP, xp);
+        if (leveled) {
+            setShipLevel(level);
+            this.setHealth(this.getMaxHealth());
+            this.playSound(ModSounds.LEVEL_UP.get(), 1.0F, 1.0F);
+            if (this.level() instanceof ServerLevel server) {
+                server.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY(1.0), this.getZ(), 12, 0.4, 0.4, 0.4, 0.0);
+            }
+            if (this.getOwner() instanceof ServerPlayer owner) {
+                owner.sendSystemMessage(Component.translatable("message.shincolle.level_up", this.getDisplayName(), level), true);
+            }
+        }
+    }
+
+    public void setShipLevel(int level) {
+        level = Mth.clamp(level, 1, MAX_LEVEL);
+        this.entityData.set(DATA_LEVEL, level);
+        applyLevelBonus(Attributes.MAX_HEALTH, level);
+        applyLevelBonus(Attributes.ATTACK_DAMAGE, level);
+    }
+
+    private void applyLevelBonus(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, int level) {
+        AttributeInstance inst = this.getAttribute(attribute);
+        if (inst != null) {
+            double bonus = inst.getBaseValue() * GROWTH_PER_LEVEL * (level - 1);
+            inst.addOrReplacePermanentModifier(new AttributeModifier(LEVEL_BONUS, bonus, AttributeModifier.Operation.ADD_VALUE));
+        }
+    }
+
+    @Override
+    public boolean killedEntity(ServerLevel level, LivingEntity victim, DamageSource source) {
+        // XP scales with how tough the victim was.
+        addXp(Math.max(1, Math.round(victim.getMaxHealth())));
+        return super.killedEntity(level, victim, source);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        out.putInt("ShipLevel", getShipLevel());
+        out.putInt("ShipXp", getXp());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        setShipLevel(in.getIntOr("ShipLevel", 1));
+        this.entityData.set(DATA_XP, in.getIntOr("ShipXp", 0));
+    }
+
+    /** Sends level, HP and XP to the player's action bar. */
+    private void showStatus(ServerPlayer player) {
+        int level = getShipLevel();
+        Component xpText = level >= MAX_LEVEL
+                ? Component.translatable("message.shincolle.status_max")
+                : Component.literal(getXp() + "/" + xpToNextLevel(level));
+        player.sendSystemMessage(Component.translatable("message.shincolle.status",
+                this.getDisplayName(), level,
+                Math.round(this.getHealth()), Math.round(this.getMaxHealth()),
+                xpText), true);
     }
 
     public static AttributeSupplier.Builder shipAttributes(double health, double damage, double speed) {
@@ -58,11 +203,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(1, new FloatGoal(this));
         this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
         this.goalSelector.addGoal(3, new RangedAttackGoal(this, 1.0, stats().attackInterval(), stats().attackRange()));
         this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.1, 6.0F, 2.0F));
-        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        this.goalSelector.addGoal(5, new RandomStrollGoal(this, 0.8));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 
@@ -108,6 +252,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         if (this.level().isClientSide()) {
             return InteractionResult.SUCCESS;
+        }
+        if (player.isShiftKeyDown() && player instanceof ServerPlayer sp) {
+            showStatus(sp);
+            return InteractionResult.SUCCESS_SERVER;
         }
         if (!this.isTame()) {
             this.tame(player);

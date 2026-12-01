@@ -16,6 +16,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> IDLE = register("ship.idle");
     public static final DeferredHolder<SoundEvent, SoundEvent> HURT = register("ship.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> DEATH = register("ship.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LEVEL_UP = register("ship.level_up");
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, name)));

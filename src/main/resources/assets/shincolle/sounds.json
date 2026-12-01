@@ -70,5 +70,11 @@
       "shincolle:death04"
     ],
     "subtitle": "subtitles.shincolle.ship.death"
+  },
+  "ship.level_up": {
+    "sounds": [
+      "shincolle:level01"
+    ],
+    "subtitle": "subtitles.shincolle.ship.level_up"
   }
 }

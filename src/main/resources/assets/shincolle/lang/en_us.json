@@ -12,5 +12,9 @@
   "subtitles.shincolle.ship.explode": "Shell explodes",
   "subtitles.shincolle.ship.idle": "Ship girl talks",
   "subtitles.shincolle.ship.hurt": "Ship girl hurts",
-  "subtitles.shincolle.ship.death": "Ship girl sinks"
+  "subtitles.shincolle.ship.death": "Ship girl sinks",
+  "subtitles.shincolle.ship.level_up": "Ship levels up",
+  "message.shincolle.level_up": "%s reached level %s!",
+  "message.shincolle.status": "%s  |  Lv %s  |  HP %s/%s  |  XP %s",
+  "message.shincolle.status_max": "MAX"
 }
