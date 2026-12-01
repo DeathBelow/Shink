@@ -257,6 +257,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 }
                 if (this.tickCount % 20 == 0) {
                     restockFromCargo();
+                    checkSupplyWarnings();
                 }
                 if (isPickupEnabled() && this.isAlive() && this.tickCount % 5 == 0) {
                     collectNearbyItems();
@@ -751,6 +752,31 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 cargo.removeItem(i, 1);
             }
         }
+    }
+
+    // Supply warnings: 0 = fine, 1 = low, 2 = out. A message goes to the owner only when the level gets worse,
+    // and only when nothing in her cargo can restock it.
+    private final int[] warned = new int[3];
+
+    private void checkSupplyWarnings() {
+        warn(0, "ammo", usesLightGuns(), getAmmo(), SHOTS_PER_AMMO, ModItems.AMMO.get());
+        warn(1, "heavy_ammo", usesHeavyGuns(), getHeavyAmmo(), SHOTS_PER_HEAVY_AMMO, ModItems.HEAVY_AMMO.get());
+        warn(2, "fuel", true, getFuel(), 20 * 60, ModItems.GRUDGE.get());
+    }
+
+    private void warn(int slot, String key, boolean inUse, int amount, int lowMark, net.minecraft.world.item.Item restock) {
+        int level = !inUse ? 0 : amount <= 0 ? 2 : amount < lowMark ? 1 : 0;
+        if (level > 0 && cargo.hasAnyMatching(st -> st.getItem() == restock)) {
+            level = 0; // she will restock herself
+        }
+        if (level > warned[slot] && this.getOwner() instanceof ServerPlayer owner) {
+            owner.sendSystemMessage(Component.translatable("message.shincolle." + (level == 2 ? "out_of_" : "low_") + key,
+                    this.getDisplayName()).withStyle(level == 2 ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.GOLD));
+            if (stats().voiced()) {
+                this.playSound(ModSounds.HURT.get(), 0.6F, 1.3F);
+            }
+        }
+        warned[slot] = level;
     }
 
     /** New ship joins your fleet with a starting supply. */

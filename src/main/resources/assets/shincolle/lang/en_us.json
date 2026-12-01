@@ -148,5 +148,11 @@
   "gui.shincolle.use_heavy.tip": "Fire heavy shells: slower, arcing shots that explode and hit enemies around the target. Uses heavy ammo. Turn off to save heavy ammo or near things you don't want caught in the blast.",
   "gui.shincolle.stat.heavy_ammo.tip": "Heavy shells left. 1 heavy ammo = 8 shells. Restock: right-click her with heavy ammo, Resupply, or keep heavy ammo in her cargo.",
   "gui.shincolle.stat.heavy.tip": "Heavy-shell damage, dealt to everything hostile in the blast. Twice her base firepower; torpedoes, sonar and surface radar add to it.",
-  "entity.shincolle.heavy_shell": "Heavy Shell"
+  "entity.shincolle.heavy_shell": "Heavy Shell",
+  "message.shincolle.low_ammo": "%s is running low on ammo.",
+  "message.shincolle.out_of_ammo": "%s is out of ammo! Her light guns are silent.",
+  "message.shincolle.low_heavy_ammo": "%s is running low on heavy ammo.",
+  "message.shincolle.out_of_heavy_ammo": "%s is out of heavy ammo! Her heavy guns are silent.",
+  "message.shincolle.low_fuel": "%s is running low on Grudge (under a minute of fuel).",
+  "message.shincolle.out_of_fuel": "%s is out of Grudge and can't move!"
 }
