@@ -3,6 +3,7 @@ package com.deathbelow.shincolle;
 import com.deathbelow.shincolle.block.ModBlocks;
 import com.deathbelow.shincolle.entity.ModEntities;
 import com.deathbelow.shincolle.menu.ModMenus;
+import com.deathbelow.shincolle.network.RenameShipPayload;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -21,6 +22,7 @@ public final class ShinColle {
         ModEntities.ENTITIES.register(modBus);
         modBus.addListener(ModEntities::onAttributes);
         modBus.addListener(ModEntities::onSpawnPlacements);
+        modBus.addListener(RenameShipPayload::register);
         ModItems.ITEMS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         ModMenus.MENUS.register(modBus);

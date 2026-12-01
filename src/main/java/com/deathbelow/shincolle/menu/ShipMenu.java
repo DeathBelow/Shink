@@ -18,6 +18,11 @@ import net.minecraft.world.item.ItemStack;
 public class ShipMenu extends AbstractContainerMenu {
     public static final int BUTTON_SIT = 0;
     public static final int BUTTON_COMBAT = 1;
+    public static final int BUTTON_RESUPPLY = 2;
+    public static final int BUTTON_ONSIGHT = 3;
+    public static final int BUTTON_PICKUP = 4;
+    /** Slider values are sent as SETTING * 1000 + value. */
+    public static final int SETTING_FOLLOW_MIN = 1, SETTING_FOLLOW_MAX = 2, SETTING_FLEE = 3;
 
     private final ShipEntity ship;
     private final int cargoSize;
@@ -62,9 +67,22 @@ public class ShipMenu extends AbstractContainerMenu {
         if (!ship.isOwnedBy(player)) {
             return false;
         }
+        if (id >= 1000) {
+            int value = id % 1000;
+            switch (id / 1000) {
+                case SETTING_FOLLOW_MIN -> ship.setFollowMin(value);
+                case SETTING_FOLLOW_MAX -> ship.setFollowMax(value);
+                case SETTING_FLEE -> ship.setFleeHp(value);
+                default -> { return false; }
+            }
+            return true;
+        }
         switch (id) {
             case BUTTON_SIT -> ship.toggleSitting();
             case BUTTON_COMBAT -> ship.setPassive(!ship.isPassive());
+            case BUTTON_RESUPPLY -> ship.resupplyFrom(player);
+            case BUTTON_ONSIGHT -> ship.setOnsight(!ship.isOnsight());
+            case BUTTON_PICKUP -> ship.setPickupEnabled(!ship.isPickupEnabled());
             default -> { return false; }
         }
         return true;

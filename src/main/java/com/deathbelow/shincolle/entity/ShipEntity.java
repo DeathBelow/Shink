@@ -37,7 +37,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
@@ -77,6 +76,17 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Boolean> DATA_PASSIVE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     /** Wild = spawned naturally at sea: hostile, can't be claimed, despawns, drops loot. */
     private static final EntityDataAccessor<Boolean> DATA_WILD = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+
+    // Ship-screen settings
+    private static final EntityDataAccessor<Boolean> DATA_ONSIGHT = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_PICKUP = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_FLEE_HP = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_FOLLOW_MIN = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_FOLLOW_MAX = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    public static final int FOLLOW_MIN_LIMIT = 1, FOLLOW_MAX_LIMIT = 32, FLEE_MAX = 90;
+    /** Resupply button tops up to these. */
+    public static final int RESUPPLY_AMMO_ITEMS = 8;
+    public static final int RESUPPLY_FUEL = 6 * 20 * 60 * 5; // 30 minutes
 
     private static final EntityDataAccessor<Integer> DATA_AMMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_FUEL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
@@ -124,6 +134,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 }
                 if (this.tickCount % 20 == 0) {
                     restockFromCargo();
+                }
+                if (isPickupEnabled() && this.tickCount % 5 == 0) {
+                    collectNearbyItems();
                 }
                 // Ran dry mid-fight: let go and stop chasing (the ranged goal keeps its own target).
                 if (!canFight() && this.getTarget() != null) {
@@ -186,6 +199,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_XP, 0);
         builder.define(DATA_PASSIVE, false);
         builder.define(DATA_WILD, false);
+        builder.define(DATA_ONSIGHT, true);
+        builder.define(DATA_PICKUP, true);
+        builder.define(DATA_FLEE_HP, 35);
+        builder.define(DATA_FOLLOW_MIN, 3);
+        builder.define(DATA_FOLLOW_MAX, 12);
         builder.define(DATA_AMMO, 0);
         builder.define(DATA_FUEL, 0);
     }
@@ -263,6 +281,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putBoolean("ShipWild", isWild());
         out.putInt("ShipAmmo", getAmmo());
         out.putInt("ShipFuel", getFuel());
+        out.putBoolean("ShipOnsight", isOnsight());
+        out.putBoolean("ShipPickup", isPickupEnabled());
+        out.putInt("ShipFleeHp", getFleeHp());
+        out.putInt("ShipFollowMin", getFollowMin());
+        out.putInt("ShipFollowMax", getFollowMax());
         ContainerHelper.saveAllItems(out.child("ShipCargo"), cargo.getItems());
     }
 
@@ -280,6 +303,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             ammo = stats().heavyGuns() ? START_SHOTS_HEAVY : START_SHOTS_LIGHT;
             fuel = START_FUEL;
         }
+        setOnsight(in.getBooleanOr("ShipOnsight", true));
+        setPickupEnabled(in.getBooleanOr("ShipPickup", true));
+        setFleeHp(in.getIntOr("ShipFleeHp", 35));
+        this.entityData.set(DATA_FOLLOW_MAX, Mth.clamp(in.getIntOr("ShipFollowMax", 12), 2, FOLLOW_MAX_LIMIT));
+        this.entityData.set(DATA_FOLLOW_MIN, Mth.clamp(in.getIntOr("ShipFollowMin", 3), 1, getFollowMax() - 1));
         this.entityData.set(DATA_AMMO, ammo);
         this.entityData.set(DATA_FUEL, fuel);
         in.child("ShipCargo").ifPresent(c -> ContainerHelper.loadAllItems(c, cargo.getItems()));
@@ -302,18 +330,20 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
+        this.goalSelector.addGoal(2, new ShipGoals.Flee(this));
         this.goalSelector.addGoal(3, new RangedAttackGoal(this, 1.0, stats().attackInterval(), stats().attackRange()));
-        this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.1, 6.0F, 2.0F));
-        this.goalSelector.addGoal(5, new RandomStrollGoal(this, 0.8));
-        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(4, new ShipGoals.Follow(this));
+        this.goalSelector.addGoal(5, new ShipGoals.Pickup(this));
+        this.goalSelector.addGoal(6, new RandomStrollGoal(this, 0.8));
+        this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
         // Owned ships: engage wild abyssals on sight.
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, ShipEntity.class, true,
-                (target, level) -> this.isTame() && !this.isPassive() && target instanceof ShipEntity s && s.isWild()));
+                (target, level) -> this.isTame() && !this.isPassive() && this.isOnsight() && target instanceof ShipEntity s && s.isWild()));
         // Wild ships: hunt players and owned ships.
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, true,
                 (target, level) -> this.isWild()));
@@ -325,7 +355,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     public void setTarget(LivingEntity target) {
         // Combat off, or out of ammo/fuel: don't lock onto anything.
-        super.setTarget(isPassive() || !canFight() ? null : target);
+        super.setTarget(isPassive() || !canFight() || isFleeing() ? null : target);
     }
 
     /** Cannon shot: instant hit (no projectile), like the original mod's light attacks. */
@@ -502,6 +532,75 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (getAmmo() == 0 && getFuel() == 0) {
             this.entityData.set(DATA_AMMO, stats().heavyGuns() ? START_SHOTS_HEAVY : START_SHOTS_LIGHT);
             this.entityData.set(DATA_FUEL, START_FUEL);
+        }
+    }
+
+    // ------------------------------------------------------------------ ship-screen settings
+
+    public boolean isOnsight() { return this.entityData.get(DATA_ONSIGHT); }
+    public void setOnsight(boolean v) { this.entityData.set(DATA_ONSIGHT, v); }
+    public boolean isPickupEnabled() { return this.entityData.get(DATA_PICKUP); }
+    public void setPickupEnabled(boolean v) { this.entityData.set(DATA_PICKUP, v); }
+    public int getFleeHp() { return this.entityData.get(DATA_FLEE_HP); }
+    public void setFleeHp(int v) { this.entityData.set(DATA_FLEE_HP, Mth.clamp(v, 0, FLEE_MAX)); }
+    public int getFollowMin() { return this.entityData.get(DATA_FOLLOW_MIN); }
+    public int getFollowMax() { return this.entityData.get(DATA_FOLLOW_MAX); }
+
+    /** Keeps min < max: moving one pushes the other if needed. */
+    public void setFollowMin(int v) {
+        v = Mth.clamp(v, FOLLOW_MIN_LIMIT, FOLLOW_MAX_LIMIT - 1);
+        this.entityData.set(DATA_FOLLOW_MIN, v);
+        if (getFollowMax() <= v) this.entityData.set(DATA_FOLLOW_MAX, v + 1);
+    }
+
+    public void setFollowMax(int v) {
+        v = Mth.clamp(v, FOLLOW_MIN_LIMIT + 1, FOLLOW_MAX_LIMIT);
+        this.entityData.set(DATA_FOLLOW_MAX, v);
+        if (getFollowMin() >= v) this.entityData.set(DATA_FOLLOW_MIN, v - 1);
+    }
+
+    /** Below the Flee HP% setting (owned ships only). */
+    public boolean isFleeing() {
+        return this.isTame() && getFleeHp() > 0 && this.getHealth() < this.getMaxHealth() * getFleeHp() / 100.0F;
+    }
+
+    /** Resupply button: top up ammo and fuel from the player's inventory. Returns items used. */
+    public int resupplyFrom(Player player) {
+        int used = 0;
+        net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            while (!stack.isEmpty()) {
+                boolean wantAmmo = stack.getItem() == ammoItem() && getAmmo() < RESUPPLY_AMMO_ITEMS * shotsPerItem();
+                boolean wantFuel = stack.getItem() == ModItems.GRUDGE.get() && getFuel() < RESUPPLY_FUEL;
+                if (!wantAmmo && !wantFuel) {
+                    break;
+                }
+                loadSupplies(stack, 1);
+                stack.shrink(1);
+                used++;
+            }
+        }
+        if (used > 0) {
+            this.playSound(ModSounds.FIRE_LIGHT.get(), 0.3F, 1.6F);
+        }
+        return used;
+    }
+
+    /** "Pick up items": take drops she touches into her cargo. */
+    private void collectNearbyItems() {
+        for (net.minecraft.world.entity.item.ItemEntity item : this.level().getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class, this.getBoundingBox().inflate(1.0),
+                e -> e.isAlive() && !e.hasPickUpDelay())) {
+            ItemStack rest = cargo.addItem(item.getItem().copy());
+            if (rest.getCount() != item.getItem().getCount()) {
+                this.take(item, item.getItem().getCount() - rest.getCount());
+                if (rest.isEmpty()) {
+                    item.discard();
+                } else {
+                    item.setItem(rest);
+                }
+            }
         }
     }
 
