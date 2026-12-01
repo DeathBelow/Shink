@@ -88,6 +88,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     public static final int RESUPPLY_AMMO_ITEMS = 8;
     public static final int RESUPPLY_FUEL = 6 * 20 * 60 * 5; // 30 minutes
 
+    private static final EntityDataAccessor<Integer> DATA_KILLS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_AMMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_FUEL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 
@@ -204,6 +205,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_FLEE_HP, 35);
         builder.define(DATA_FOLLOW_MIN, 3);
         builder.define(DATA_FOLLOW_MAX, 12);
+        builder.define(DATA_KILLS, 0);
         builder.define(DATA_AMMO, 0);
         builder.define(DATA_FUEL, 0);
     }
@@ -269,6 +271,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     public boolean killedEntity(ServerLevel level, LivingEntity victim, DamageSource source) {
         // XP scales with how tough the victim was.
         addXp(Math.max(1, Math.round(victim.getMaxHealth())));
+        this.entityData.set(DATA_KILLS, getKills() + 1);
         return super.killedEntity(level, victim, source);
     }
 
@@ -281,6 +284,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putBoolean("ShipWild", isWild());
         out.putInt("ShipAmmo", getAmmo());
         out.putInt("ShipFuel", getFuel());
+        out.putInt("ShipKills", getKills());
         out.putBoolean("ShipOnsight", isOnsight());
         out.putBoolean("ShipPickup", isPickupEnabled());
         out.putInt("ShipFleeHp", getFleeHp());
@@ -308,6 +312,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         setFleeHp(in.getIntOr("ShipFleeHp", 35));
         this.entityData.set(DATA_FOLLOW_MAX, Mth.clamp(in.getIntOr("ShipFollowMax", 12), 2, FOLLOW_MAX_LIMIT));
         this.entityData.set(DATA_FOLLOW_MIN, Mth.clamp(in.getIntOr("ShipFollowMin", 3), 1, getFollowMax() - 1));
+        this.entityData.set(DATA_KILLS, in.getIntOr("ShipKills", 0));
         this.entityData.set(DATA_AMMO, ammo);
         this.entityData.set(DATA_FUEL, fuel);
         in.child("ShipCargo").ifPresent(c -> ContainerHelper.loadAllItems(c, cargo.getItems()));
@@ -456,6 +461,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     // ------------------------------------------------------------------ ammo / fuel
+
+    public int getKills() {
+        return this.entityData.get(DATA_KILLS);
+    }
 
     public int getAmmo() {
         return this.entityData.get(DATA_AMMO);

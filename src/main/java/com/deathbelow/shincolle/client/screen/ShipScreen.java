@@ -6,41 +6,63 @@ import com.deathbelow.shincolle.menu.ShipMenu;
 import com.deathbelow.shincolle.network.RenameShipPayload;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
- * Ship screen on the original GuiShipInventory art, reorganised into tabs:
- * Status (supplies, resupply, sit), Combat (combat / on-sight / flee) and Behavior (follow distances, pick up).
- * Every option has a tooltip; hover the stats for explanations too.
+ * Ship screen on the original GuiShipInventory art (cleaned up):
+ * - small icon tabs on the left edge: Status / Combat / Behavior
+ * - stats panel with one small page button (page 1: HP, kills, XP, ammo, fuel; page 2: firepower, reload, movement, range)
+ * - options panel in the original style: check/X rows and thin sliders
+ * Hover anything for an explanation.
  */
 public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, "textures/gui/ship_inventory.png");
     private static final int TEXT = 0xFF404040;
     private static final int RED = 0xFFC02020;
-    private static final int PANEL_X = 172, PANEL_Y = 132, PANEL_W = 74;
+    private static final int OPT_X = 174, OPT_Y = 133, OPT_W = 63;
+    private static final int STATS_X = 76, PAGES = 2;
 
-    private enum Tab { STATUS, COMBAT, BEHAVIOR }
+    private enum Tab {
+        STATUS(new ItemStack(Items.BOOK)),
+        COMBAT(new ItemStack(Items.IRON_SWORD)),
+        BEHAVIOR(new ItemStack(Items.COMPASS));
 
-    private Tab tab = Tab.STATUS;
-    private final List<Button> tabButtons = new ArrayList<>();
+        final ItemStack icon;
+
+        Tab(ItemStack icon) {
+            this.icon = icon;
+        }
+
+        String key() {
+            return "gui.shincolle.tab." + name().toLowerCase();
+        }
+    }
+
+    private static Tab tab = Tab.STATUS;   // remembered while the game runs
+    private static int statsPage = 0;
+
     private final List<AbstractWidget> statusWidgets = new ArrayList<>();
     private final List<AbstractWidget> combatWidgets = new ArrayList<>();
     private final List<AbstractWidget> behaviorWidgets = new ArrayList<>();
-    private Button sitButton, combatButton, onsightButton, pickupButton;
     private EditBox nameBox;
 
     public ShipScreen(ShipMenu menu, Inventory playerInv, Component title) {
@@ -52,68 +74,50 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     @Override
     protected void init() {
         super.init();
-        tabButtons.clear();
         statusWidgets.clear();
         combatWidgets.clear();
         behaviorWidgets.clear();
         ShipEntity ship = menu.getShip();
 
-        // Tabs above the window.
+        // Left-edge tabs.
         Tab[] tabs = Tab.values();
         for (int i = 0; i < tabs.length; i++) {
-            Tab t = tabs[i];
-            Button b = Button.builder(Component.translatable("gui.shincolle.tab." + t.name().toLowerCase()), x -> { selectTab(t); setFocused(null); })
-                    .bounds(leftPos + 4 + i * 64, topPos - 18, 62, 18).build();
-            b.setTooltip(Tooltip.create(Component.translatable("gui.shincolle.tab." + t.name().toLowerCase() + ".tip")));
-            tabButtons.add(addRenderableWidget(b));
+            addRenderableWidget(new TabWidget(leftPos - 21, topPos + 18 + i * 24, tabs[i]));
         }
 
-        // Name box in the title bar (Enter to rename, empty = default name).
-        nameBox = new EditBox(font, leftPos + 7, topPos + 4, 120, 10, Component.translatable("gui.shincolle.name"));
+        // Name in the title bar (click, type, Enter).
+        nameBox = new EditBox(font, leftPos + 8, topPos + 5, 58, 10, Component.translatable("gui.shincolle.name"));
         nameBox.setMaxLength(RenameShipPayload.MAX_LENGTH);
         nameBox.setBordered(false);
+        nameBox.setTextColor(0xFF404040);
         nameBox.setValue(ship.getDisplayName().getString());
         nameBox.setTooltip(Tooltip.create(Component.translatable("gui.shincolle.name.tip")));
         addRenderableWidget(nameBox);
 
-        int x = leftPos + PANEL_X, y = topPos + PANEL_Y;
+        // Stats page button, just above the stats panel.
+        addRenderableWidget(new PageButton(leftPos + 126, topPos + 5));
 
-        // ---- Status
-        sitButton = button(statusWidgets, x, y, ShipMenu.BUTTON_SIT, "gui.shincolle.sit.tip");
-        Button resupply = button(statusWidgets, x, y + 18, ShipMenu.BUTTON_RESUPPLY, "gui.shincolle.resupply.tip");
-        resupply.setMessage(Component.translatable("gui.shincolle.resupply"));
-
-        // ---- Combat
-        combatButton = button(combatWidgets, x, y, ShipMenu.BUTTON_COMBAT, "gui.shincolle.combat.tip");
-        onsightButton = button(combatWidgets, x, y + 18, ShipMenu.BUTTON_ONSIGHT, "gui.shincolle.onsight.tip");
-        combatWidgets.add(addRenderableWidget(new SettingSlider(x, y + 38, ShipMenu.SETTING_FLEE, 0, ShipEntity.FLEE_MAX, 5,
-                ship.getFleeHp(), "gui.shincolle.flee", "gui.shincolle.flee.tip")));
-
-        // ---- Behavior
-        behaviorWidgets.add(addRenderableWidget(new SettingSlider(x, y, ShipMenu.SETTING_FOLLOW_MIN,
-                ShipEntity.FOLLOW_MIN_LIMIT, ShipEntity.FOLLOW_MAX_LIMIT - 1, 1, ship.getFollowMin(),
-                "gui.shincolle.follow_min", "gui.shincolle.follow_min.tip")));
-        behaviorWidgets.add(addRenderableWidget(new SettingSlider(x, y + 20, ShipMenu.SETTING_FOLLOW_MAX,
-                ShipEntity.FOLLOW_MIN_LIMIT + 1, ShipEntity.FOLLOW_MAX_LIMIT, 1, ship.getFollowMax(),
-                "gui.shincolle.follow_max", "gui.shincolle.follow_max.tip")));
-        pickupButton = button(behaviorWidgets, x, y + 40, ShipMenu.BUTTON_PICKUP, "gui.shincolle.pickup.tip");
+        int x = leftPos + OPT_X, y = topPos + OPT_Y;
+        // Status
+        statusWidgets.add(addRenderableWidget(new CheckRow(x, y, ShipMenu.BUTTON_SIT, "gui.shincolle.sit", ship::isInSittingPose)));
+        statusWidgets.add(addRenderableWidget(new FlatButton(x, y + 15, ShipMenu.BUTTON_RESUPPLY, "gui.shincolle.resupply")));
+        // Combat
+        combatWidgets.add(addRenderableWidget(new CheckRow(x, y, ShipMenu.BUTTON_COMBAT, "gui.shincolle.combat", () -> !ship.isPassive())));
+        combatWidgets.add(addRenderableWidget(new CheckRow(x, y + 14, ShipMenu.BUTTON_ONSIGHT, "gui.shincolle.onsight", ship::isOnsight)));
+        combatWidgets.add(addRenderableWidget(new Slider(x, y + 30, ShipMenu.SETTING_FLEE, 0, ShipEntity.FLEE_MAX, 5,
+                ship::getFleeHp, "gui.shincolle.flee", "%")));
+        // Behavior
+        behaviorWidgets.add(addRenderableWidget(new Slider(x, y, ShipMenu.SETTING_FOLLOW_MIN,
+                ShipEntity.FOLLOW_MIN_LIMIT, ShipEntity.FOLLOW_MAX_LIMIT - 1, 1, ship::getFollowMin, "gui.shincolle.follow_min", "")));
+        behaviorWidgets.add(addRenderableWidget(new Slider(x, y + 26, ShipMenu.SETTING_FOLLOW_MAX,
+                ShipEntity.FOLLOW_MIN_LIMIT + 1, ShipEntity.FOLLOW_MAX_LIMIT, 1, ship::getFollowMax, "gui.shincolle.follow_max", "")));
+        behaviorWidgets.add(addRenderableWidget(new CheckRow(x, y + 54, ShipMenu.BUTTON_PICKUP, "gui.shincolle.pickup", ship::isPickupEnabled)));
 
         selectTab(tab);
-        updateLabels();
-    }
-
-    private Button button(List<AbstractWidget> group, int x, int y, int id, String tip) {
-        Button b = Button.builder(Component.empty(), btn -> click(id)).bounds(x, y, PANEL_W, 16).build();
-        b.setTooltip(Tooltip.create(Component.translatable(tip)));
-        group.add(addRenderableWidget(b));
-        return b;
     }
 
     private void selectTab(Tab t) {
         tab = t;
-        for (int i = 0; i < tabButtons.size(); i++) {
-            tabButtons.get(i).active = Tab.values()[i] != t;
-        }
         statusWidgets.forEach(w -> w.visible = t == Tab.STATUS);
         combatWidgets.forEach(w -> w.visible = t == Tab.COMBAT);
         behaviorWidgets.forEach(w -> w.visible = t == Tab.BEHAVIOR);
@@ -123,26 +127,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         if (minecraft != null && minecraft.gameMode != null) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
         }
-        // Don't leave the focus outline on whatever was just clicked.
         this.setFocused(null);
-    }
-
-    private static Component onOff(String key, boolean on) {
-        return Component.translatable(key, Component.translatable(on ? "gui.shincolle.on" : "gui.shincolle.off"));
-    }
-
-    private void updateLabels() {
-        ShipEntity ship = menu.getShip();
-        sitButton.setMessage(Component.translatable(ship.isInSittingPose() ? "gui.shincolle.sitting" : "gui.shincolle.standing"));
-        combatButton.setMessage(onOff("gui.shincolle.combat", !ship.isPassive()));
-        onsightButton.setMessage(onOff("gui.shincolle.onsight", ship.isOnsight()));
-        pickupButton.setMessage(onOff("gui.shincolle.pickup", ship.isPickupEnabled()));
-    }
-
-    @Override
-    protected void containerTick() {
-        super.containerTick();
-        updateLabels();
     }
 
     @Override
@@ -151,11 +136,11 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
             if (event.isConfirmation()) {
                 ClientPacketDistributor.sendToServer(new RenameShipPayload(menu.getShip().getId(), nameBox.getValue()));
                 nameBox.setFocused(false);
+                this.setFocused(null);
                 return true;
             }
             if (!event.isEscape()) {
-                // Typing in the name box must not trigger inventory keys (E closes the screen, etc.).
-                nameBox.keyPressed(event);
+                nameBox.keyPressed(event); // typing must not trigger inventory keys (E closes the screen)
                 return true;
             }
         }
@@ -170,98 +155,243 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         int size = (int) (48.0F / Math.max(1.0F, ship.getBbHeight()));
         InventoryScreen.extractEntityInInventoryFollowsMouse(g, leftPos + 166, topPos + 16, leftPos + 250, topPos + 124,
                 size, 0.0625F, mouseX, mouseY, ship);
-        statTooltips(g, mouseX - leftPos, mouseY - topPos, mouseX, mouseY);
+        statTooltip(g, mouseX, mouseY);
     }
 
-    // Stats panel rows (relative y) and what each explains.
-    private static final int[] STAT_ROWS = {20, 32, 44, 56, 68, 80, 92};
-    private static final String[] STAT_TIPS = {"hp", "firepower", "range", "reload", "ammo", "fuel", "xp"};
+    // ------------------------------------------------------------------ stats panel
 
-    private void statTooltips(GuiGraphicsExtractor g, int rx, int ry, int mouseX, int mouseY) {
-        if (rx < 70 || rx > 138) {
+    private record Stat(String tip, Component text, int color) {}
+
+    private List<Stat> stats() {
+        ShipEntity ship = menu.getShip();
+        List<Stat> list = new ArrayList<>();
+        if (statsPage == 0) {
+            int level = ship.getShipLevel();
+            int fuelSec = ship.getFuel() / 20;
+            list.add(new Stat("hp", Component.translatable("gui.shincolle.hp", Math.round(ship.getHealth()), Math.round(ship.getMaxHealth())), TEXT));
+            list.add(new Stat("kills", Component.translatable("gui.shincolle.kills", ship.getKills()), TEXT));
+            list.add(new Stat("xp", level >= ShipEntity.MAX_LEVEL ? Component.translatable("gui.shincolle.xp_max")
+                    : Component.translatable("gui.shincolle.xp", ship.getXp(), ShipEntity.xpToNextLevel(level)), TEXT));
+            list.add(new Stat("ammo", Component.translatable("gui.shincolle.ammo", ship.getAmmo()), ship.getAmmo() > 0 ? TEXT : RED));
+            list.add(new Stat("fuel", Component.translatable("gui.shincolle.fuel", fuelSec / 60, String.format("%02d", fuelSec % 60)),
+                    ship.getFuel() > 0 ? TEXT : RED));
+        } else {
+            list.add(new Stat("firepower", Component.translatable("gui.shincolle.firepower", String.format("%.1f", ship.getFirepower())), TEXT));
+            list.add(new Stat("reload", Component.translatable("gui.shincolle.reload", String.format("%.1f", ship.stats().attackInterval() / 20.0F)), TEXT));
+            list.add(new Stat("movement", Component.translatable("gui.shincolle.movement",
+                    String.format("%.2f", ship.getAttributeValue(Attributes.MOVEMENT_SPEED))), TEXT));
+            list.add(new Stat("range", Component.translatable("gui.shincolle.range", Math.round(ship.stats().attackRange())), TEXT));
+        }
+        return list;
+    }
+
+    private static int statY(int i) {
+        return 22 + i * 18;
+    }
+
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        ShipEntity ship = menu.getShip();
+        // Level in the original level box (x 231-251).
+        String lv = "Lv " + ship.getShipLevel();
+        g.centeredText(font, lv, 241, 5, 0xFFFFFFFF);
+        List<Stat> list = stats();
+        for (int i = 0; i < list.size(); i++) {
+            g.text(font, list.get(i).text(), STATS_X, statY(i), list.get(i).color(), false);
+        }
+    }
+
+    private void statTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        int rx = mouseX - leftPos, ry = mouseY - topPos;
+        if (rx < 73 || rx > 134) {
             return;
         }
-        for (int i = 0; i < STAT_ROWS.length; i++) {
-            if (ry >= STAT_ROWS[i] - 1 && ry < STAT_ROWS[i] + (i == STAT_ROWS.length - 1 ? 18 : 11)) {
-                g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.shincolle.stat." + STAT_TIPS[i] + ".tip"), 170),
+        List<Stat> list = stats();
+        for (int i = 0; i < list.size(); i++) {
+            if (ry >= statY(i) - 3 && ry < statY(i) + 12) {
+                g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.shincolle.stat." + list.get(i).tip() + ".tip"), 170),
                         mouseX, mouseY);
                 return;
             }
         }
     }
 
-    @Override
-    protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        ShipEntity ship = menu.getShip();
-        int level = ship.getShipLevel();
-        String lv = "Lv " + level;
-        g.text(font, lv, imageWidth - 8 - font.width(lv), 6, 0xFFFFFFFF, true);
+    private static final Identifier ICONS = TEXTURE; // check (0,214) / cross (11,214) / slider knob (22,214)
 
-        int x = 72;
-        g.text(font, Component.translatable("gui.shincolle.hp", Math.round(ship.getHealth()), Math.round(ship.getMaxHealth())), x, 20, TEXT, false);
-        g.text(font, Component.translatable("gui.shincolle.firepower", String.format("%.1f", ship.getFirepower())), x, 32, TEXT, false);
-        g.text(font, Component.translatable("gui.shincolle.range", Math.round(ship.stats().attackRange())), x, 44, TEXT, false);
-        g.text(font, Component.translatable("gui.shincolle.reload", String.format("%.1f", ship.stats().attackInterval() / 20.0F)), x, 56, TEXT, false);
-        g.text(font, Component.translatable("gui.shincolle.ammo", ship.getAmmo()), x, 68, ship.getAmmo() > 0 ? TEXT : RED, false);
-        int fuelSec = ship.getFuel() / 20;
-        g.text(font, Component.translatable("gui.shincolle.fuel", fuelSec / 60, String.format("%02d", fuelSec % 60)), x, 80,
-                ship.getFuel() > 0 ? TEXT : RED, false);
+    // ------------------------------------------------------------------ widgets
 
-        int barX = 72, barW = 60;
-        Component xpText = level >= ShipEntity.MAX_LEVEL
-                ? Component.translatable("gui.shincolle.xp_max")
-                : Component.translatable("gui.shincolle.xp", ship.getXp(), ShipEntity.xpToNextLevel(level));
-        g.text(font, xpText, barX, 92, TEXT, false);
-        bar(g, barX, 104, barW, level >= ShipEntity.MAX_LEVEL ? 1F : ship.getXp() / (float) ShipEntity.xpToNextLevel(level), 0xFF60E060);
-        bar(g, barX, 112, barW, ship.getHealth() / ship.getMaxHealth(), 0xFFE04040);
+    /** Small tab on the left edge with an item icon. */
+    private class TabWidget extends AbstractWidget {
+        private final Tab t;
 
-        if (tab == Tab.STATUS) {
-            // Supply gauges under the Status buttons (full = what Resupply tops up to).
-            int px = PANEL_X, py = PANEL_Y + 40;
-            int ammoCap = ShipEntity.RESUPPLY_AMMO_ITEMS * (ship.stats().heavyGuns() ? ShipEntity.SHOTS_PER_HEAVY_AMMO : ShipEntity.SHOTS_PER_AMMO);
-            g.text(font, Component.translatable("gui.shincolle.ammo", ship.getAmmo()), px, py, ship.getAmmo() > 0 ? TEXT : RED, false);
-            bar(g, px, py + 10, PANEL_W, ship.getAmmo() / (float) ammoCap, 0xFFE0C040);
-            g.text(font, Component.translatable("gui.shincolle.fuel", fuelSec / 60, String.format("%02d", fuelSec % 60)), px, py + 18,
-                    ship.getFuel() > 0 ? TEXT : RED, false);
-            bar(g, px, py + 28, PANEL_W, ship.getFuel() / (float) ShipEntity.RESUPPLY_FUEL, 0xFF8060E0);
+        TabWidget(int x, int y, Tab t) {
+            super(x, y, 22, 22, Component.translatable(t.key()));
+            this.t = t;
+            setTooltip(Tooltip.create(Component.translatable(t.key()).append("\n").append(Component.translatable(t.key() + ".tip"))));
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float pt) {
+            boolean selected = tab == t;
+            int x0 = getX(), y0 = getY(), x1 = x0 + (selected ? 24 : 21), y1 = y0 + 22;
+            g.fill(x0, y0, x1, y1, 0xFF000000);                                       // outline
+            g.fill(x0 + 1, y0 + 1, x1, y1 - 1, selected ? 0xFFC6C6C6 : (isHovered() ? 0xFFB0B0B0 : 0xFF8B8B8B));
+            g.fill(x0 + 1, y0 + 1, x1, y0 + 2, 0xFFFFFFFF);                           // top highlight
+            g.item(t.icon, x0 + 4, y0 + 3);
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            selectTab(t);
+            setFocused(null);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
         }
     }
 
-    private static void bar(GuiGraphicsExtractor g, int x, int y, int w, float frac, int color) {
-        frac = Math.max(0F, Math.min(1F, frac));
-        g.fill(x, y, x + w, y + 4, 0xFF202020);
-        g.fill(x, y, x + Math.round(w * frac), y + 4, color);
+    /** Tiny button above the stats panel that flips stat pages. */
+    private class PageButton extends AbstractWidget {
+        PageButton(int x, int y) {
+            super(x, y, 10, 9, Component.translatable("gui.shincolle.page"));
+            setTooltip(Tooltip.create(Component.translatable("gui.shincolle.page.tip")));
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float pt) {
+            int x0 = getX(), y0 = getY();
+            g.fill(x0, y0, x0 + width, y0 + height, isHovered() ? 0xFF6060A0 : 0xFF8B8B8B);
+            g.fill(x0, y0, x0 + width, y0 + 1, 0xFFFFFFFF);
+            g.centeredText(font, String.valueOf(statsPage + 1), x0 + width / 2 + 1, y0 + 1, 0xFFFFFFFF);
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            statsPage = (statsPage + 1) % PAGES;
+            setFocused(null);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
     }
 
-    /** Integer slider that sends its value to the server as a menu button click. */
-    private class SettingSlider extends AbstractSliderButton {
-        private final int setting, min, max, step;
-        private final String key;
+    /** Original-style option row: check / X icon and a label. */
+    private class CheckRow extends AbstractWidget {
+        private final int id;
+        private final BooleanSupplier state;
 
-        SettingSlider(int x, int y, int setting, int min, int max, int step, int current, String key, String tip) {
-            super(x, y, PANEL_W, 18, Component.empty(), (current - min) / (double) (max - min));
+        CheckRow(int x, int y, int id, String key, BooleanSupplier state) {
+            super(x, y, OPT_W, 12, Component.translatable(key));
+            this.id = id;
+            this.state = state;
+            setTooltip(Tooltip.create(Component.translatable(key + ".tip")));
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float pt) {
+            g.blit(RenderPipelines.GUI_TEXTURED, ICONS, getX(), getY(), state.getAsBoolean() ? 0.0F : 11.0F, 214.0F, 11, 11, 256, 256);
+            g.text(font, getMessage(), getX() + 14, getY() + 2, isHovered() ? 0xFFFFFFA0 : 0xFF202020, false);
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            click(id);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
+    }
+
+    /** Flat action button that matches the panel. */
+    private class FlatButton extends AbstractWidget {
+        private final int id;
+
+        FlatButton(int x, int y, int id, String key) {
+            super(x, y, OPT_W, 12, Component.translatable(key));
+            this.id = id;
+            setTooltip(Tooltip.create(Component.translatable(key + ".tip")));
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float pt) {
+            g.fill(getX(), getY(), getX() + width, getY() + height, isHovered() ? 0xFF7A7A9A : 0xFF6E6E6E);
+            g.fill(getX(), getY(), getX() + width, getY() + 1, 0xFFA0A0A0);
+            g.centeredText(font, getMessage(), getX() + width / 2, getY() + 2, 0xFFFFFFFF);
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            click(id);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
+    }
+
+    /** Original-style slider: label, yellow value, thin track with the original knob. */
+    private class Slider extends AbstractWidget {
+        private static final int TRACK_X = 18, TRACK_W = 44;
+        private final int setting, min, max, step;
+        private final IntSupplier current;
+        private final String unit;
+        private int shown;
+
+        Slider(int x, int y, int setting, int min, int max, int step, IntSupplier current, String key, String unit) {
+            super(x, y, OPT_W, 24, Component.translatable(key));
             this.setting = setting;
             this.min = min;
             this.max = max;
             this.step = step;
-            this.key = key;
-            setTooltip(Tooltip.create(Component.translatable(tip)));
-            updateMessage();
-        }
-
-        private int current() {
-            int raw = min + (int) Math.round(value * (max - min));
-            return Math.round(raw / (float) step) * step;
+            this.current = current;
+            this.unit = unit;
+            this.shown = current.getAsInt();
+            setTooltip(Tooltip.create(Component.translatable(key + ".tip")));
         }
 
         @Override
-        protected void updateMessage() {
-            setMessage(Component.translatable(key, current()));
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float pt) {
+            if (!isHovered()) {
+                shown = current.getAsInt(); // follow the server value when not being dragged
+            }
+            g.text(font, getMessage(), getX(), getY(), 0xFF202020, false);
+            g.text(font, shown + unit, getX(), getY() + 12, 0xFFFFFF55, true);
+            int tx = getX() + TRACK_X, ty = getY() + 16;
+            g.fill(tx, ty, tx + TRACK_W, ty + 2, 0xFF141414);
+            int knob = tx + Math.round((shown - min) / (float) (max - min) * (TRACK_W - 6));
+            g.blit(RenderPipelines.GUI_TEXTURED, ICONS, knob, getY() + 11, 22.0F, 214.0F, 6, 11, 256, 256);
+        }
+
+        private void setFromMouse(double mouseX) {
+            double frac = (mouseX - (getX() + TRACK_X)) / (TRACK_W - 6);
+            int value = min + (int) Math.round(Math.max(0, Math.min(1, frac)) * (max - min));
+            value = Math.max(min, Math.min(max, Math.round(value / (float) step) * step));
+            if (value != shown) {
+                shown = value;
+                click(setting * 1000 + value);
+            }
         }
 
         @Override
-        protected void applyValue() {
-            click(setting * 1000 + current());
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            setFromMouse(event.x());
+        }
+
+        @Override
+        protected void onDrag(MouseButtonEvent event, double dx, double dy) {
+            setFromMouse(event.x());
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
         }
     }
 }
