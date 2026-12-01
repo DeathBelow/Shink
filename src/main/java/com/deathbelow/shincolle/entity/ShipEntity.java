@@ -18,6 +18,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -82,10 +83,52 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     public void tick() {
         super.tick();
-        // If submerged (spawned or knocked under), rise to the surface.
-        if (this.isInWater() && this.level().getFluidState(this.blockPosition().above()).is(FluidTags.WATER)) {
-            this.setDeltaMovement(this.getDeltaMovement().scale(0.5).add(0.0, 0.08, 0.0));
+        if (!this.level().isClientSide()) {
+            stayOnWaterSurface();
         }
+    }
+
+    /**
+     * Keeps the ship standing on top of the water. Vanilla fluid-standing only catches entities
+     * landing from above, so a ship that walks in from the shore or spawns in water would otherwise
+     * sink and walk along the bottom.
+     */
+    private void stayOnWaterSurface() {
+        double surface = waterSurfaceBelowOrAt();
+        if (Double.isNaN(surface)) {
+            this.setNoGravity(false);
+            return;
+        }
+        double y = this.getY();
+        if (y > surface + 0.05) {
+            // Above the water (jumping, stepping off a ledge): normal physics.
+            this.setNoGravity(false);
+            return;
+        }
+        if (y < surface) {
+            // Rise smoothly to the surface (fast enough for deep water, no teleport).
+            this.setPos(this.getX(), Math.min(surface, y + 0.3), this.getZ());
+        }
+        Vec3 motion = this.getDeltaMovement();
+        if (motion.y < 0) {
+            this.setDeltaMovement(motion.x, 0.0, motion.z);
+        }
+        this.setNoGravity(true);
+        this.setOnGround(true);
+        this.fallDistance = 0;
+    }
+
+    /** Y of the water surface in the column at the ship's feet, or NaN if there's no water there. */
+    private double waterSurfaceBelowOrAt() {
+        BlockPos pos = BlockPos.containing(this.getX(), this.getY() - 0.1, this.getZ());
+        if (!this.level().getFluidState(pos).is(FluidTags.WATER)) {
+            return Double.NaN;
+        }
+        BlockPos top = pos;
+        for (int i = 0; i < 64 && this.level().getFluidState(top.above()).is(FluidTags.WATER); i++) {
+            top = top.above();
+        }
+        return top.getY() + this.level().getFluidState(top).getHeight(this.level(), top);
     }
 
     // ------------------------------------------------------------------ level / xp
