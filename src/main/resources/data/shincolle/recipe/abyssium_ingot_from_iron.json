@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#c:ingots/iron",
+    "shincolle:grudge"
+  ],
+  "result": {
+    "id": "shincolle:abyss_metal",
+    "count": 1
+  }
+}

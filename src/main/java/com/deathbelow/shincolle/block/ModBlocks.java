@@ -3,6 +3,10 @@ package com.deathbelow.shincolle.block;
 import com.deathbelow.shincolle.ShinColle;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -17,6 +21,21 @@ public final class ModBlocks {
             SmallShipyardBlock::new,
             p -> p.mapColor(MapColor.COLOR_GRAY).strength(3.5F).requiresCorrectToolForDrops().noOcclusion()
                     .lightLevel(state -> state.getValue(SmallShipyardBlock.ACTIVE) ? 10 : 0));
+
+    // ---- Materials (original blocks) ----
+    /** Underground veins; drops 1-2 Polymetallic Nodules + 1-4 XP (Silk Touch: the ore). */
+    public static final DeferredBlock<DropExperienceBlock> POLYMETAL_ORE = BLOCKS.registerBlock("polymetal_ore",
+            props -> new DropExperienceBlock(UniformInt.of(1, 4), props),
+            p -> p.mapColor(MapColor.STONE).strength(3.0F).requiresCorrectToolForDrops().sound(SoundType.STONE));
+    /** Ocean-floor patches; crafts into 4 nodules. */
+    public static final DeferredBlock<Block> POLYMETAL_GRAVEL = BLOCKS.registerSimpleBlock("polymetal_gravel",
+            p -> p.mapColor(MapColor.COLOR_GRAY).strength(0.6F).sound(SoundType.GRAVEL));
+    public static final DeferredBlock<Block> POLYMETAL_BLOCK = BLOCKS.registerSimpleBlock("polymetal_block",
+            p -> p.mapColor(MapColor.COLOR_GRAY).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL));
+    public static final DeferredBlock<Block> ABYSSIUM_BLOCK = BLOCKS.registerSimpleBlock("abyssium_block",
+            p -> p.mapColor(MapColor.COLOR_RED).strength(5.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL));
+    public static final DeferredBlock<Block> GRUDGE_BLOCK = BLOCKS.registerSimpleBlock("grudge_block",
+            p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.5F).sound(SoundType.SAND));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SmallShipyardBlockEntity>> SMALL_SHIPYARD_BE =
             BLOCK_ENTITIES.register("small_shipyard",

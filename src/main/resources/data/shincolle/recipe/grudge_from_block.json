@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "shincolle:grudge_block"
+  ],
+  "result": {
+    "id": "shincolle:grudge",
+    "count": 9
+  }
+}

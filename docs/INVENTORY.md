@@ -102,3 +102,4 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [ ] Rethink instant-hit 85% shots (projectiles / travel time / accuracy by range)
 - [ ] Stats panel text placement fine-tuning
 - [ ] Revisit ocean spawn rates once more abyssal types exist
+- [ ] Sit poses: Kongou leans back more in the original; one leg clips underground in the knees-up pose

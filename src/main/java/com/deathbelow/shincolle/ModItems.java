@@ -20,7 +20,15 @@ public final class ModItems {
     public static final DeferredItem<Item> HEAVY_AMMO = ITEMS.registerSimpleItem("heavy_ammo");
     public static final DeferredItem<Item> POLYMETAL = ITEMS.registerSimpleItem("polymetal");
 
+    public static final DeferredItem<Item> ABYSSIUM_NUGGET = ITEMS.registerSimpleItem("abyssium_nugget");
+    public static final DeferredItem<Item> POLYMETAL_NUGGET = ITEMS.registerSimpleItem("polymetal_nugget");
+
     public static final DeferredItem<BlockItem> SMALL_SHIPYARD = ITEMS.registerSimpleBlockItem(ModBlocks.SMALL_SHIPYARD);
+    public static final DeferredItem<BlockItem> POLYMETAL_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.POLYMETAL_ORE);
+    public static final DeferredItem<BlockItem> POLYMETAL_GRAVEL = ITEMS.registerSimpleBlockItem(ModBlocks.POLYMETAL_GRAVEL);
+    public static final DeferredItem<BlockItem> POLYMETAL_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.POLYMETAL_BLOCK);
+    public static final DeferredItem<BlockItem> ABYSSIUM_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.ABYSSIUM_BLOCK);
+    public static final DeferredItem<BlockItem> GRUDGE_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.GRUDGE_BLOCK);
 
     public static final DeferredItem<SpawnEggItem> AKATSUKI_SPAWN_EGG = ITEMS.registerItem("akatsuki_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.AKATSUKI.get()));

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:disk",
+  "half_height": 1,
+  "radius": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 1,
+    "max_inclusive": 2
+  },
+  "state_provider": {
+    "id": "shincolle:polymetal_gravel"
+  },
+  "target": {
+    "type": "minecraft:matching_blocks",
+    "blocks": [
+      "minecraft:gravel",
+      "minecraft:sand",
+      "minecraft:dirt",
+      "minecraft:clay",
+      "minecraft:stone"
+    ]
+  }
+}

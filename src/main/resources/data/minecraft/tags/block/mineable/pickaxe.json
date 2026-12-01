@@ -1,5 +1,8 @@
 {
   "values": [
+    "shincolle:abyssium_block",
+    "shincolle:polymetal_block",
+    "shincolle:polymetal_ore",
     "shincolle:small_shipyard"
   ]
 }

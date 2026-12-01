@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "shincolle:polymetal"
+  ],
+  "result": {
+    "id": "shincolle:polymetal_nugget",
+    "count": 9
+  }
+}

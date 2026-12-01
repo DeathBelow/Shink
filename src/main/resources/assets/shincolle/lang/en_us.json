@@ -1,6 +1,6 @@
 {
   "itemGroup.shincolle": "ShinColle",
-  "item.shincolle.abyss_metal": "Abyssal Metal",
+  "item.shincolle.abyss_metal": "Abyssium Ingot",
   "item.shincolle.akatsuki_spawn_egg": "Akatsuki Spawn Egg",
   "item.shincolle.kongou_spawn_egg": "Kongou Spawn Egg",
   "item.shincolle.destroyer_i_spawn_egg": "Destroyer I-Class Spawn Egg",
@@ -33,5 +33,12 @@
   "block.shincolle.small_shipyard": "Abyssal Hydrothermal Vent",
   "item.shincolle.polymetal": "Polymetallic Nodules",
   "gui.shincolle.shipyard.need_materials": "Need 16+ of each",
-  "gui.shincolle.shipyard.need_fuel": "Out of fuel"
+  "gui.shincolle.shipyard.need_fuel": "Out of fuel",
+  "block.shincolle.polymetal_ore": "Polymetallic Ore",
+  "block.shincolle.polymetal_gravel": "Polymetallic Gravel",
+  "block.shincolle.polymetal_block": "Polymetallic Block",
+  "block.shincolle.abyssium_block": "Block of Abyssium",
+  "block.shincolle.grudge_block": "Block of Grudge",
+  "item.shincolle.abyssium_nugget": "Abyssium Nugget",
+  "item.shincolle.polymetal_nugget": "Polymetallic Nugget"
 }

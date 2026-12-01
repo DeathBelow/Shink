@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "shincolle:abyssium_block"
+  ],
+  "result": {
+    "id": "shincolle:abyss_metal",
+    "count": 9
+  }
+}
