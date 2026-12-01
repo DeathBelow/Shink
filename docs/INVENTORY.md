@@ -1,6 +1,6 @@
 # ShinColle Rewrite — Feature Inventory
 
-Source: ShinColle 1.12.2 by PinkaLulan (MIT). Target: latest Minecraft (26.2.x) + NeoForge.
+Source: ShinColle 1.12.2 by PinkaLulan (MIT). Target: latest Minecraft (26.3.x) + NeoForge.
 This is the checklist of what the old mod did. Numbers and balance are **not** carried over.
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[cut]` dropped on purpose

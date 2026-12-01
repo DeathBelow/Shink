@@ -5,7 +5,7 @@ A from-scratch rewrite of **ShinColle (Shinkeiseikan Collection)** for modern Mi
 The original mod by PinkaLulan (MIT license) was last released for Minecraft 1.12.2 and is no longer maintained.
 This project reuses its assets and feature set as reference; the code is new.
 
-- Target: latest Minecraft (26.2.x) + NeoForge
+- Target: latest Minecraft (26.3.x) + NeoForge
 - Feature checklist and known bugs from the original: [docs/INVENTORY.md](docs/INVENTORY.md)
 
 ## Getting a build

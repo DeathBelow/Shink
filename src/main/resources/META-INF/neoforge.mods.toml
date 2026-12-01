@@ -20,6 +20,6 @@ side = "BOTH"
 [[dependencies.${mod_id}]]
 modId = "minecraft"
 type = "required"
-versionRange = "[${minecraft_prefix},)"
+versionRange = "[${minecraft_prefix},${minecraft_prefix}.999)"
 ordering = "NONE"
 side = "BOTH"
