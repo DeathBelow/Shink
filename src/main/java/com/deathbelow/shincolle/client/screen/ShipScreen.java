@@ -20,7 +20,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Ship screen on the original GuiShipInventory art, reorganised into tabs:
@@ -147,13 +146,12 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (nameBox.isFocused()) {
-            int key = event.key();
-            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+            if (event.isConfirmation()) {
                 ClientPacketDistributor.sendToServer(new RenameShipPayload(menu.getShip().getId(), nameBox.getValue()));
                 nameBox.setFocused(false);
                 return true;
             }
-            if (key != GLFW.GLFW_KEY_ESCAPE) {
+            if (!event.isEscape()) {
                 // Typing in the name box must not trigger inventory keys (E closes the screen, etc.).
                 nameBox.keyPressed(event);
                 return true;
