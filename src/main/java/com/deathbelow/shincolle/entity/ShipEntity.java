@@ -125,6 +125,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 if (this.tickCount % 20 == 0) {
                     restockFromCargo();
                 }
+                // Ran dry mid-fight: let go and stop chasing (the ranged goal keeps its own target).
+                if (!canFight() && this.getTarget() != null) {
+                    this.setTarget(null);
+                    this.getNavigation().stop();
+                }
             }
         }
     }
@@ -319,7 +324,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     /** Combat off: never take a target, whatever tries to set one (retaliation, owner's fights...). */
     @Override
     public void setTarget(LivingEntity target) {
-        super.setTarget(isPassive() ? null : target);
+        // Combat off, or out of ammo/fuel: don't lock onto anything.
+        super.setTarget(isPassive() || !canFight() ? null : target);
     }
 
     /** Cannon shot: instant hit (no projectile), like the original mod's light attacks. */
