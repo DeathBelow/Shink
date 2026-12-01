@@ -38,11 +38,8 @@ import net.minecraft.world.phys.Vec3;
 public abstract class ShipEntity extends TamableAnimal implements RangedAttackMob {
     private static final float HIT_CHANCE = 0.85F;
 
-    private final ShipStats stats;
-
-    protected ShipEntity(EntityType<? extends ShipEntity> type, Level level, ShipStats stats) {
+    protected ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
         super(type, level);
-        this.stats = stats;
     }
 
     public static AttributeSupplier.Builder shipAttributes(double health, double damage, double speed) {
@@ -53,15 +50,17 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 .add(Attributes.FOLLOW_RANGE, 32.0);
     }
 
-    public ShipStats stats() {
-        return stats;
-    }
+    /**
+     * This ship's combat settings. Must return a constant: it is called from the Mob constructor
+     * (via registerGoals) before subclass fields are initialised.
+     */
+    public abstract ShipStats stats();
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
         this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
-        this.goalSelector.addGoal(3, new RangedAttackGoal(this, 1.0, stats.attackInterval(), stats.attackRange()));
+        this.goalSelector.addGoal(3, new RangedAttackGoal(this, 1.0, stats().attackInterval(), stats().attackRange()));
         this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.1, 6.0F, 2.0F));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -78,13 +77,13 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (!(this.level() instanceof ServerLevel server)) {
             return;
         }
-        SoundEvent fire = stats.heavyGuns() ? ModSounds.FIRE_HEAVY.get() : ModSounds.FIRE_LIGHT.get();
+        SoundEvent fire = stats().heavyGuns() ? ModSounds.FIRE_HEAVY.get() : ModSounds.FIRE_LIGHT.get();
         this.playSound(fire, 1.0F, 0.9F + this.random.nextFloat() * 0.2F);
 
         Vec3 look = this.getLookAngle();
         server.sendParticles(ParticleTypes.LARGE_SMOKE,
                 this.getX() + look.x * 0.6, this.getEyeY() - 0.2, this.getZ() + look.z * 0.6,
-                stats.heavyGuns() ? 10 : 5, 0.1, 0.1, 0.1, 0.02);
+                stats().heavyGuns() ? 10 : 5, 0.1, 0.1, 0.1, 0.02);
 
         double tx = target.getX();
         double ty = target.getY(0.5);
@@ -123,17 +122,17 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return stats.voiced() ? ModSounds.IDLE.get() : null;
+        return stats().voiced() ? ModSounds.IDLE.get() : null;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return stats.voiced() ? ModSounds.HURT.get() : super.getHurtSound(source);
+        return stats().voiced() ? ModSounds.HURT.get() : super.getHurtSound(source);
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return stats.voiced() ? ModSounds.DEATH.get() : super.getDeathSound();
+        return stats().voiced() ? ModSounds.DEATH.get() : super.getDeathSound();
     }
 
     @Override
