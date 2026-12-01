@@ -20,6 +20,7 @@ public final class EquipTooltip {
         List<Component> add = new java.util.ArrayList<>();
         flat(add, "hp", s.hp());
         flat(add, "firepower", s.firepower());
+        flat(add, "heavy", s.heavy());
         percent(add, "defense", s.defense());
         percent(add, "fire_rate", s.fireRate());
         percent(add, "speed", s.speed());

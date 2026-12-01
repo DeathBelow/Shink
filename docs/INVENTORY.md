@@ -37,7 +37,7 @@ Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn 
 - [ ] Stats: HP, firepower (light/heavy/air), armor, attack speed, move speed, range, crit, double/triple hit, dodge, AA, ASW, regen, knockback resist
 - [~] Leveling + XP — XP from kills, cap 150, HP/damage growth done; training book TODO
 - [ ] Morale / emotion system + emotes
-- [x] Ammo & grudge (fuel) consumption — per-shot ammo by gun class, fuel burn, hand-loading, cargo auto-restock
+- [x] Ammo & grudge (fuel) consumption — every ship carries light ammo and heavy ammo, fuel burn, hand-loading, cargo auto-restock
 - [~] Equipment — 6 slots on the ship screen; 29 small-build items (single/twin cannons, AA guns, torpedoes, armor, radar/sonar,
       shells, compass, flare, searchlight) with HP, firepower, defense, fire rate, speed (floored at 50%), range, crit, accuracy,
       evasion, anti-air, anti-sub, knockback, XP. TODO: large-build items, aircraft, turbines, catapults, drums, night effects
@@ -47,7 +47,7 @@ Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn 
       armor/move stats, marriage, formation, emotion icon, kanji name + class badge, anti-air/anti-sub, timekeeper,
       waypoint stay time, combat rations, held item / appearance toggles, hopper sides, pickup filter
 - [ ] Teams + formations with formation buffs (`GuiFormation`)
-- [~] Combat AI — instant-hit cannon fire done; aircraft, submarines, guarding, waypoints TODO; friendly-fire / line-of-fire check TODO
+- [~] Combat AI — light guns (instant hit) + heavy shells (arcing, splash, own reload), each toggleable; aircraft, submarines, guarding, waypoints TODO; friendly-fire / line-of-fire check TODO
 - [~] Custom pathfinding — walk on water surface done; air movement TODO
 - [ ] Marriage ring, repair (bucket, Repair Goddess), modernization kit, combat rations / food
 - [ ] Chunk loading by ships

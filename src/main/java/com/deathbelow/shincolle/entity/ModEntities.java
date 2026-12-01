@@ -26,6 +26,11 @@ public final class ModEntities {
             ENTITIES.registerEntityType("destroyer_i", Ships.DestroyerI::new, MobCategory.MONSTER,
                     b -> b.sized(1.0F, 1.1F).eyeHeight(0.8F).clientTrackingRange(10));
 
+    // ---- Projectiles ----
+    public static final DeferredHolder<EntityType<?>, EntityType<HeavyShell>> HEAVY_SHELL =
+            ENTITIES.registerEntityType("heavy_shell", HeavyShell::new, MobCategory.MISC,
+                    b -> b.sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2));
+
     public static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(AKATSUKI.get(), ShipEntity.shipAttributes(30, 4, 0.30).build());
         event.put(KONGOU.get(), ShipEntity.shipAttributes(70, 10, 0.25).build());

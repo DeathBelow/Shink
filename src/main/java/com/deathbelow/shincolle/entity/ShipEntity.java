@@ -92,6 +92,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     private static final EntityDataAccessor<Integer> DATA_KILLS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_AMMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_HEAVY_AMMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_USE_LIGHT = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_USE_HEAVY = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Heavy attack: slower than the light guns (original: 120/spd+50 vs 80/spd+20 ticks), damage = this x base firepower. */
+    public static final float HEAVY_DELAY_FACTOR = 1.7F, HEAVY_DAMAGE_FACTOR = 2.0F;
     private static final EntityDataAccessor<Integer> DATA_FUEL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 
     /** Shots per Grudgeful Ammo / Heavy Grudgeful Ammo item. */
@@ -182,6 +187,17 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     /** Ticks between shots, after equipment. */
     public int getAttackInterval() {
         return Math.max(5, Math.round(stats().attackInterval() / (1.0F + Math.max(0.0F, equipStats.fireRate()))));
+    }
+
+    /** Ticks between heavy shots, after equipment. */
+    public int getHeavyAttackInterval() {
+        return Math.round(getAttackInterval() * HEAVY_DELAY_FACTOR);
+    }
+
+    /** Heavy-shell damage: base firepower (with level) x factor, plus heavy equipment (torpedoes...). */
+    public float getHeavyDamage() {
+        double base = this.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
+        return (float) ((base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1)) * HEAVY_DAMAGE_FACTOR + equipStats.heavy());
     }
 
     /** Gun range in blocks, after equipment. */
@@ -313,6 +329,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_FOLLOW_MAX, 12);
         builder.define(DATA_KILLS, 0);
         builder.define(DATA_AMMO, 0);
+        builder.define(DATA_HEAVY_AMMO, 0);
+        builder.define(DATA_USE_LIGHT, true);
+        builder.define(DATA_USE_HEAVY, true);
         builder.define(DATA_FUEL, 0);
     }
 
@@ -389,6 +408,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putBoolean("ShipPassive", isPassive());
         out.putBoolean("ShipWild", isWild());
         out.putInt("ShipAmmo", getAmmo());
+        out.putInt("ShipHeavyAmmo", getHeavyAmmo());
+        out.putBoolean("ShipUseLight", usesLightGuns());
+        out.putBoolean("ShipUseHeavy", usesHeavyGuns());
         out.putInt("ShipFuel", getFuel());
         out.putInt("ShipKills", getKills());
         out.putBoolean("ShipOnsight", isOnsight());
@@ -409,11 +431,24 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         setWild(in.getBooleanOr("ShipWild", false));
         int ammo = in.getIntOr("ShipAmmo", -1);
         int fuel = in.getIntOr("ShipFuel", -1);
+        int heavy = in.getIntOr("ShipHeavyAmmo", -1);
         if (ammo < 0 || fuel < 0) {
             // Saved before ammo/fuel existed: give the starting supply instead of an empty ship.
-            ammo = stats().heavyGuns() ? START_SHOTS_HEAVY : START_SHOTS_LIGHT;
+            ammo = START_SHOTS_LIGHT;
+            heavy = START_SHOTS_HEAVY;
             fuel = START_FUEL;
+        } else if (heavy < 0) {
+            // Saved when each ship had one ammo type: battleships kept heavy shells in "ShipAmmo".
+            if (stats().heavyGuns()) {
+                heavy = ammo;
+                ammo = START_SHOTS_LIGHT;
+            } else {
+                heavy = START_SHOTS_HEAVY;
+            }
         }
+        this.entityData.set(DATA_HEAVY_AMMO, heavy);
+        this.entityData.set(DATA_USE_LIGHT, in.getBooleanOr("ShipUseLight", true));
+        this.entityData.set(DATA_USE_HEAVY, in.getBooleanOr("ShipUseHeavy", true));
         setOnsight(in.getBooleanOr("ShipOnsight", true));
         setPickupEnabled(in.getBooleanOr("ShipPickup", true));
         setFleeHp(in.getIntOr("ShipFleeHp", 35));
@@ -472,11 +507,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         super.setTarget(isPassive() || !canFight() || isFleeing() ? null : target);
     }
 
-    /** Cannon shot: instant hit (no projectile), like the original mod's light attacks. */
+    /** Light guns: instant hit (no projectile), like the original mod's light attacks. Uses ammo. */
     @Override
     public void performRangedAttack(LivingEntity target, float power) {
         // The ranged goal remembers its target, so also refuse to fire here when combat is off.
-        if (!(this.level() instanceof ServerLevel server) || isPassive() || !canFight()) {
+        if (!(this.level() instanceof ServerLevel server) || isPassive() || !canFight() || !canUseLight()) {
             return;
         }
         if (usesSupplies()) {
@@ -495,11 +530,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         double tz = target.getZ();
         if (this.random.nextFloat() < getHitChance()) {
             float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
-            if (target.isInWater()) {
-                damage += equipStats.antiSub();
-            } else if (isAirborne(target)) {
-                damage += equipStats.antiAir();
-            }
+            damage += specialDamageAgainst(target);
             boolean crit = this.random.nextFloat() < getCritChance();
             if (crit) {
                 damage *= 1.5F;
@@ -514,6 +545,51 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             server.sendParticles(ParticleTypes.POOF, tx, target.getY(), tz, 8, 0.3, 0.2, 0.3, 0.02);
         }
         target.playSound(ModSounds.EXPLODE.get(), 0.6F, 0.9F + this.random.nextFloat() * 0.2F);
+    }
+
+    /**
+     * Heavy attack: an arcing shell (the original's "abyss missile") that bursts on impact and damages
+     * enemies around it. Aimed where the target will be. Uses heavy ammo.
+     */
+    public void performHeavyAttack(LivingEntity target) {
+        if (!(this.level() instanceof ServerLevel server) || isPassive() || !canFight() || !canUseHeavy()) {
+            return;
+        }
+        if (usesSupplies()) {
+            this.entityData.set(DATA_HEAVY_AMMO, getHeavyAmmo() - 1);
+        }
+        HeavyShell shell = new HeavyShell(ModEntities.HEAVY_SHELL.get(), server);
+        shell.setOwner(this);
+        shell.setPos(this.getX(), this.getY() + this.getBbHeight() * 0.8, this.getZ());
+        shell.launchAt(target, getHeavyDamage());
+        server.addFreshEntity(shell);
+        this.playSound(ModSounds.FIRE_HEAVY.get(), 1.0F, 0.8F + this.random.nextFloat() * 0.2F);
+        server.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY() + this.getBbHeight() * 0.8, this.getZ(),
+                10, 0.15, 0.15, 0.15, 0.03);
+    }
+
+    /** Extra damage from equipment against this target (anti-air / anti-sub). */
+    public float specialDamageAgainst(LivingEntity target) {
+        if (target.isInWater()) {
+            return equipStats.antiSub();
+        }
+        return isAirborne(target) ? equipStats.antiAir() : 0.0F;
+    }
+
+    /** Someone this ship must not hurt with splash damage: herself, her owner, her fleet-mates (or fellow abyssals). */
+    public boolean isFriendlyTo(net.minecraft.world.entity.Entity e) {
+        if (e == this) {
+            return true;
+        }
+        if (this.isWild()) {
+            return e instanceof ShipEntity s && s.isWild();
+        }
+        LivingEntity owner = this.getOwner();
+        if (owner != null && (e == owner || (e instanceof ShipEntity s && s.isTame() && s.isOwnedBy(owner))
+                || (e instanceof net.minecraft.world.entity.TamableAnimal t && t.isOwnedBy(owner)))) {
+            return true;
+        }
+        return false;
     }
 
     /** Flying: off the ground with at least two blocks of air below (bats, phantoms, ghasts, blazes in the air...). */
@@ -598,8 +674,25 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return this.entityData.get(DATA_AMMO);
     }
 
+    public int getHeavyAmmo() {
+        return this.entityData.get(DATA_HEAVY_AMMO);
+    }
+
     public int getFuel() {
         return this.entityData.get(DATA_FUEL);
+    }
+
+    public boolean usesLightGuns() { return this.entityData.get(DATA_USE_LIGHT); }
+    public void setUseLightGuns(boolean v) { this.entityData.set(DATA_USE_LIGHT, v); }
+    public boolean usesHeavyGuns() { return this.entityData.get(DATA_USE_HEAVY); }
+    public void setUseHeavyGuns(boolean v) { this.entityData.set(DATA_USE_HEAVY, v); }
+
+    public boolean canUseLight() {
+        return usesLightGuns() && (!usesSupplies() || getAmmo() > 0);
+    }
+
+    public boolean canUseHeavy() {
+        return usesHeavyGuns() && (!usesSupplies() || getHeavyAmmo() > 0);
     }
 
     /** Wild abyssals have unlimited supplies; owned ships use ammo and fuel. */
@@ -612,7 +705,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     public boolean canFight() {
-        return !usesSupplies() || (getAmmo() > 0 && getFuel() > 0);
+        return (canUseLight() || canUseHeavy()) && hasFuel();
     }
 
     /** Out of fuel: dead in the water. */
@@ -622,15 +715,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     private boolean isSupplyItem(ItemStack stack) {
-        return stack.getItem() == ammoItem() || stack.getItem() == ModItems.GRUDGE.get();
-    }
-
-    private net.minecraft.world.item.Item ammoItem() {
-        return stats().heavyGuns() ? ModItems.HEAVY_AMMO.get() : ModItems.AMMO.get();
-    }
-
-    private int shotsPerItem() {
-        return stats().heavyGuns() ? SHOTS_PER_HEAVY_AMMO : SHOTS_PER_AMMO;
+        return stack.getItem() == ModItems.AMMO.get() || stack.getItem() == ModItems.HEAVY_AMMO.get()
+                || stack.getItem() == ModItems.GRUDGE.get();
     }
 
     /** Loads up to {@code count} items from the stack; returns how many were used. */
@@ -639,8 +725,12 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             this.entityData.set(DATA_FUEL, getFuel() + count * FUEL_PER_GRUDGE);
             return count;
         }
-        if (stack.getItem() == ammoItem()) {
-            this.entityData.set(DATA_AMMO, getAmmo() + count * shotsPerItem());
+        if (stack.getItem() == ModItems.AMMO.get()) {
+            this.entityData.set(DATA_AMMO, getAmmo() + count * SHOTS_PER_AMMO);
+            return count;
+        }
+        if (stack.getItem() == ModItems.HEAVY_AMMO.get()) {
+            this.entityData.set(DATA_HEAVY_AMMO, getHeavyAmmo() + count * SHOTS_PER_HEAVY_AMMO);
             return count;
         }
         return 0;
@@ -653,7 +743,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             if (stack.isEmpty()) {
                 continue;
             }
-            boolean needAmmo = getAmmo() < shotsPerItem() && stack.getItem() == ammoItem();
+            boolean needAmmo = (getAmmo() < SHOTS_PER_AMMO && stack.getItem() == ModItems.AMMO.get())
+                    || (getHeavyAmmo() < SHOTS_PER_HEAVY_AMMO && stack.getItem() == ModItems.HEAVY_AMMO.get());
             boolean needFuel = getFuel() < 20 * 60 && stack.getItem() == ModItems.GRUDGE.get();
             if (needAmmo || needFuel) {
                 loadSupplies(stack, 1);
@@ -666,8 +757,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     public void tame(Player player) {
         super.tame(player);
-        if (getAmmo() == 0 && getFuel() == 0) {
-            this.entityData.set(DATA_AMMO, stats().heavyGuns() ? START_SHOTS_HEAVY : START_SHOTS_LIGHT);
+        if (getAmmo() == 0 && getHeavyAmmo() == 0 && getFuel() == 0) {
+            this.entityData.set(DATA_AMMO, START_SHOTS_LIGHT);
+            this.entityData.set(DATA_HEAVY_AMMO, START_SHOTS_HEAVY);
             this.entityData.set(DATA_FUEL, START_FUEL);
         }
     }
@@ -708,7 +800,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
             while (!stack.isEmpty()) {
-                boolean wantAmmo = stack.getItem() == ammoItem() && getAmmo() < RESUPPLY_AMMO_ITEMS * shotsPerItem();
+                boolean wantAmmo = (stack.getItem() == ModItems.AMMO.get() && getAmmo() < RESUPPLY_AMMO_ITEMS * SHOTS_PER_AMMO)
+                        || (stack.getItem() == ModItems.HEAVY_AMMO.get() && getHeavyAmmo() < RESUPPLY_AMMO_ITEMS * SHOTS_PER_HEAVY_AMMO);
                 boolean wantFuel = stack.getItem() == ModItems.GRUDGE.get() && getFuel() < RESUPPLY_FUEL;
                 if (!wantAmmo && !wantFuel) {
                     break;

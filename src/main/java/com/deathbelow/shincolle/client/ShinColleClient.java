@@ -51,5 +51,6 @@ public final class ShinColleClient {
         event.registerEntityRenderer(ModEntities.DESTROYER_I.get(), ctx -> new ShipRenderer<>(ctx,
                 new DestroyerIModel(ctx.bakeLayer(ModModelLayers.DESTROYER_I)),
                 "destroyer_i", 0.7F));
+        event.registerEntityRenderer(ModEntities.HEAVY_SHELL.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
     }
 }

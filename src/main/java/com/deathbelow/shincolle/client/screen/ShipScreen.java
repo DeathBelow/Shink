@@ -103,8 +103,10 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         statusWidgets.add(addRenderableWidget(new FlatButton(x, y + 15, ShipMenu.BUTTON_RESUPPLY, "gui.shincolle.resupply")));
         // Combat
         combatWidgets.add(addRenderableWidget(new CheckRow(x, y, ShipMenu.BUTTON_COMBAT, "gui.shincolle.combat", () -> !ship.isPassive())));
-        combatWidgets.add(addRenderableWidget(new CheckRow(x, y + 14, ShipMenu.BUTTON_ONSIGHT, "gui.shincolle.onsight", ship::isOnsight)));
-        combatWidgets.add(addRenderableWidget(new Slider(x, y + 30, ShipMenu.SETTING_FLEE, 0, ShipEntity.FLEE_MAX, 5,
+        combatWidgets.add(addRenderableWidget(new CheckRow(x, y + 14, ShipMenu.BUTTON_LIGHT, "gui.shincolle.use_light", ship::usesLightGuns)));
+        combatWidgets.add(addRenderableWidget(new CheckRow(x, y + 28, ShipMenu.BUTTON_HEAVY, "gui.shincolle.use_heavy", ship::usesHeavyGuns)));
+        combatWidgets.add(addRenderableWidget(new CheckRow(x, y + 42, ShipMenu.BUTTON_ONSIGHT, "gui.shincolle.onsight", ship::isOnsight)));
+        combatWidgets.add(addRenderableWidget(new Slider(x, y + 56, ShipMenu.SETTING_FLEE, 0, ShipEntity.FLEE_MAX, 5,
                 ship::getFleeHp, "gui.shincolle.flee", "%")));
         // Behavior
         behaviorWidgets.add(addRenderableWidget(new Slider(x, y, ShipMenu.SETTING_FOLLOW_MIN,
@@ -172,12 +174,14 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
             list.add(new Stat("fuel", Component.translatable("gui.shincolle.fuel", fuelSec / 60, String.format("%02d", fuelSec % 60)),
                     ship.getFuel() > 0 ? TEXT : RED));
             list.add(new Stat("ammo", Component.translatable("gui.shincolle.ammo", ship.getAmmo()), ship.getAmmo() > 0 ? TEXT : RED));
+            list.add(new Stat("heavy_ammo", Component.translatable("gui.shincolle.heavy_ammo", ship.getHeavyAmmo()), ship.getHeavyAmmo() > 0 ? TEXT : RED));
             list.add(new Stat("kills", Component.translatable("gui.shincolle.kills", ship.getKills()), TEXT));
             list.add(new Stat("level", Component.translatable("gui.shincolle.level", level), TEXT));
             list.add(new Stat("xp", level >= ShipEntity.MAX_LEVEL ? Component.translatable("gui.shincolle.xp_max")
                     : Component.translatable("gui.shincolle.xp", ship.getXp(), ShipEntity.xpToNextLevel(level)), TEXT));
         } else if (statsPage == 1) {
             list.add(new Stat("firepower", Component.translatable("gui.shincolle.firepower", String.format("%.1f", ship.getFirepower())), TEXT));
+            list.add(new Stat("heavy", Component.translatable("gui.shincolle.heavy", String.format("%.1f", ship.getHeavyDamage())), TEXT));
             list.add(new Stat("defense", Component.translatable("gui.shincolle.defense", pct(ship.getDefense())), TEXT));
             list.add(new Stat("reload", Component.translatable("gui.shincolle.reload", String.format("%.1f", ship.getAttackInterval() / 20.0F)), TEXT));
             list.add(new Stat("movement", Component.translatable("gui.shincolle.movement",

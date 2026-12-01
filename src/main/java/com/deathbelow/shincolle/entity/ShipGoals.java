@@ -145,13 +145,14 @@ public final class ShipGoals {
     }
 
     /**
-     * Cannon fire, like vanilla's ranged attack goal, but the interval and range are read every time
-     * so equipment changes take effect at once.
+     * Gunfire, like vanilla's ranged attack goal, but with two independent guns: light (instant hits, ammo)
+     * and heavy (arcing shells, heavy ammo), each on its own reload. Intervals and range are read every
+     * time, so equipment changes take effect at once.
      */
     public static class RangedAttack extends Goal {
         private final ShipEntity ship;
         private LivingEntity target;
-        private int cooldown = -1;
+        private int lightCooldown, heavyCooldown;
         private int seeTime;
 
         public RangedAttack(ShipEntity ship) {
@@ -175,10 +176,16 @@ public final class ShipGoals {
         }
 
         @Override
+        public void start() {
+            // A short aim before the first shots; the heavy guns a bit longer.
+            lightCooldown = Math.max(lightCooldown, 10);
+            heavyCooldown = Math.max(heavyCooldown, 20);
+        }
+
+        @Override
         public void stop() {
             target = null;
             seeTime = 0;
-            cooldown = -1;
         }
 
         @Override
@@ -188,6 +195,8 @@ public final class ShipGoals {
 
         @Override
         public void tick() {
+            lightCooldown--;
+            heavyCooldown--;
             if (target == null) {
                 return;
             }
@@ -195,22 +204,24 @@ public final class ShipGoals {
             double distSqr = ship.distanceToSqr(target.getX(), target.getY(), target.getZ());
             boolean canSee = ship.getSensing().hasLineOfSight(target);
             seeTime = canSee ? seeTime + 1 : 0;
-            if (distSqr <= range * range && seeTime >= 5) {
+            boolean inRange = distSqr <= range * range;
+            if (inRange && seeTime >= 5) {
                 ship.getNavigation().stop();
             } else {
                 ship.getNavigation().moveTo(target, 1.0);
             }
             ship.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            if (--cooldown == 0) {
-                if (!canSee || distSqr > range * range) {
-                    cooldown = 1; // try again next tick
-                    return;
-                }
+            if (!canSee || !inRange || seeTime < 5) {
+                return;
+            }
+            if (lightCooldown <= 0 && ship.canUseLight()) {
                 float power = net.minecraft.util.Mth.clamp((float) Math.sqrt(distSqr) / range, 0.1F, 1.0F);
                 ship.performRangedAttack(target, power);
-                cooldown = ship.getAttackInterval();
-            } else if (cooldown < 0) {
-                cooldown = ship.getAttackInterval();
+                lightCooldown = ship.getAttackInterval();
+            }
+            if (heavyCooldown <= 0 && ship.canUseHeavy()) {
+                ship.performHeavyAttack(target);
+                heavyCooldown = ship.getHeavyAttackInterval();
             }
         }
     }
