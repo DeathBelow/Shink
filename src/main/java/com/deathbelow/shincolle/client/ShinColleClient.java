@@ -7,6 +7,10 @@ import com.deathbelow.shincolle.client.model.DestroyerIModelLayer;
 import com.deathbelow.shincolle.client.model.AkatsukiModel;
 import com.deathbelow.shincolle.client.model.KongouModel;
 import com.deathbelow.shincolle.client.model.KongouModelLayer;
+import com.deathbelow.shincolle.client.model.Dd6Model;
+import com.deathbelow.shincolle.client.model.DestroyerRoModel;
+import com.deathbelow.shincolle.client.model.DestroyerHaModel;
+import com.deathbelow.shincolle.client.model.DestroyerNiModel;
 import com.deathbelow.shincolle.client.renderer.ShipRenderer;
 import com.deathbelow.shincolle.client.screen.ShipScreen;
 import com.deathbelow.shincolle.client.screen.ShipyardScreen;
@@ -33,6 +37,12 @@ public final class ShinColleClient {
         event.registerLayerDefinition(ModModelLayers.AKATSUKI, AkatsukiModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.KONGOU, KongouModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.DESTROYER_I, DestroyerIModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.HIBIKI, com.deathbelow.shincolle.client.model.HibikiModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.IKAZUCHI, com.deathbelow.shincolle.client.model.IkazuchiModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.INAZUMA, com.deathbelow.shincolle.client.model.InazumaModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.DESTROYER_RO, com.deathbelow.shincolle.client.model.DestroyerRoModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.DESTROYER_HA, com.deathbelow.shincolle.client.model.DestroyerHaModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.DESTROYER_NI, com.deathbelow.shincolle.client.model.DestroyerNiModelLayer::create);
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
@@ -52,6 +62,18 @@ public final class ShinColleClient {
         event.registerEntityRenderer(ModEntities.DESTROYER_I.get(), ctx -> new ShipRenderer<>(ctx,
                 new DestroyerIModel(ctx.bakeLayer(ModModelLayers.DESTROYER_I)),
                 "destroyer_i", 0.7F));
+        event.registerEntityRenderer(ModEntities.HIBIKI.get(), ctx -> new ShipRenderer<>(ctx,
+                new Dd6Model(ctx.bakeLayer(ModModelLayers.HIBIKI), Dd6Model.Sit.KNEELING, 1.4F, 1.37F, "hat_base2"), "hibiki", 0.4F));
+        event.registerEntityRenderer(ModEntities.IKAZUCHI.get(), ctx -> new ShipRenderer<>(ctx,
+                new Dd6Model(ctx.bakeLayer(ModModelLayers.IKAZUCHI), Dd6Model.Sit.SPLAYED, 1.55F, 1.24F), "ikazuchi", 0.4F));
+        event.registerEntityRenderer(ModEntities.INAZUMA.get(), ctx -> new ShipRenderer<>(ctx,
+                new Dd6Model(ctx.bakeLayer(ModModelLayers.INAZUMA), Dd6Model.Sit.KNEELING, 1.55F, 1.24F), "inazuma", 0.4F));
+        event.registerEntityRenderer(ModEntities.DESTROYER_RO.get(), ctx -> new ShipRenderer<>(ctx,
+                new DestroyerRoModel(ctx.bakeLayer(ModModelLayers.DESTROYER_RO)), "destroyer_ro", 0.7F));
+        event.registerEntityRenderer(ModEntities.DESTROYER_HA.get(), ctx -> new ShipRenderer<>(ctx,
+                new DestroyerHaModel(ctx.bakeLayer(ModModelLayers.DESTROYER_HA)), "destroyer_ha", 0.7F));
+        event.registerEntityRenderer(ModEntities.DESTROYER_NI.get(), ctx -> new ShipRenderer<>(ctx,
+                new DestroyerNiModel(ctx.bakeLayer(ModModelLayers.DESTROYER_NI)), "destroyer_ni", 0.6F));
         event.registerEntityRenderer(ModEntities.HEAVY_SHELL.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
     }
 }

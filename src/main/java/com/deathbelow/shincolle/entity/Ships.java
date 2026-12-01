@@ -45,5 +45,83 @@ public final class Ships {
         }
     }
 
+    public static class Hibiki extends ShipEntity {
+        private static final ShipStats STATS = new ShipStats(25, 16F, false, true);
+
+        public Hibiki(EntityType<? extends Hibiki> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public ShipStats stats() {
+            return STATS;
+        }
+    }
+
+    public static class Ikazuchi extends ShipEntity {
+        private static final ShipStats STATS = new ShipStats(22, 16F, false, true);
+
+        public Ikazuchi(EntityType<? extends Ikazuchi> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public ShipStats stats() {
+            return STATS;
+        }
+    }
+
+    public static class Inazuma extends ShipEntity {
+        private static final ShipStats STATS = new ShipStats(22, 16F, false, true);
+
+        public Inazuma(EntityType<? extends Inazuma> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public ShipStats stats() {
+            return STATS;
+        }
+    }
+
+    public static class DestroyerRo extends ShipEntity {
+        private static final ShipStats STATS = new ShipStats(30, 14F, false, false);
+
+        public DestroyerRo(EntityType<? extends DestroyerRo> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public ShipStats stats() {
+            return STATS;
+        }
+    }
+
+    public static class DestroyerHa extends ShipEntity {
+        private static final ShipStats STATS = new ShipStats(28, 14F, false, false);
+
+        public DestroyerHa(EntityType<? extends DestroyerHa> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public ShipStats stats() {
+            return STATS;
+        }
+    }
+
+    public static class DestroyerNi extends ShipEntity {
+        private static final ShipStats STATS = new ShipStats(32, 15F, false, false);
+
+        public DestroyerNi(EntityType<? extends DestroyerNi> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public ShipStats stats() {
+            return STATS;
+        }
+    }
+
     private Ships() {}
 }

@@ -201,5 +201,17 @@
   "gui.shincolle.material.grudge": "Grudge",
   "gui.shincolle.material.abyssium": "Abyssium",
   "gui.shincolle.material.ammo": "Ammo",
-  "gui.shincolle.material.polymetal": "Polymetal"
+  "gui.shincolle.material.polymetal": "Polymetal",
+  "entity.shincolle.hibiki": "Hibiki",
+  "item.shincolle.hibiki_spawn_egg": "Hibiki Spawn Egg",
+  "entity.shincolle.ikazuchi": "Ikazuchi",
+  "item.shincolle.ikazuchi_spawn_egg": "Ikazuchi Spawn Egg",
+  "entity.shincolle.inazuma": "Inazuma",
+  "item.shincolle.inazuma_spawn_egg": "Inazuma Spawn Egg",
+  "entity.shincolle.destroyer_ro": "Destroyer Ro-Class",
+  "item.shincolle.destroyer_ro_spawn_egg": "Destroyer Ro-Class Spawn Egg",
+  "entity.shincolle.destroyer_ha": "Destroyer Ha-Class",
+  "item.shincolle.destroyer_ha_spawn_egg": "Destroyer Ha-Class Spawn Egg",
+  "entity.shincolle.destroyer_ni": "Destroyer Ni-Class",
+  "item.shincolle.destroyer_ni_spawn_egg": "Destroyer Ni-Class Spawn Egg"
 }

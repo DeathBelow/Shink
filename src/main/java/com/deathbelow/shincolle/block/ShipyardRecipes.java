@@ -38,7 +38,13 @@ public final class ShipyardRecipes {
     // Vent roster.
     private static final List<Candidate> SHIPS = List.of(
             new Candidate(ModItems.DESTROYER_I_SPAWN_EGG, 64, -1),
-            new Candidate(ModItems.AKATSUKI_SPAWN_EGG, 150, AMMO));
+            new Candidate(ModItems.DESTROYER_RO_SPAWN_EGG, 80, GRUDGE),
+            new Candidate(ModItems.DESTROYER_HA_SPAWN_EGG, 100, GRUDGE),
+            new Candidate(ModItems.DESTROYER_NI_SPAWN_EGG, 120, GRUDGE),
+            new Candidate(ModItems.AKATSUKI_SPAWN_EGG, 150, AMMO),
+            new Candidate(ModItems.HIBIKI_SPAWN_EGG, 160, ABYSSIUM),
+            new Candidate(ModItems.IKAZUCHI_SPAWN_EGG, 170, AMMO),
+            new Candidate(ModItems.INAZUMA_SPAWN_EGG, 170, POLYMETAL));
     // Large Shipyard roster (battleships and up).
     private static final List<Candidate> LARGE_SHIPS = List.of(
             new Candidate(ModItems.KONGOU_SPAWN_EGG, 1200, AMMO));

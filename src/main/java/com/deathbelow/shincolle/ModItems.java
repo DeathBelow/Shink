@@ -41,6 +41,19 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> DESTROYER_I_SPAWN_EGG = ITEMS.registerItem("destroyer_i_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.DESTROYER_I.get()));
 
+    public static final DeferredItem<SpawnEggItem> HIBIKI_SPAWN_EGG = ITEMS.registerItem("hibiki_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.HIBIKI.get()));
+    public static final DeferredItem<SpawnEggItem> IKAZUCHI_SPAWN_EGG = ITEMS.registerItem("ikazuchi_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.IKAZUCHI.get()));
+    public static final DeferredItem<SpawnEggItem> INAZUMA_SPAWN_EGG = ITEMS.registerItem("inazuma_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.INAZUMA.get()));
+    public static final DeferredItem<SpawnEggItem> DESTROYER_RO_SPAWN_EGG = ITEMS.registerItem("destroyer_ro_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.DESTROYER_RO.get()));
+    public static final DeferredItem<SpawnEggItem> DESTROYER_HA_SPAWN_EGG = ITEMS.registerItem("destroyer_ha_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.DESTROYER_HA.get()));
+    public static final DeferredItem<SpawnEggItem> DESTROYER_NI_SPAWN_EGG = ITEMS.registerItem("destroyer_ni_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.DESTROYER_NI.get()));
+
     /** Ship equipment, one item per entry in {@link Equipment#ALL}. */
     public static final List<DeferredItem<EquipmentItem>> EQUIPMENT = Equipment.ALL.stream()
             .map(eq -> ITEMS.registerItem(eq.id(), p -> new EquipmentItem(eq, p), p -> p.stacksTo(1)))
