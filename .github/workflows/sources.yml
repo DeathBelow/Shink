@@ -1,10 +1,20 @@
-name: Dump Minecraft sources (dev reference)
+name: API lookup (dev reference)
 
+# Manual tool: prints public signatures of Minecraft/NeoForge classes whose path
+# matches the given regex, so APIs can be checked without downloading anything.
 on:
   workflow_dispatch:
+    inputs:
+      pattern:
+        description: 'Regex matched against class paths, e.g. net/minecraft/client/model/geom/(PartPose|ModelPart)'
+        required: true
+      neo_sources:
+        description: 'Also print full NeoForge source files matching the pattern (true/false)'
+        required: false
+        default: 'false'
 
 jobs:
-  sources:
+  lookup:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,16 +26,19 @@ jobs:
         with:
           gradle-version: "9.9.3"
       - name: Create Minecraft artifacts
-        run: gradle createMinecraftArtifacts --stacktrace
-      - name: Collect sources jars
+        run: gradle createMinecraftArtifacts -q
+      - name: Print signatures
+        env:
+          PATTERN: ${{ inputs.pattern }}
+          NEO: ${{ inputs.neo_sources }}
         run: |
-          mkdir -p out
-          find build .gradle -name '*.jar' 2>/dev/null
-          find build .gradle -name '*sources*.jar' -exec cp {} out/ \;
-          find ~/.gradle/caches/modules-2 -name 'neoforge-*-sources.jar' -exec cp {} out/ \;
-          ls -la out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: minecraft-sources
-          path: out/
-          retention-days: 3
+          jar=$(ls build/moddev/artifacts/minecraft-patched-*.jar)
+          classes=$(unzip -Z1 "$jar" | grep -E '\.class$' | grep -E "$PATTERN" | grep -v '\$[0-9]' | sed 's/\.class$//; s|/|.|g' | head -150)
+          echo "=== matched $(echo "$classes" | grep -c .) classes ==="
+          for c in $classes; do echo "######## $c"; javap -public -cp "$jar" "$c"; done
+          if [ "$NEO" = "true" ]; then
+            src=$(find ~/.gradle/caches/modules-2 -name 'neoforge-*-sources.jar' | head -1)
+            for f in $(unzip -Z1 "$src" | grep -E '\.java$' | grep -E "$PATTERN" | head -40); do
+              echo "######## SOURCE $f"; unzip -p "$src" "$f"
+            done
+          fi
