@@ -7,6 +7,8 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[cut]` dropped 
 
 ## 1. Ship girls (46 classes, 19 also have hostile "Mob" variants)
 
+Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn egg).
+
 **Shipgirls (friendly + hostile variant)**
 - Battleships: Kongou, Hiei, Haruna, Kirishima, Nagato, Yamato
 - Carriers: Akagi, Kaga
@@ -31,16 +33,16 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[cut]` dropped 
 - Custom item entity (`BasicEntityItem`)
 
 ## 3. Core ship systems
-- [ ] Ownership / taming (owner paper, change owner)
+- [~] Ownership / taming — claim by right-click done; owner paper / change owner TODO
 - [ ] Stats: HP, firepower (light/heavy/air), armor, attack speed, move speed, range, crit, double/triple hit, dodge, AA, ASW, regen, knockback resist
-- [ ] Leveling + XP, training book
+- [~] Leveling + XP — XP from kills, cap 150, HP/damage growth done; training book TODO
 - [ ] Morale / emotion system + emotes
 - [ ] Ammo & grudge (fuel) consumption
 - [ ] Equipment slots (cannon, torpedo, airplane, radar, armor, turbine, catapult, drum, flare, searchlight, machinegun, compass, ammo)
 - [ ] Ship inventory GUI (multi-page, behavior toggles)
 - [ ] Teams + formations with formation buffs (`GuiFormation`)
-- [ ] Combat AI: ranged attacks, aircraft launching, submarine behavior, guarding, waypoint following
-- [ ] Custom pathfinding (water/air movement)
+- [~] Combat AI — instant-hit cannon fire done; aircraft, submarines, guarding, waypoints TODO; friendly-fire / line-of-fire check TODO
+- [~] Custom pathfinding — walk on water surface done; air movement TODO
 - [ ] Marriage ring, repair (bucket, Repair Goddess), modernization kit, combat rations / food
 - [ ] Chunk loading by ships
 - [ ] Timekeeping voice lines (hourly)
