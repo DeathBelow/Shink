@@ -17,14 +17,15 @@ jobs:
           gradle-version: "9.9.3"
       - name: Create Minecraft artifacts
         run: gradle createMinecraftArtifacts --stacktrace
-      - name: Collect sources jar
+      - name: Collect sources jars
         run: |
           mkdir -p out
-          find build .gradle ~/.gradle -name '*sources*.jar' -path '*neoforge*' 2>/dev/null | head -20
-          f=$(find build .gradle -name '*sources*.jar' 2>/dev/null | head -1)
-          cp "$f" out/minecraft-sources.jar
+          find build .gradle -name '*.jar' 2>/dev/null
+          find build .gradle -name '*sources*.jar' -exec cp {} out/ \;
+          find ~/.gradle/caches/modules-2 -name 'neoforge-*-sources.jar' -exec cp {} out/ \;
+          ls -la out
       - uses: actions/upload-artifact@v4
         with:
           name: minecraft-sources
-          path: out/minecraft-sources.jar
+          path: out/
           retention-days: 3
