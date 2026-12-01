@@ -21,6 +21,7 @@ public class HumanoidShipModel extends ShipModel {
     private final ModelPart glowHead;
     private final ModelPart neck;
     private final ModelPart glowNeck;
+    private final ModelPart face0, face4, mouth2;
 
     /**
      * @param scale       the original model's base render scale
@@ -47,6 +48,22 @@ public class HumanoidShipModel extends ShipModel {
         // Default expression: face 0, no mouth/blush overlays.
         hide("face1", "face2", "face3", "face4", "mouth0", "mouth1", "mouth2", "flush0", "flush1");
         hide(hiddenParts);
+        face0 = part("face0");
+        face4 = part("face4");
+        mouth2 = part("mouth2");
+    }
+
+    /**
+     * Out of fuel: the original's exhausted pose (lying face down, arms stretched out).
+     * Returns the extra downward offset like {@link #sitPose}. Generic fallback; ships override with their original pose.
+     */
+    protected float exhaustedPose(ShipRenderState state) {
+        body.xRot = 1.4F;
+        rot(armLeft, -2.8F, 0F, 0.7F);
+        rot(armRight, -2.8F, 0F, -0.7F);
+        legLeft.xRot = 0.1F;
+        legRight.xRot = 0.1F;
+        return 1.0F;
     }
 
     /**
@@ -96,11 +113,19 @@ public class HumanoidShipModel extends ShipModel {
         super.setupAnim(state); // reset to default pose
         placeRoot(scale, offsetY);
 
-        head.yRot += state.yRot * Mth.DEG_TO_RAD;
-        head.xRot += state.xRot * Mth.DEG_TO_RAD;
+        // Original "hungry" face while exhausted: closed eyes (face 4) and mouth 2.
+        face0.visible = !state.noFuel;
+        face4.visible = state.noFuel;
+        mouth2.visible = state.noFuel;
 
-        idleAndWalk(state);
-        if (state.sitting) {
+        if (state.noFuel) {
+            root.y += scale * exhaustedPose(state) * 16.0F;
+        } else {
+            head.yRot += state.yRot * Mth.DEG_TO_RAD;
+            head.xRot += state.xRot * Mth.DEG_TO_RAD;
+            idleAndWalk(state);
+        }
+        if (state.sitting && !state.noFuel) {
             // The original applied its sit offset after scaling, in blocks.
             root.y += scale * sitPose(state) * 16.0F;
         }

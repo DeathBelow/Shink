@@ -49,7 +49,25 @@ public class DestroyerIModel extends ShipModel {
         head.zRot = pitch * 0.006F + wave * 0.15F + 0.2F;
         tail.yRot = yaw * -0.006F;
 
-        if (state.sitting) {
+        if (state.noFuel) {
+            // Original motionStopPos: out of fuel, bow up, sinking. Rests on the ground, sunk in a little.
+            root.y = 3.6F;
+            back.zRot = 1.4835F;
+            neck.yRot = 0F;
+            neck.zRot = 0.2F;
+            head.yRot = 0F;
+            head.zRot = 0.2F;
+            tail.yRot = 0F;
+            legLeft.xRot = -1.0472F;
+            legLeft.zRot = 0F;
+            legLeftEnd.zRot = -1.4F;
+            legRight.xRot = 0.087F;
+            legRight.zRot = -0.7854F;
+            legRightEnd.zRot = -1.4F;
+            tail.zRot = 0.2F;
+            tailEnd.zRot = 0.3F;
+            jaw.zRot = -0.3F;
+        } else if (state.sitting) {
             root.y = 14.68F; // lowest point on the ground (tools/lowest_point.py)
             back.zRot = -0.8F;
             neck.zRot = -0.3F;

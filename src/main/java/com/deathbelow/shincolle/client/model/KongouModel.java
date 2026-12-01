@@ -12,6 +12,7 @@ public class KongouModel extends HumanoidShipModel {
     private final ModelPart head, body, butt, skirt01, skirt02, skirtB01, hair01, hair02;
     private final ModelPart armLeft, armLeft2, armRight, armRight2, legLeft, legLeft2, legRight, legRight2;
     private final ModelPart ahoke0, ahoke1, ahoke2, ahoke3, ahoke4, boobL, boobR, clothB01;
+    private final ModelPart equipBase;
     private final ModelPart c2a1, c2a2, c2a3, c2b1, c2b2, c2b3, c2c1, c2c2, c2c3, c2c4, c2c1b, c2c2b, c2c3b, c2c4b, ca03, ca03a;
 
     public KongouModel(ModelPart root) {
@@ -43,6 +44,61 @@ public class KongouModel extends HumanoidShipModel {
         clothB01 = part("cloth_b01");
         ca03 = part("cloth_a03");
         ca03a = part("cloth_a03a");
+        equipBase = part("equip_base");
+    }
+
+    /** Original applyDeadPose: face down, rigging off. */
+    @Override
+    protected float exhaustedPose(ShipRenderState state) {
+        rot(head, 0F, 0F, 0F);
+        body.xRot = 1.4F;
+        butt.xRot = 0.21F;
+        boobL.xRot = -0.8F;
+        boobR.xRot = -0.8F;
+        clothB01.xRot = 0.96F;
+        skirt01.xRot = -0.087F;
+        skirt02.xRot = -0.087F;
+        skirtB01.xRot = 0.087F;
+        ca03.yRot = 0F;
+        ca03a.yRot = 0F;
+        c2a1.xRot = -0.5585F;
+        c2b1.xRot = -0.5585F;
+        c2c1.xRot = 0.6283F;
+        c2c1b.xRot = 0.6283F;
+        c2c2.xRot = -0.7854F;
+        c2c2b.xRot = -0.7854F;
+        c2c3.xRot = -0.1396F;
+        c2c3b.xRot = -0.1396F;
+        c2c4.xRot = 0F;
+        c2c4b.xRot = 0F;
+        c2a2.xRot = 0.1745F;
+        c2b2.xRot = 0.1745F;
+        c2a3.xRot = 0F;
+        c2b3.xRot = 0F;
+        rot(ahoke0, 0.6632F, 0.523F, 0F);
+        ahoke1.xRot = 2.7F;
+        ahoke2.xRot = 1.22F;
+        ahoke3.xRot = 1.48F;
+        ahoke4.xRot = 0.96F;
+        rot(hair01, 0.1F, 0F, 0F);
+        rot(hair02, -0.3F, 0F, 0F);
+        rot(armLeft, -2.8F, 0.1F, 0.84F);
+        armLeft2.xRot = 0F;
+        armLeft2.zRot = 1.0F;
+        rot(armRight, 0F, 0F, 0.2F);
+        armRight2.xRot = 0F;
+        armRight2.zRot = 0F;
+        rot(legLeft, -0.12F, 0F, -0.05F);
+        rot(legLeft2, 0F, 0F, 0F);
+        rot(legRight, -0.12F, 0F, 0.26F);
+        rot(legRight2, 0F, 0F, -0.4F);
+        return 1.79F; // lowest point on the ground (tools/lowest_point.py; the original's 0.7 floated)
+    }
+
+    @Override
+    public void setupAnim(ShipRenderState state) {
+        super.setupAnim(state);
+        equipBase.visible = !state.noFuel;
     }
 
     /** Original ModelBBKongou.applyNormalPose: idle sway of hair, ahoge and the cloth chain, walk swing. */

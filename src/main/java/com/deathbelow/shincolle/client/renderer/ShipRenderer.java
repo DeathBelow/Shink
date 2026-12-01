@@ -25,6 +25,7 @@ public class ShipRenderer<T extends ShipEntity> extends MobRenderer<T, ShipRende
     public void extractRenderState(T entity, ShipRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         state.sitting = entity.isInSittingPose();
+        state.noFuel = !entity.hasFuel();
         state.poseSeed = Math.floorMod(entity.getUUID().hashCode(), 512);
     }
 
