@@ -13,5 +13,8 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<ShipMenu>> SHIP =
             MENUS.register("ship", () -> IMenuTypeExtension.create(ShipMenu::fromNetwork));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<ShipyardMenu>> SHIPYARD =
+            MENUS.register("small_shipyard", () -> IMenuTypeExtension.create((id, inv, buf) -> new ShipyardMenu(id, inv)));
+
     private ModMenus() {}
 }

@@ -8,6 +8,7 @@ import com.deathbelow.shincolle.client.model.HumanoidShipModel;
 import com.deathbelow.shincolle.client.model.KongouModelLayer;
 import com.deathbelow.shincolle.client.renderer.ShipRenderer;
 import com.deathbelow.shincolle.client.screen.ShipScreen;
+import com.deathbelow.shincolle.client.screen.ShipyardScreen;
 import com.deathbelow.shincolle.menu.ModMenus;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import com.deathbelow.shincolle.entity.ModEntities;
@@ -34,6 +35,7 @@ public final class ShinColleClient {
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.SHIP.get(), ShipScreen::new);
+        event.register(ModMenus.SHIPYARD.get(), ShipyardScreen::new);
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

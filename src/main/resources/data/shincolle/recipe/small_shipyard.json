@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "glg",
+    "lol",
+    "ooo"
+  ],
+  "key": {
+    "g": "shincolle:grudge",
+    "l": "minecraft:lava_bucket",
+    "o": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "shincolle:small_shipyard",
+    "count": 1
+  }
+}

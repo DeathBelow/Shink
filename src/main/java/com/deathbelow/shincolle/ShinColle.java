@@ -1,5 +1,6 @@
 package com.deathbelow.shincolle;
 
+import com.deathbelow.shincolle.block.ModBlocks;
 import com.deathbelow.shincolle.entity.ModEntities;
 import com.deathbelow.shincolle.menu.ModMenus;
 import com.mojang.logging.LogUtils;
@@ -15,6 +16,8 @@ public final class ShinColle {
 
     public ShinColle(IEventBus modBus, ModContainer container) {
         ModSounds.SOUNDS.register(modBus);
+        ModBlocks.BLOCKS.register(modBus);
+        ModBlocks.BLOCK_ENTITIES.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         modBus.addListener(ModEntities::onAttributes);
         modBus.addListener(ModEntities::onSpawnPlacements);

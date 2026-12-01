@@ -29,5 +29,9 @@
   "item.shincolle.ammo": "Grudgeful Ammo",
   "item.shincolle.heavy_ammo": "Heavy Grudgeful Ammo",
   "gui.shincolle.ammo": "AMMO %s",
-  "gui.shincolle.fuel": "FUEL %s:%s"
+  "gui.shincolle.fuel": "FUEL %s:%s",
+  "block.shincolle.small_shipyard": "Small Shipyard",
+  "item.shincolle.polymetal": "Polymetallic Nodules",
+  "gui.shincolle.shipyard.need_materials": "Need 16+ of each material",
+  "gui.shincolle.shipyard.need_fuel": "Out of fuel"
 }

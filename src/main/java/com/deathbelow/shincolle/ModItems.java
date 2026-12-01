@@ -1,6 +1,8 @@
 package com.deathbelow.shincolle;
 
+import com.deathbelow.shincolle.block.ModBlocks;
 import com.deathbelow.shincolle.entity.ModEntities;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -16,6 +18,9 @@ public final class ModItems {
     public static final DeferredItem<Item> GRUDGE = ITEMS.registerSimpleItem("grudge");
     public static final DeferredItem<Item> AMMO = ITEMS.registerSimpleItem("ammo");
     public static final DeferredItem<Item> HEAVY_AMMO = ITEMS.registerSimpleItem("heavy_ammo");
+    public static final DeferredItem<Item> POLYMETAL = ITEMS.registerSimpleItem("polymetal");
+
+    public static final DeferredItem<BlockItem> SMALL_SHIPYARD = ITEMS.registerSimpleBlockItem(ModBlocks.SMALL_SHIPYARD);
 
     public static final DeferredItem<SpawnEggItem> AKATSUKI_SPAWN_EGG = ITEMS.registerItem("akatsuki_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.AKATSUKI.get()));
