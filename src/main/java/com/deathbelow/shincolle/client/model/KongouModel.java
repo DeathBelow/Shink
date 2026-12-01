@@ -138,7 +138,7 @@ public class KongouModel extends HumanoidShipModel {
         legRight2.xRot = 0.9F;
         hair01.xRot += 0.12F;
         hair02.xRot += 0.15F;
-        return 0.31F; // original value; the back cloth rests on the ground
+        return 0.925F; // the bottom leg touches the ground (computed with tools/lowest_point.py)
     }
 
     /** Hugging her knees (arms forward, legs folded). */

@@ -66,12 +66,14 @@
   "gui.shincolle.stat.reload.tip": "Seconds between shots.",
   "gui.shincolle.stat.ammo.tip": "Shots left. Each shot uses one. Restock: right-click her with ammo, Resupply, or keep ammo in her cargo.",
   "gui.shincolle.stat.fuel.tip": "Fuel left (minutes:seconds). Burns while she is not sitting. 1 Grudge = 5 minutes.",
-  "gui.shincolle.stat.xp.tip": "Experience from kills. Each level adds 3% of her base HP and firepower.",
+  "gui.shincolle.stat.xp.tip": "Experience from kills, towards the next level.",
   "gui.shincolle.sit": "Sitting",
   "gui.shincolle.kills": "Kills %s",
   "gui.shincolle.movement": "SPD %s",
   "gui.shincolle.page": "Stats page",
-  "gui.shincolle.page.tip": "Switch stats page (1: health, kills, XP, supplies / 2: combat stats).",
+  "gui.shincolle.page.tip": "Switch stats page (health and supplies / combat stats).",
   "gui.shincolle.stat.kills.tip": "How many enemies she has defeated.",
-  "gui.shincolle.stat.movement.tip": "Movement speed."
+  "gui.shincolle.stat.movement.tip": "Movement speed.",
+  "gui.shincolle.level": "Lv %s",
+  "gui.shincolle.stat.level.tip": "Her level (max 150). Each level adds 3% of her base HP and firepower."
 }

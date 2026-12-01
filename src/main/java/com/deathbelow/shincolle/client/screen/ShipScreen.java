@@ -95,7 +95,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         addRenderableWidget(nameBox);
 
         // Stats page button, just above the stats panel.
-        addRenderableWidget(new PageButton(leftPos + 126, topPos + 5));
+        addRenderableWidget(new PageButton(leftPos + 73, topPos + 4));
 
         int x = leftPos + OPT_X, y = topPos + OPT_Y;
         // Status
@@ -169,12 +169,13 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
             int level = ship.getShipLevel();
             int fuelSec = ship.getFuel() / 20;
             list.add(new Stat("hp", Component.translatable("gui.shincolle.hp", Math.round(ship.getHealth()), Math.round(ship.getMaxHealth())), TEXT));
-            list.add(new Stat("kills", Component.translatable("gui.shincolle.kills", ship.getKills()), TEXT));
-            list.add(new Stat("xp", level >= ShipEntity.MAX_LEVEL ? Component.translatable("gui.shincolle.xp_max")
-                    : Component.translatable("gui.shincolle.xp", ship.getXp(), ShipEntity.xpToNextLevel(level)), TEXT));
-            list.add(new Stat("ammo", Component.translatable("gui.shincolle.ammo", ship.getAmmo()), ship.getAmmo() > 0 ? TEXT : RED));
             list.add(new Stat("fuel", Component.translatable("gui.shincolle.fuel", fuelSec / 60, String.format("%02d", fuelSec % 60)),
                     ship.getFuel() > 0 ? TEXT : RED));
+            list.add(new Stat("ammo", Component.translatable("gui.shincolle.ammo", ship.getAmmo()), ship.getAmmo() > 0 ? TEXT : RED));
+            list.add(new Stat("kills", Component.translatable("gui.shincolle.kills", ship.getKills()), TEXT));
+            list.add(new Stat("level", Component.translatable("gui.shincolle.level", level), TEXT));
+            list.add(new Stat("xp", level >= ShipEntity.MAX_LEVEL ? Component.translatable("gui.shincolle.xp_max")
+                    : Component.translatable("gui.shincolle.xp", ship.getXp(), ShipEntity.xpToNextLevel(level)), TEXT));
         } else {
             list.add(new Stat("firepower", Component.translatable("gui.shincolle.firepower", String.format("%.1f", ship.getFirepower())), TEXT));
             list.add(new Stat("reload", Component.translatable("gui.shincolle.reload", String.format("%.1f", ship.stats().attackInterval() / 20.0F)), TEXT));
@@ -186,15 +187,11 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     }
 
     private static int statY(int i) {
-        return 22 + i * 18;
+        return 22 + i * 13;
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        ShipEntity ship = menu.getShip();
-        // Level in the original level box (x 231-251).
-        String lv = "Lv " + ship.getShipLevel();
-        g.centeredText(font, lv, 241, 5, 0xFFFFFFFF);
         List<Stat> list = stats();
         for (int i = 0; i < list.size(); i++) {
             g.text(font, list.get(i).text(), STATS_X, statY(i), list.get(i).color(), false);
@@ -255,16 +252,26 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     /** Tiny button above the stats panel that flips stat pages. */
     private class PageButton extends AbstractWidget {
         PageButton(int x, int y) {
-            super(x, y, 10, 9, Component.translatable("gui.shincolle.page"));
+            super(x, y, 13, 12, Component.translatable("gui.shincolle.page"));
             setTooltip(Tooltip.create(Component.translatable("gui.shincolle.page.tip")));
         }
 
         @Override
         protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float pt) {
-            int x0 = getX(), y0 = getY();
-            g.fill(x0, y0, x0 + width, y0 + height, isHovered() ? 0xFF6060A0 : 0xFF8B8B8B);
-            g.fill(x0, y0, x0 + width, y0 + 1, 0xFFFFFFFF);
-            g.centeredText(font, String.valueOf(statsPage + 1), x0 + width / 2 + 1, y0 + 1, 0xFFFFFFFF);
+            int x0 = getX(), y0 = getY(), x1 = x0 + width, y1 = y0 + height;
+            // Raised button: black outline, light top-left, dark bottom-right.
+            g.fill(x0, y0, x1, y1, 0xFF000000);
+            g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 0xFF555555);
+            g.fill(x0 + 1, y0 + 1, x1 - 2, y1 - 2, 0xFFFFFFFF);
+            g.fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, isHovered() ? 0xFFA8A8C8 : 0xFF8B8B8B);
+            // Swap icon: arrow right on top, arrow left below.
+            int c = 0xFF202020, ix = x0 + 3, iy = y0 + 3;
+            g.fill(ix, iy + 1, ix + 6, iy + 2, c);
+            g.fill(ix + 4, iy, ix + 5, iy + 3, c);
+            g.fill(ix + 5, iy + 1, ix + 6, iy + 2, c);
+            g.fill(ix + 1, iy + 5, ix + 7, iy + 6, c);
+            g.fill(ix + 2, iy + 4, ix + 3, iy + 7, c);
+            g.fill(ix + 1, iy + 5, ix + 2, iy + 6, c);
         }
 
         @Override
