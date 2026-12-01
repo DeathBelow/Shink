@@ -66,6 +66,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         // Ships stand on water; open water is as good as land for pathing.
         this.setPathfindingMalus(PathType.WATER, 0.0F);
         this.setPathfindingMalus(PathType.WATER_BORDER, 0.0F);
+        this.moveControl = new ShipMoveControl(this);
     }
 
     // ------------------------------------------------------------------ water
