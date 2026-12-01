@@ -36,6 +36,9 @@ jobs:
           classes=$(unzip -Z1 "$jar" | grep -E '\.class$' | grep -E "$PATTERN" | grep -v '\$[0-9]' | sed 's/\.class$//; s|/|.|g' | head -150)
           echo "=== matched $(echo "$classes" | grep -c .) classes ==="
           for c in $classes; do echo "######## $c"; javap -protected -cp "$jar" "$c"; done
+          for r in $(unzip -Z1 "$jar" | grep -E '\.json$' | grep -E "$PATTERN" | head -5); do
+            echo "######## RESOURCE $r"; unzip -p "$jar" "$r"; echo
+          done
           if [ "$NEO" = "true" ]; then
             src=$(find ~/.gradle/caches/modules-2 -name 'neoforge-*-sources.jar' | head -1)
             for f in $(unzip -Z1 "$src" | grep -E '\.java$' | grep -E "$PATTERN" | head -40); do
