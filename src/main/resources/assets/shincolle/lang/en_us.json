@@ -15,6 +15,13 @@
   "subtitles.shincolle.ship.death": "Ship girl sinks",
   "subtitles.shincolle.ship.level_up": "Ship levels up",
   "message.shincolle.level_up": "%s reached level %s!",
-  "message.shincolle.status": "%s  |  Lv %s  |  HP %s/%s  |  XP %s",
-  "message.shincolle.status_max": "MAX"
+  "gui.shincolle.sitting": "Sitting",
+  "gui.shincolle.standing": "Standing",
+  "gui.shincolle.combat_on": "Combat: On",
+  "gui.shincolle.combat_off": "Combat: Off",
+  "gui.shincolle.hp": "HP",
+  "gui.shincolle.firepower": "Firepower",
+  "gui.shincolle.range": "Range",
+  "gui.shincolle.reload": "Reload",
+  "gui.shincolle.xp": "XP"
 }

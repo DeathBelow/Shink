@@ -1,0 +1,107 @@
+package com.deathbelow.shincolle.menu;
+
+import com.deathbelow.shincolle.entity.ShipEntity;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Ship screen: the ship's cargo (3 x 6) plus the player's inventory.
+ * Slot positions match the original GuiShipInventory texture.
+ * Buttons go through vanilla's menu-button packet, handled in {@link #clickMenuButton}.
+ */
+public class ShipMenu extends AbstractContainerMenu {
+    public static final int BUTTON_SIT = 0;
+    public static final int BUTTON_COMBAT = 1;
+
+    private final ShipEntity ship;
+    private final int cargoSize;
+
+    public ShipMenu(int id, Inventory playerInv, ShipEntity ship) {
+        super(ModMenus.SHIP.get(), id);
+        this.ship = ship;
+        SimpleContainer cargo = ship.getCargo();
+        this.cargoSize = cargo.getContainerSize();
+        cargo.startOpen(playerInv.player);
+
+        for (int row = 0; row < 6; row++) {
+            for (int col = 0; col < 3; col++) {
+                addSlot(new Slot(cargo, col + row * 3, 8 + col * 18, 18 + row * 18));
+            }
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 132 + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            addSlot(new Slot(playerInv, col, 8 + col * 18, 190));
+        }
+    }
+
+    /** Client side: the server sends the ship's entity id. */
+    public static ShipMenu fromNetwork(int id, Inventory playerInv, RegistryFriendlyByteBuf buf) {
+        Entity e = playerInv.player.level().getEntity(buf.readVarInt());
+        if (!(e instanceof ShipEntity ship)) {
+            throw new IllegalStateException("Ship menu opened for a missing entity");
+        }
+        return new ShipMenu(id, playerInv, ship);
+    }
+
+    public ShipEntity getShip() {
+        return ship;
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (!ship.isOwnedBy(player)) {
+            return false;
+        }
+        switch (id) {
+            case BUTTON_SIT -> ship.toggleSitting();
+            case BUTTON_COMBAT -> ship.setPassive(!ship.isPassive());
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return ship.isAlive() && ship.isOwnedBy(player) && player.distanceToSqr(ship) < 64.0;
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        ship.getCargo().stopOpen(player);
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        Slot slot = this.slots.get(index);
+        if (!slot.hasItem()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack stack = slot.getItem();
+        ItemStack copy = stack.copy();
+        int total = this.slots.size();
+        if (index < cargoSize) {
+            if (!moveItemStackTo(stack, cargoSize, total, true)) {
+                return ItemStack.EMPTY;
+            }
+        } else if (!moveItemStackTo(stack, 0, cargoSize, false)) {
+            return ItemStack.EMPTY;
+        }
+        if (stack.isEmpty()) {
+            slot.setByPlayer(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+        return copy;
+    }
+}

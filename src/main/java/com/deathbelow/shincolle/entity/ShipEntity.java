@@ -2,6 +2,11 @@ package com.deathbelow.shincolle.entity;
 
 import com.deathbelow.shincolle.ModSounds;
 import com.deathbelow.shincolle.ShinColle;
+import com.deathbelow.shincolle.menu.ShipMenu;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -60,6 +65,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     private static final EntityDataAccessor<Integer> DATA_LEVEL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_XP = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_PASSIVE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+
+    public static final int CARGO_SIZE = 18;
+    private final SimpleContainer cargo = new SimpleContainer(CARGO_SIZE);
 
     protected ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
         super(type, level);
@@ -86,6 +95,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         super.tick();
         if (!this.level().isClientSide()) {
             stayOnWaterSurface();
+            if (isPassive() && this.getTarget() != null) {
+                this.setTarget(null);
+            }
         }
     }
 
@@ -139,6 +151,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         super.defineSynchedData(builder);
         builder.define(DATA_LEVEL, 1);
         builder.define(DATA_XP, 0);
+        builder.define(DATA_PASSIVE, false);
     }
 
     public int getShipLevel() {
@@ -210,6 +223,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         super.addAdditionalSaveData(out);
         out.putInt("ShipLevel", getShipLevel());
         out.putInt("ShipXp", getXp());
+        out.putBoolean("ShipPassive", isPassive());
+        ContainerHelper.saveAllItems(out.child("ShipCargo"), cargo.getItems());
     }
 
     @Override
@@ -217,18 +232,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         super.readAdditionalSaveData(in);
         setShipLevel(in.getIntOr("ShipLevel", 1));
         this.entityData.set(DATA_XP, in.getIntOr("ShipXp", 0));
-    }
-
-    /** Sends level, HP and XP to the player's action bar. */
-    private void showStatus(ServerPlayer player) {
-        int level = getShipLevel();
-        Component xpText = level >= MAX_LEVEL
-                ? Component.translatable("message.shincolle.status_max")
-                : Component.literal(getXp() + "/" + xpToNextLevel(level));
-        player.sendSystemMessage(Component.translatable("message.shincolle.status",
-                this.getDisplayName(), level,
-                Math.round(this.getHealth()), Math.round(this.getMaxHealth()),
-                xpText), true);
+        setPassive(in.getBooleanOr("ShipPassive", false));
+        in.child("ShipCargo").ifPresent(c -> ContainerHelper.loadAllItems(c, cargo.getItems()));
     }
 
     public static AttributeSupplier.Builder shipAttributes(double health, double damage, double speed) {
@@ -289,6 +294,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         target.playSound(ModSounds.EXPLODE.get(), 0.6F, 0.9F + this.random.nextFloat() * 0.2F);
     }
 
+    /**
+     * Empty hand: claim an unowned ship; on your own ship, open her screen,
+     * or sneak + right-click to make her sit/stand.
+     */
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty()) {
@@ -297,19 +306,51 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (this.level().isClientSide()) {
             return InteractionResult.SUCCESS;
         }
-        if (player.isShiftKeyDown() && player instanceof ServerPlayer sp) {
-            showStatus(sp);
-            return InteractionResult.SUCCESS_SERVER;
-        }
         if (!this.isTame()) {
             this.tame(player);
             this.level().broadcastEntityEvent(this, (byte) 7); // heart particles
         } else if (this.isOwnedBy(player)) {
-            this.setOrderedToSit(!this.isOrderedToSit());
-            this.getNavigation().stop();
-            this.setTarget(null);
+            if (player.isShiftKeyDown()) {
+                toggleSitting();
+            } else {
+                openScreen(player);
+            }
         }
         return InteractionResult.SUCCESS_SERVER;
+    }
+
+    private void openScreen(Player player) {
+        player.openMenu(new SimpleMenuProvider(
+                (id, inv, p) -> new ShipMenu(id, inv, this), this.getDisplayName()),
+                buf -> buf.writeVarInt(this.getId()));
+    }
+
+    public void toggleSitting() {
+        this.setOrderedToSit(!this.isOrderedToSit());
+        this.getNavigation().stop();
+        this.setTarget(null);
+    }
+
+    public boolean isPassive() {
+        return this.entityData.get(DATA_PASSIVE);
+    }
+
+    /** Passive ships never pick fights, even when attacked. */
+    public void setPassive(boolean passive) {
+        this.entityData.set(DATA_PASSIVE, passive);
+        if (passive) {
+            this.setTarget(null);
+        }
+    }
+
+    public SimpleContainer getCargo() {
+        return cargo;
+    }
+
+    @Override
+    protected void dropEquipment(ServerLevel level) {
+        super.dropEquipment(level);
+        Containers.dropContents(level, this, cargo);
     }
 
     @Override
