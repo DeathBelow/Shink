@@ -50,7 +50,7 @@ public class DestroyerIModel extends ShipModel {
         tail.yRot = yaw * -0.006F;
 
         if (state.sitting) {
-            root.y = 0.68F * 16.0F;
+            root.y = 14.68F; // lowest point on the ground (tools/lowest_point.py)
             back.zRot = -0.8F;
             neck.zRot = -0.3F;
             legRight.zRot = -0.8F;
@@ -62,7 +62,7 @@ public class DestroyerIModel extends ShipModel {
             jaw.zRot = wave * 0.05F - 0.3F;
             head.zRot = wave * 0.02F + 0.4F;
         } else {
-            root.y = 0.42F * 16.0F;
+            root.y = 14.3F; // lowest point on the ground (tools/lowest_point.py)
             float f = state.walkAnimationPos;
             float f1 = Math.min(state.walkAnimationSpeed, 1.0F);
             legRight.zRot = Mth.cos(f * 0.6662F) * 1.4F * f1 - 0.6F;
