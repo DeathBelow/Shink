@@ -12,6 +12,11 @@ public final class ModItems {
     // First test item, so the first build is visible in-game.
     public static final DeferredItem<Item> ABYSS_METAL = ITEMS.registerSimpleItem("abyss_metal");
 
+    // Resources dropped by wild abyssals (original ShinColle items/textures).
+    public static final DeferredItem<Item> GRUDGE = ITEMS.registerSimpleItem("grudge");
+    public static final DeferredItem<Item> AMMO = ITEMS.registerSimpleItem("ammo");
+    public static final DeferredItem<Item> HEAVY_AMMO = ITEMS.registerSimpleItem("heavy_ammo");
+
     public static final DeferredItem<SpawnEggItem> AKATSUKI_SPAWN_EGG = ITEMS.registerItem("akatsuki_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.AKATSUKI.get()));
     public static final DeferredItem<SpawnEggItem> KONGOU_SPAWN_EGG = ITEMS.registerItem("kongou_spawn_egg",

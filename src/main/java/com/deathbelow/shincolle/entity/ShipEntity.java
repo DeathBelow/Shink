@@ -44,6 +44,13 @@ import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -66,6 +73,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Integer> DATA_LEVEL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_XP = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_PASSIVE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Wild = spawned naturally at sea: hostile, can't be claimed, despawns, drops loot. */
+    private static final EntityDataAccessor<Boolean> DATA_WILD = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
 
     public static final int CARGO_SIZE = 18;
     private final SimpleContainer cargo = new SimpleContainer(CARGO_SIZE);
@@ -152,6 +161,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_LEVEL, 1);
         builder.define(DATA_XP, 0);
         builder.define(DATA_PASSIVE, false);
+        builder.define(DATA_WILD, false);
     }
 
     public int getShipLevel() {
@@ -224,6 +234,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putInt("ShipLevel", getShipLevel());
         out.putInt("ShipXp", getXp());
         out.putBoolean("ShipPassive", isPassive());
+        out.putBoolean("ShipWild", isWild());
         ContainerHelper.saveAllItems(out.child("ShipCargo"), cargo.getItems());
     }
 
@@ -233,6 +244,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         setShipLevel(in.getIntOr("ShipLevel", 1));
         this.entityData.set(DATA_XP, in.getIntOr("ShipXp", 0));
         setPassive(in.getBooleanOr("ShipPassive", false));
+        setWild(in.getBooleanOr("ShipWild", false));
         in.child("ShipCargo").ifPresent(c -> ContainerHelper.loadAllItems(c, cargo.getItems()));
     }
 
@@ -262,6 +274,14 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
+        // Owned ships: engage wild abyssals on sight.
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, ShipEntity.class, true,
+                (target, level) -> this.isTame() && !this.isPassive() && target instanceof ShipEntity s && s.isWild()));
+        // Wild ships: hunt players and owned ships.
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, true,
+                (target, level) -> this.isWild()));
+        this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, ShipEntity.class, true,
+                (target, level) -> this.isWild() && target instanceof ShipEntity s && s.isTame()));
     }
 
     /** Cannon shot: instant hit (no projectile), like the original mod's light attacks. */
@@ -300,7 +320,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
      */
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty()) {
+        if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty() || this.isWild()) {
             return super.mobInteract(player, hand);
         }
         if (this.level().isClientSide()) {
@@ -341,6 +361,58 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (passive) {
             this.setTarget(null);
         }
+    }
+
+    public boolean isWild() {
+        return this.entityData.get(DATA_WILD);
+    }
+
+    public void setWild(boolean wild) {
+        this.entityData.set(DATA_WILD, wild);
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, SpawnGroupData data) {
+        if (reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.CHUNK_GENERATION
+                || reason == EntitySpawnReason.SPAWNER || reason == EntitySpawnReason.STRUCTURE) {
+            setWild(true);
+        }
+        return super.finalizeSpawn(level, difficulty, reason, data);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceSqr) {
+        return isWild();
+    }
+
+    @Override
+    public boolean requiresCustomPersistence() {
+        return !isWild() || super.requiresCustomPersistence();
+    }
+
+    @Override
+    protected boolean shouldDropLoot(ServerLevel level) {
+        return isWild() && super.shouldDropLoot(level);
+    }
+
+    /** Spawn rule for wild abyssals: on (or in the top block of) open water, not on peaceful. */
+    public static boolean checkSeaSpawn(EntityType<? extends ShipEntity> type, ServerLevelAccessor level,
+                                        EntitySpawnReason reason, BlockPos pos, RandomSource random) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL) {
+            return false;
+        }
+        boolean onSurface = level.getBlockState(pos).isAir() && level.getFluidState(pos.below()).is(FluidTags.WATER);
+        boolean inTopWater = level.getFluidState(pos).is(FluidTags.WATER) && level.getBlockState(pos.above()).isAir();
+        return onSurface || inTopWater;
+    }
+
+    /**
+     * Firepower including level growth. Computed from the level rather than read from the
+     * attribute, because attack damage isn't synced to the client.
+     */
+    public double getFirepower() {
+        double base = this.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
+        return base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1);
     }
 
     public SimpleContainer getCargo() {

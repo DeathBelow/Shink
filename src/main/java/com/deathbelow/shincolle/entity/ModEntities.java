@@ -3,7 +3,10 @@ package com.deathbelow.shincolle.entity;
 import com.deathbelow.shincolle.ShinColle;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -20,13 +23,18 @@ public final class ModEntities {
 
     // ---- Abyssals ----
     public static final DeferredHolder<EntityType<?>, EntityType<Ships.DestroyerI>> DESTROYER_I =
-            ENTITIES.registerEntityType("destroyer_i", Ships.DestroyerI::new, MobCategory.CREATURE,
+            ENTITIES.registerEntityType("destroyer_i", Ships.DestroyerI::new, MobCategory.MONSTER,
                     b -> b.sized(1.0F, 1.1F).eyeHeight(0.8F).clientTrackingRange(10));
 
     public static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(AKATSUKI.get(), ShipEntity.shipAttributes(30, 4, 0.30).build());
         event.put(KONGOU.get(), ShipEntity.shipAttributes(70, 10, 0.25).build());
         event.put(DESTROYER_I.get(), ShipEntity.shipAttributes(24, 3, 0.28).build());
+    }
+
+    public static void onSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        event.register(DESTROYER_I.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING,
+                ShipEntity::checkSeaSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     private ModEntities() {}

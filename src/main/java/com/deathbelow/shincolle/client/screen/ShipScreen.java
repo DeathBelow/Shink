@@ -10,7 +10,6 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 
 /** Ship screen drawn on the original ShinColle GuiShipInventory texture. */
@@ -83,16 +82,16 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         // Stats panel (middle column of the original texture): one short line each.
         int x = 72;
         g.text(font, Component.translatable("gui.shincolle.hp", Math.round(ship.getHealth()), Math.round(ship.getMaxHealth())), x, 22, TEXT, false);
-        g.text(font, Component.translatable("gui.shincolle.firepower", String.format("%.1f", ship.getAttributeValue(Attributes.ATTACK_DAMAGE))), x, 36, TEXT, false);
-        g.text(font, Component.translatable("gui.shincolle.range", Math.round(ship.stats().attackRange())), x, 50, TEXT, false);
-        g.text(font, Component.translatable("gui.shincolle.reload", String.format("%.1f", ship.stats().attackInterval() / 20.0F)), x, 64, TEXT, false);
+        g.text(font, Component.translatable("gui.shincolle.firepower", String.format("%.1f", ship.getFirepower())), x, 38, TEXT, false);
+        g.text(font, Component.translatable("gui.shincolle.range", Math.round(ship.stats().attackRange())), x, 54, TEXT, false);
+        g.text(font, Component.translatable("gui.shincolle.reload", String.format("%.1f", ship.stats().attackInterval() / 20.0F)), x, 70, TEXT, false);
 
         // XP: numbers, then the bar.
-        int barX = 72, barY = 108, barW = 60;
+        int barX = 72, barY = 98, barW = 60;
         Component xpText = level >= ShipEntity.MAX_LEVEL
                 ? Component.translatable("gui.shincolle.xp_max")
                 : Component.translatable("gui.shincolle.xp", ship.getXp(), ShipEntity.xpToNextLevel(level));
-        g.text(font, xpText, barX, 96, TEXT, false);
+        g.text(font, xpText, barX, 86, TEXT, false);
         g.fill(barX, barY, barX + barW, barY + 4, 0xFF202020);
         if (level >= ShipEntity.MAX_LEVEL) {
             g.fill(barX, barY, barX + barW, barY + 4, 0xFFFFD040);

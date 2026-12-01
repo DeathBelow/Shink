@@ -24,5 +24,8 @@
   "gui.shincolle.range": "RNG %s",
   "gui.shincolle.reload": "RLD %ss",
   "gui.shincolle.xp": "XP %s/%s",
-  "gui.shincolle.xp_max": "XP MAX"
+  "gui.shincolle.xp_max": "XP MAX",
+  "item.shincolle.grudge": "Grudge",
+  "item.shincolle.ammo": "Grudgeful Ammo",
+  "item.shincolle.heavy_ammo": "Heavy Grudgeful Ammo"
 }

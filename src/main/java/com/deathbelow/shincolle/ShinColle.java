@@ -17,6 +17,7 @@ public final class ShinColle {
         ModSounds.SOUNDS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         modBus.addListener(ModEntities::onAttributes);
+        modBus.addListener(ModEntities::onSpawnPlacements);
         ModItems.ITEMS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         ModMenus.MENUS.register(modBus);
