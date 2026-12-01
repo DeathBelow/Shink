@@ -39,7 +39,7 @@ Done so far: Akatsuki, Kongou, Destroyer I-class (model, texture, cannon, spawn 
 - [ ] Morale / emotion system + emotes
 - [ ] Ammo & grudge (fuel) consumption
 - [ ] Equipment slots (cannon, torpedo, airplane, radar, armor, turbine, catapult, drum, flare, searchlight, machinegun, compass, ammo)
-- [ ] Ship inventory GUI (multi-page, behavior toggles)
+- [~] Ship inventory GUI — original art, 18-slot cargo, stats + XP bar, sit/combat toggles done; equipment slots, extra pages, more behaviour toggles TODO
 - [ ] Teams + formations with formation buffs (`GuiFormation`)
 - [~] Combat AI — instant-hit cannon fire done; aircraft, submarines, guarding, waypoints TODO; friendly-fire / line-of-fire check TODO
 - [~] Custom pathfinding — walk on water surface done; air movement TODO
