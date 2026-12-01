@@ -84,6 +84,28 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
         }
     }
 
+    /** Twin mounts can fire twice per trigger pull. */
+    public static float doubleShotChance(Equipment e) {
+        return switch (e.kind) {
+            case TWIN_CANNON -> 0.12F;
+            case HEAVY_TWIN_CANNON -> 0.18F;
+            default -> 0F;
+        };
+    }
+
+    /** Triple (and quadruple) turrets can fire three times per trigger pull. */
+    public static float tripleShotChance(Equipment e) {
+        if (e.kind != Kind.TRIPLE_CANNON) {
+            return 0F;
+        }
+        return e.id.equals("cannon_15in_quad") ? 0.2F : 0.15F;
+    }
+
+    /** Torpedoes turn heavy attacks on the water into torpedo runs. */
+    public static boolean isTorpedo(Equipment e) {
+        return e.kind == Kind.TORPEDO || e.kind == Kind.HEAVY_TORPEDO;
+    }
+
     private static Stats s(float hp, float fp, float heavy, float def, float rate, float spd, float rng,
                            float crit, float acc, float dodge, float aa, float asw, float kb, float xp) {
         return new Stats(hp, fp, heavy, def, rate, spd, rng, crit, acc, dodge, aa, asw, kb, xp);

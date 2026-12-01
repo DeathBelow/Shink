@@ -19,7 +19,7 @@ import net.minecraft.world.entity.player.Inventory;
 /**
  * Large Shipyard screen on the original GuiLargeShipyard art.
  * Each material row: build amount (black box: click +100 / right-click -100, shift for 10, scroll for 10)
- * and stock (gray box: click to take out a stack). Bottom row: fuel slot, then deposit slots.
+ * and stock (gray box: click to take out a stack). Bottom row: fuel slot, then one deposit slot per material.
  */
 public class LargeShipyardScreen extends AbstractContainerScreen<LargeShipyardMenu> {
     private static final Identifier TEXTURE =
@@ -63,9 +63,11 @@ public class LargeShipyardScreen extends AbstractContainerScreen<LargeShipyardMe
         if (rx >= 8 && rx < 22 && ry >= 18 && ry < 84) {
             g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.shincolle.large_shipyard.fuel.tip"), 180), mouseX, mouseY);
         }
-        if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.index > 0 && hoveredSlot.index < 10) {
-            String key = hoveredSlot.index == 1 ? "fuel_slot" : "deposit";
-            g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.shincolle.large_shipyard." + key + ".tip"), 180), mouseX, mouseY);
+        if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.index > 0 && hoveredSlot.index < 6) {
+            Component tip = hoveredSlot.index == 1 ? Component.translatable("gui.shincolle.large_shipyard.fuel_slot.tip")
+                    : Component.translatable("gui.shincolle.material." + MATERIALS[hoveredSlot.index - 2])
+                            .append("\n").append(Component.translatable("gui.shincolle.large_shipyard.deposit.tip"));
+            g.setTooltipForNextFrame(font, font.split(tip, 180), mouseX, mouseY);
         }
     }
 

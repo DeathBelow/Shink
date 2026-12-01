@@ -30,6 +30,8 @@ public class HeavyShell extends Projectile implements ItemSupplier {
     private static final EntityDataAccessor<Float> DATA_GRAVITY = SynchedEntityData.defineId(HeavyShell.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Vector3fc> DATA_START = SynchedEntityData.defineId(HeavyShell.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Vector3fc> DATA_VEL = SynchedEntityData.defineId(HeavyShell.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Boolean> DATA_TORPEDO = SynchedEntityData.defineId(HeavyShell.class, EntityDataSerializers.BOOLEAN);
+    private static final double TORPEDO_SPEED = 0.5;
     public static final double RADIUS = 3.5;
     private static final double SPEED = 0.7;  // blocks per tick, horizontally
     private static final int MAX_LIFE = 200;
@@ -48,6 +50,45 @@ public class HeavyShell extends Projectile implements ItemSupplier {
         builder.define(DATA_GRAVITY, 0.0F);
         builder.define(DATA_START, new Vector3f());
         builder.define(DATA_VEL, new Vector3f());
+        builder.define(DATA_TORPEDO, false);
+    }
+
+    public boolean isTorpedo() {
+        return this.entityData.get(DATA_TORPEDO);
+    }
+
+    /**
+     * Torpedo run: straight along just under the water surface toward where the target will be,
+     * a little past it. Several torpedoes fan out.
+     */
+    public void launchTorpedo(LivingEntity target, float damage, int index, int count) {
+        this.damage = damage;
+        this.mainTarget = target;
+        this.entityData.set(DATA_TORPEDO, true);
+        Vec3 from = this.position();
+        double dx = target.getX() - from.x, dz = target.getZ() - from.z;
+        double d = Math.max(0.5, Math.sqrt(dx * dx + dz * dz));
+        int t = (int) Math.ceil(d / TORPEDO_SPEED);
+        Vec3 move = target.getDeltaMovement();
+        dx += move.x * t;
+        dz += move.z * t;
+        double angle = Math.atan2(dz, dx) + (index - (count - 1) / 2.0) * 0.08; // fan
+        d = Math.sqrt(dx * dx + dz * dz);
+        Vec3 vel = new Vec3(Math.cos(angle) * TORPEDO_SPEED, 0, Math.sin(angle) * TORPEDO_SPEED);
+        this.flightTicks = (int) Math.ceil(d / TORPEDO_SPEED) + 6;
+        this.entityData.set(DATA_GRAVITY, 0.0F);
+        this.entityData.set(DATA_START, new Vector3f((float) from.x, (float) from.y, (float) from.z));
+        this.entityData.set(DATA_VEL, new Vector3f((float) vel.x, 0.0F, (float) vel.z));
+    }
+
+    public void launchAt(LivingEntity target, float damage, int index) {
+        launchAt(target, damage);
+        if (index > 0) {
+            // Extra shells of a salvo: land a little apart and a tick or two later.
+            Vector3fc v = this.entityData.get(DATA_VEL);
+            float jx = (this.random.nextFloat() - 0.5F) * 0.06F, jz = (this.random.nextFloat() - 0.5F) * 0.06F;
+            this.entityData.set(DATA_VEL, new Vector3f(v.x() + jx, v.y(), v.z() + jz));
+        }
     }
 
     /** Aim at the target's predicted position; the arc rises about a quarter of the distance. */
@@ -118,11 +159,16 @@ public class HeavyShell extends Projectile implements ItemSupplier {
         }
         this.setPos(next);
         if (this.level().isClientSide()) {
-            this.level().addParticle(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
+            if (isTorpedo()) {
+                this.level().addParticle(ParticleTypes.BUBBLE, this.getX(), this.getY(), this.getZ(), 0.0, 0.05, 0.0);
+                this.level().addParticle(ParticleTypes.FISHING, this.getX(), this.getY() + 0.3, this.getZ(), 0.0, 0.0, 0.0);
+            } else {
+                this.level().addParticle(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
+            }
             return;
         }
         // Reached the aim point (targets on the water have no block to hit), fell into the sea, or flew too long.
-        if (age >= flightTicks || this.isInWater() || age > MAX_LIFE) {
+        if (age >= flightTicks || (this.isInWater() && !isTorpedo()) || age > MAX_LIFE) {
             burst();
         }
     }
@@ -147,8 +193,12 @@ public class HeavyShell extends Projectile implements ItemSupplier {
                     dmg *= 1.5F;
                     server.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY(0.5), e.getZ(), 12, 0.3, 0.3, 0.3, 0.2);
                 }
+                e.invulnerableTime = 0; // every shell of a salvo counts
                 e.hurtServer(server, this.damageSources().explosion(this, ship), dmg);
             }
+        }
+        if (isTorpedo()) {
+            server.sendParticles(ParticleTypes.SPLASH, this.getX(), this.getY() + 0.5, this.getZ(), 30, 0.6, 0.3, 0.6, 0.2);
         }
         server.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY(), this.getZ(), 3, 0.6, 0.4, 0.6, 0.0);
         server.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY(), this.getZ(), 8, 0.5, 0.3, 0.5, 0.03);

@@ -25,10 +25,10 @@ import net.minecraft.world.level.storage.ValueOutput;
  * Large Shipyard core (sits in the Heavy Grudge Block).
  * Materials dropped into the deposit slots go into a stock (storage blocks count as 9);
  * each build takes the chosen amounts (100..1000 of each) from the stock.
- * Slots: 0 output, 1 fuel, 2..9 deposit.
+ * Slots: 0 output, 1 fuel, 2..5 deposit (one per material: Grudge, Abyssium, ammo, Polymetal).
  */
 public class LargeShipyardBlockEntity extends BaseContainerBlockEntity {
-    public static final int SLOT_OUTPUT = 0, SLOT_FUEL = 1, FIRST_DEPOSIT = 2, SLOTS = 10;
+    public static final int SLOT_OUTPUT = 0, SLOT_FUEL = 1, FIRST_DEPOSIT = 2, SLOTS = 6;
     /** Kept below 32768: menu data is sent as shorts. */
     public static final int STOCK_CAP = 30000;
     public static final int DATA_COUNT = 15;

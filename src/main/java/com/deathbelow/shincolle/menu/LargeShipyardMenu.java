@@ -45,10 +45,12 @@ public class LargeShipyardMenu extends AbstractContainerMenu {
             }
         });
         for (int i = LargeShipyardBlockEntity.FIRST_DEPOSIT; i < LargeShipyardBlockEntity.SLOTS; i++) {
-            addSlot(new Slot(container, i, 43 + (i - LargeShipyardBlockEntity.FIRST_DEPOSIT) * 18, 116) {
+            final int material = i - LargeShipyardBlockEntity.FIRST_DEPOSIT;
+            addSlot(new Slot(container, i, 43 + material * 18, 116) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return LargeShipyardBlockEntity.materialValue(stack) != null;
+                    int[] mv = LargeShipyardBlockEntity.materialValue(stack);
+                    return mv != null && mv[0] == material;
                 }
             });
         }
@@ -120,7 +122,8 @@ public class LargeShipyardMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
         } else if (LargeShipyardBlockEntity.materialValue(stack) != null) {
-            if (!moveItemStackTo(stack, LargeShipyardBlockEntity.FIRST_DEPOSIT, machine, false)) {
+            int slotIndex = LargeShipyardBlockEntity.FIRST_DEPOSIT + LargeShipyardBlockEntity.materialValue(stack)[0];
+            if (!moveItemStackTo(stack, slotIndex, slotIndex + 1, false)) {
                 return ItemStack.EMPTY;
             }
         } else if (ShipyardFuel.burnTicks(stack) > 0) {

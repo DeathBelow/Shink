@@ -32,6 +32,19 @@ public final class EquipTooltip {
         flat(add, "anti_sub", s.antiSub());
         percent(add, "knockback", s.knockback());
         percent(add, "xp", s.xp());
+        if (event.getItemStack().getItem() instanceof EquipmentItem item) {
+            Equipment eq = item.equipment();
+            int dbl = Math.round(Equipment.doubleShotChance(eq) * 100), tpl = Math.round(Equipment.tripleShotChance(eq) * 100);
+            if (dbl > 0) {
+                add.add(Component.translatable("tooltip.shincolle.equip.double_shot", dbl).withStyle(ChatFormatting.AQUA));
+            }
+            if (tpl > 0) {
+                add.add(Component.translatable("tooltip.shincolle.equip.triple_shot", tpl).withStyle(ChatFormatting.AQUA));
+            }
+            if (Equipment.isTorpedo(eq)) {
+                add.add(Component.translatable("tooltip.shincolle.equip.torpedo").withStyle(ChatFormatting.AQUA));
+            }
+        }
         add.add(Component.translatable("tooltip.shincolle.equip.hint").withStyle(ChatFormatting.DARK_GRAY));
         lines.addAll(at, add);
     }

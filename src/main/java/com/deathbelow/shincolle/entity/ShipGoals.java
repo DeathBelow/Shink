@@ -147,9 +147,9 @@ public final class ShipGoals {
     /**
      * Gunfire with two independent guns: light (instant hits, ammo) and heavy (arcing shells, heavy ammo),
      * each on its own reload. Intervals and range are read every time, so equipment changes apply at once.
-     * Movement: out of range or out of sight she closes in; in range she keeps a preferred distance
-     * (about 60% of her range), backs off when something gets too close, and circles the target
-     * instead of standing still, switching direction now and then.
+     * Movement: out of range or out of sight she closes in. In range: if the target is closing in or too close,
+     * she backs off to about 60% of her range while firing; against things that shoot back she keeps moving
+     * sideways around them; otherwise, at a safe distance, she holds still and fires.
      * A sitting ship uses the turret version: she stays put and fires at whatever is in range.
      */
     public static class RangedAttack extends Goal {
@@ -159,6 +159,8 @@ public final class ShipGoals {
         private int lightCooldown, heavyCooldown;
         private int seeTime, repath;
         private int strafeDir = 1;
+        private double lastDist = -1;
+        private boolean approaching;
 
         public RangedAttack(ShipEntity ship, boolean turret) {
             this.ship = ship;
@@ -187,6 +189,8 @@ public final class ShipGoals {
             lightCooldown = Math.max(lightCooldown, 10);
             heavyCooldown = Math.max(heavyCooldown, 20);
             repath = 0;
+            lastDist = -1;
+            approaching = false;
         }
 
         @Override
@@ -234,27 +238,63 @@ public final class ShipGoals {
         }
 
         private void move(float range, double dist, boolean engaged) {
+            // Track whether the target is closing in (distance now vs about half a second ago).
+            if (ship.tickCount % 10 == 0) {
+                approaching = lastDist > 0 && dist < lastDist - 0.6;
+                lastDist = dist;
+            }
             if (--repath > 0 && !ship.getNavigation().isDone()) {
                 return;
             }
-            repath = 15 + ship.getRandom().nextInt(15);
+            repath = 10;
             if (!engaged) {
                 ship.getNavigation().moveTo(target, 1.0);
                 return;
             }
             double preferred = net.minecraft.util.Mth.clamp(range * 0.6, 3.0, range - 1.5);
-            if (ship.getRandom().nextInt(4) == 0) {
+            boolean tooClose = dist < preferred * 0.7 || (approaching && dist < preferred * 1.1);
+            if (tooClose) {
+                // Back off to a safe distance, still firing.
+                if (moveAround(dist, preferred + 2.0, 0.0, 1.15)) {
+                    return;
+                }
+                strafe(dist, preferred); // can't back up (wall, shore): slip sideways instead
+                return;
+            }
+            if (shootsBack()) {
+                strafe(dist, preferred); // keep moving against things that fire back
+                return;
+            }
+            ship.getNavigation().stop(); // safe distance, target can't reach her: hold still and fire
+        }
+
+        private void strafe(double dist, double preferred) {
+            if (ship.getRandom().nextInt(3) == 0) {
                 strafeDir = -strafeDir;
             }
-            // Next point on a circle around the target, a little further round, drifting to the preferred distance.
-            double angle = Math.atan2(ship.getZ() - target.getZ(), ship.getX() - target.getX()) + strafeDir * 0.45;
-            double radius = dist < range * 0.35 ? preferred : dist + (preferred - dist) * 0.6;
-            double x = target.getX() + Math.cos(angle) * radius;
-            double z = target.getZ() + Math.sin(angle) * radius;
-            if (!ship.getNavigation().moveTo(x, ship.getY(), z, 1.0)) {
-                strafeDir = -strafeDir; // blocked that way: try the other side next time
+            repath = 15 + ship.getRandom().nextInt(15);
+            if (!moveAround(dist, dist + (preferred - dist) * 0.6, strafeDir * 0.45, 1.0)) {
+                strafeDir = -strafeDir;
                 repath = 5;
             }
+        }
+
+        /** Move to a point at the given radius around the target, turned by angle (radians) from her current bearing. */
+        private boolean moveAround(double dist, double radius, double turn, double speed) {
+            double angle = Math.atan2(ship.getZ() - target.getZ(), ship.getX() - target.getX()) + turn;
+            double x = target.getX() + Math.cos(angle) * radius;
+            double z = target.getZ() + Math.sin(angle) * radius;
+            return ship.getNavigation().moveTo(x, ship.getY(), z, speed);
+        }
+
+        /** Targets that can hit her from range: ships, skeletons/blazes/witches etc., players holding a bow or crossbow. */
+        private boolean shootsBack() {
+            if (target instanceof ShipEntity || target instanceof net.minecraft.world.entity.monster.RangedAttackMob) {
+                return true;
+            }
+            return target instanceof net.minecraft.world.entity.player.Player p
+                    && (p.getMainHandItem().getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem
+                    || p.getOffhandItem().getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem);
         }
     }
 

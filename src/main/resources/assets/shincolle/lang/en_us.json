@@ -194,7 +194,7 @@
   "gui.shincolle.large_shipyard.amount.tip": "Amount used per build (100-1000). Click: +100, right-click: -100, hold Shift for 10. Scroll: +/-10. Red = not enough in stock.",
   "gui.shincolle.large_shipyard.stock": "Stock",
   "gui.shincolle.large_shipyard.stock.tip": "Stored in the shipyard (max 30000). Click to take a stack back out.",
-  "gui.shincolle.large_shipyard.deposit.tip": "Deposit: Grudge, Abyssium, ammo, Polymetal (or their blocks, worth 9) go into the stock.",
+  "gui.shincolle.large_shipyard.deposit.tip": "Put this material (or its storage block, worth 9) here; it goes into the stock.",
   "gui.shincolle.large_shipyard.fuel_slot.tip": "Fuel: any furnace fuel or a lava bucket.",
   "gui.shincolle.large_shipyard.fuel.tip": "Fuel left. Building burns 1 tick of furnace fuel per tick.",
   "gui.shincolle.large_shipyard.mode.tip": "Click: build once. Click again: repeat (keeps building with the amounts set here). Click again: off. Builds take 4 to 12 minutes.",
@@ -215,5 +215,8 @@
   "entity.shincolle.destroyer_ni": "Destroyer Ni-Class",
   "item.shincolle.destroyer_ni_spawn_egg": "Destroyer Ni-Class Spawn Egg",
   "gui.shincolle.turret": "Sit & fire",
-  "gui.shincolle.turret.tip": "On: while sitting she still fires at targets in range, without moving (turret). Off: sitting means she holds fire."
+  "gui.shincolle.turret.tip": "On: while sitting she still fires at targets in range, without moving (turret). Off: sitting means she holds fire.",
+  "tooltip.shincolle.equip.double_shot": "Twin mount: %s%% chance a shot fires twice (light: double damage, heavy: two shells)",
+  "tooltip.shincolle.equip.triple_shot": "Triple turret: %s%% chance a shot fires three times (light: triple damage, heavy: three shells)",
+  "tooltip.shincolle.equip.torpedo": "On the water, heavy attacks at targets on or in the water become torpedoes"
 }

@@ -136,6 +136,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
     };
     private Equipment.Stats equipStats = Equipment.Stats.NONE;
+    /** Gun mounts: chance that one trigger pull fires two (twin mounts) or three (triple/quad turrets) shots. */
+    private float doubleShot, tripleShot;
+    private boolean hasTorpedoes;
 
     protected ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
         super(type, level);
@@ -158,13 +161,20 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     private void updateEquipment() {
         Equipment.Stats sum = Equipment.Stats.NONE;
+        float dbl = 0, tpl = 0;
+        boolean torp = false;
         for (ItemStack stack : equipment.getItems()) {
-            Equipment.Stats s = EquipmentItem.statsOf(stack);
-            if (s != null) {
-                sum = sum.plus(s);
+            if (stack.getItem() instanceof EquipmentItem item) {
+                sum = sum.plus(item.equipment().stats());
+                dbl += Equipment.doubleShotChance(item.equipment());
+                tpl += Equipment.tripleShotChance(item.equipment());
+                torp |= Equipment.isTorpedo(item.equipment());
             }
         }
         this.equipStats = sum;
+        this.doubleShot = Math.min(dbl, 0.6F);
+        this.tripleShot = Math.min(tpl, 0.5F);
+        this.hasTorpedoes = torp;
         if (this.level().isClientSide()) {
             return;
         }
@@ -534,9 +544,17 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         double tx = target.getX();
         double ty = target.getY(0.5);
         double tz = target.getZ();
+        int shots = rollShots();
+        for (int i = 1; i < shots; i++) {
+            this.playSound(fire, 0.8F, 1.0F + i * 0.1F); // the extra barrels
+        }
         if (this.random.nextFloat() < getHitChance()) {
             float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
             damage += specialDamageAgainst(target);
+            damage *= shots;
+            if (shots > 1) {
+                server.sendParticles(ParticleTypes.EXPLOSION, tx, ty, tz, shots - 1, 0.6, 0.4, 0.6, 0.0);
+            }
             boolean crit = this.random.nextFloat() < getCritChance();
             if (crit) {
                 damage *= 1.5F;
@@ -564,15 +582,57 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (usesSupplies()) {
             this.entityData.set(DATA_HEAVY_AMMO, getHeavyAmmo() - 1);
         }
-        HeavyShell shell = new HeavyShell(ModEntities.HEAVY_SHELL.get(), server);
-        shell.setOwner(this);
-        shell.setPos(this.getX(), this.getY() + this.getBbHeight() * 0.8, this.getZ());
-        shell.launchAt(target, getHeavyDamage());
-        server.addFreshEntity(shell);
-        this.playSound(ModSounds.FIRE_HEAVY.get(), 1.0F, 0.8F + this.random.nextFloat() * 0.2F);
-        server.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY() + this.getBbHeight() * 0.8, this.getZ(),
-                10, 0.15, 0.15, 0.15, 0.03);
+        boolean torpedo = canLaunchTorpedoAt(target);
+        int shots = rollShots();
+        for (int i = 0; i < shots; i++) {
+            HeavyShell shell = new HeavyShell(ModEntities.HEAVY_SHELL.get(), server);
+            shell.setOwner(this);
+            if (torpedo) {
+                shell.setPos(this.getX(), this.getY() - 0.3, this.getZ());
+                shell.launchTorpedo(target, getHeavyDamage(), i, shots);
+            } else {
+                shell.setPos(this.getX(), this.getY() + this.getBbHeight() * 0.8, this.getZ());
+                shell.launchAt(target, getHeavyDamage(), i);
+            }
+            server.addFreshEntity(shell);
+        }
+        if (torpedo) {
+            this.playSound(net.minecraft.sounds.SoundEvents.PLAYER_SPLASH, 0.8F, 1.2F);
+            server.sendParticles(ParticleTypes.SPLASH, this.getX(), this.getY(), this.getZ(), 12, 0.3, 0.1, 0.3, 0.1);
+        } else {
+            this.playSound(ModSounds.FIRE_HEAVY.get(), 1.0F, 0.8F + this.random.nextFloat() * 0.2F);
+            server.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY() + this.getBbHeight() * 0.8, this.getZ(),
+                    10 * shots, 0.15, 0.15, 0.15, 0.03);
+        }
     }
+
+    /** One trigger pull: 1 shot, or 2/3 from twin/triple mounts. */
+    private int rollShots() {
+        float r = this.random.nextFloat();
+        if (r < tripleShot) {
+            return 3;
+        }
+        return r < tripleShot + doubleShot ? 2 : 1;
+    }
+
+    /**
+     * With torpedoes fitted, a ship on the water launches her heavy attack as torpedoes at targets on or in the water.
+     */
+    private boolean canLaunchTorpedoAt(LivingEntity target) {
+        if (!hasTorpedoes || !onWater(this)) {
+            return false;
+        }
+        return target.isInWater() || onWater(target);
+    }
+
+    private static boolean onWater(net.minecraft.world.entity.Entity e) {
+        BlockPos p = e.blockPosition();
+        return e.level().getFluidState(p).is(FluidTags.WATER) || e.level().getFluidState(p.below()).is(FluidTags.WATER);
+    }
+
+    public float getDoubleShotChance() { return doubleShot; }
+    public float getTripleShotChance() { return tripleShot; }
+    public boolean hasTorpedoes() { return hasTorpedoes; }
 
     /** Extra damage from equipment against this target (anti-air / anti-sub). */
     public float specialDamageAgainst(LivingEntity target) {
