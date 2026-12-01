@@ -95,3 +95,10 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
    world load before team members are loaded. Speed then gets clamped to 0 and
    the ship stands still. Fix: never let a lookup failure become speed 0; fall
    back to the ship's own speed.
+
+## 10. Later polish (noted during testing)
+- [ ] Low / out of ammo and fuel warnings from the ship (to the owner), only when she has nothing left to restock from
+- [ ] Combat AI: strafing, keeping preferred distance, not just standing still in line of sight
+- [ ] Rethink instant-hit 85% shots (projectiles / travel time / accuracy by range)
+- [ ] Stats panel text placement fine-tuning
+- [ ] Revisit ocean spawn rates once more abyssal types exist
