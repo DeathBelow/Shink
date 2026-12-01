@@ -104,9 +104,6 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         super.tick();
         if (!this.level().isClientSide()) {
             stayOnWaterSurface();
-            if (isPassive() && this.getTarget() != null) {
-                this.setTarget(null);
-            }
         }
     }
 
@@ -284,10 +281,17 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 (target, level) -> this.isWild() && target instanceof ShipEntity s && s.isTame()));
     }
 
+    /** Combat off: never take a target, whatever tries to set one (retaliation, owner's fights...). */
+    @Override
+    public void setTarget(LivingEntity target) {
+        super.setTarget(isPassive() ? null : target);
+    }
+
     /** Cannon shot: instant hit (no projectile), like the original mod's light attacks. */
     @Override
     public void performRangedAttack(LivingEntity target, float power) {
-        if (!(this.level() instanceof ServerLevel server)) {
+        // The ranged goal remembers its target, so also refuse to fire here when combat is off.
+        if (!(this.level() instanceof ServerLevel server) || isPassive()) {
             return;
         }
         SoundEvent fire = stats().heavyGuns() ? ModSounds.FIRE_HEAVY.get() : ModSounds.FIRE_LIGHT.get();

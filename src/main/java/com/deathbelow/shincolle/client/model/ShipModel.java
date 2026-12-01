@@ -4,13 +4,16 @@ import com.deathbelow.shincolle.client.renderer.ShipRenderState;
 import java.util.function.Function;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 
 /** Base for ship models. Parts are found by name anywhere in the converted tree. */
 public abstract class ShipModel extends EntityModel<ShipRenderState> {
     private final Function<String, ModelPart> lookup;
 
     protected ShipModel(ModelPart root) {
-        super(root);
+        // Both sides of every face, like the original (1.12 rendered mobs with culling off);
+        // some original parts are flat or open and look hollow otherwise.
+        super(root, RenderTypes::entityCutout);
         this.lookup = root.createPartLookup();
     }
 
