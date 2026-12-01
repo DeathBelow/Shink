@@ -1033,10 +1033,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         net.minecraft.nbt.CompoundTag entityTag = out.buildResult();
         entityTag.remove("UUID");
         ItemStack wreck = com.deathbelow.shincolle.item.ShipwreckItem.create(this, entityTag, newLevel);
-        ShipwreckEntity drop = new ShipwreckEntity(ModEntities.SHIPWRECK.get(), level);
-        drop.setItem(wreck);
-        drop.setPos(this.getX(), this.getY() + 0.5, this.getZ());
-        drop.setUnlimitedLifetime();
+        net.minecraft.world.entity.item.ItemEntity drop = new net.minecraft.world.entity.item.ItemEntity(
+                level, this.getX(), this.getY() + 0.5, this.getZ(), wreck);
+        drop.setUnlimitedLifetime();     // never despawns
+        drop.setPermanentlyInvulnerable(true); // fire, lava, explosions, cactus can't destroy it
         level.addFreshEntity(drop);
         if (this.getOwner() instanceof ServerPlayer owner) {
             owner.sendSystemMessage(Component.translatable("message.shincolle.sunk", this.getDisplayName(),
