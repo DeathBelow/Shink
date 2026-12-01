@@ -40,6 +40,12 @@ public class HeavyShell extends Projectile implements ItemSupplier {
     private int flightTicks = MAX_LIFE;
     private Entity mainTarget;
     private int age;
+    /** Shared by the shells of one salvo: damage dealt so far to each entity. */
+    private java.util.Map<LivingEntity, Float> salvo;
+
+    public void setSalvo(java.util.Map<LivingEntity, Float> salvo) {
+        this.salvo = salvo;
+    }
 
     public HeavyShell(EntityType<? extends HeavyShell> type, Level level) {
         super(type, level);
@@ -193,8 +199,17 @@ public class HeavyShell extends Projectile implements ItemSupplier {
                     dmg *= 1.5F;
                     server.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY(0.5), e.getZ(), 12, 0.3, 0.3, 0.3, 0.2);
                 }
-                e.invulnerableTime = 0; // every shell of a salvo counts
-                e.hurtServer(server, this.damageSources().explosion(this, ship), dmg);
+                // Shells of one salvo land within a few ticks, inside the target's hurt cooldown, where the game
+                // only applies damage above the last hit. Hitting with the running total makes every shell count.
+                float total = dmg;
+                if (salvo != null) {
+                    Float before = salvo.get(e);
+                    if (before != null && e.hurtTime > 0) {
+                        total = before + dmg;
+                    }
+                    salvo.put(e, total);
+                }
+                e.hurtServer(server, this.damageSources().explosion(this, ship), total);
             }
         }
         if (isTorpedo()) {

@@ -584,9 +584,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         boolean torpedo = canLaunchTorpedoAt(target);
         int shots = rollShots();
+        java.util.Map<LivingEntity, Float> salvo = shots > 1 ? new java.util.HashMap<>() : null;
         for (int i = 0; i < shots; i++) {
             HeavyShell shell = new HeavyShell(ModEntities.HEAVY_SHELL.get(), server);
             shell.setOwner(this);
+            shell.setSalvo(salvo);
             if (torpedo) {
                 shell.setPos(this.getX(), this.getY() - 0.3, this.getZ());
                 shell.launchTorpedo(target, getHeavyDamage(), i, shots);
