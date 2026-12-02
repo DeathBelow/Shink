@@ -1,6 +1,5 @@
 package com.deathbelow.shincolle.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -19,18 +18,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Admiral's Desk: right-click for the guide, the radar and your ship list. */
 public class DeskBlock extends HorizontalDirectionalBlock {
-    public static final MapCodec<DeskBlock> CODEC = simpleCodec(DeskBlock::new);
     private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 12, 0, 16, 16, 16), Block.box(1, 0, 1, 4, 12, 15),
             Block.box(12, 0, 1, 15, 12, 15));
 
     public DeskBlock(Properties properties) {
         super(properties);
         registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
-    }
-
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override
