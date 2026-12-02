@@ -51,7 +51,7 @@
   "gui.shincolle.combat": "Combat",
   "gui.shincolle.combat.tip": "Off: she never fights, even when attacked.",
   "gui.shincolle.onsight": "On-sight",
-  "gui.shincolle.onsight.tip": "On: she attacks wild abyssals as soon as she sees them. Off: she only defends you and herself.",
+  "gui.shincolle.onsight.tip": "On: she attacks wild abyssals and hostile monsters as soon as she sees them. Off: she only fights what attacks you or her, and what you attack.",
   "gui.shincolle.flee": "Flee at HP",
   "gui.shincolle.flee.tip": "When her health drops below this, she stops fighting and retreats to you. 0 = never flee.",
   "gui.shincolle.follow_min": "Follow min",

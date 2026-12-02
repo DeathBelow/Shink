@@ -159,8 +159,8 @@ public final class ShipGoals {
         private int lightCooldown, heavyCooldown;
         private int seeTime, repath;
         private int strafeDir = 1;
-        private double lastDist = -1;
-        private boolean approaching;
+        private net.minecraft.world.phys.Vec3 lastTargetPos;
+        private boolean approaching, retreating;
 
         public RangedAttack(ShipEntity ship, boolean turret) {
             this.ship = ship;
@@ -189,8 +189,9 @@ public final class ShipGoals {
             lightCooldown = Math.max(lightCooldown, 10);
             heavyCooldown = Math.max(heavyCooldown, 20);
             repath = 0;
-            lastDist = -1;
+            lastTargetPos = null;
             approaching = false;
+            retreating = false;
         }
 
         @Override
@@ -238,10 +239,15 @@ public final class ShipGoals {
         }
 
         private void move(float range, double dist, boolean engaged) {
-            // Track whether the target is closing in (distance now vs about half a second ago).
+            // Is the target itself closing in? Judged from the target's own movement over half a second,
+            // so her own moves (or you leading her) don't count.
             if (ship.tickCount % 10 == 0) {
-                approaching = lastDist > 0 && dist < lastDist - 0.6;
-                lastDist = dist;
+                if (lastTargetPos != null) {
+                    net.minecraft.world.phys.Vec3 moved = target.position().subtract(lastTargetPos);
+                    net.minecraft.world.phys.Vec3 toShip = ship.position().subtract(target.position()).normalize();
+                    approaching = moved.x * toShip.x + moved.z * toShip.z > 0.6;
+                }
+                lastTargetPos = target.position();
             }
             if (--repath > 0 && !ship.getNavigation().isDone()) {
                 return;
@@ -252,9 +258,14 @@ public final class ShipGoals {
                 return;
             }
             double preferred = net.minecraft.util.Mth.clamp(range * 0.6, 3.0, range - 1.5);
-            boolean tooClose = dist < preferred * 0.7 || (approaching && dist < preferred * 1.1);
-            if (tooClose) {
-                // Back off to a safe distance, still firing.
+            // Start backing off when it's too close or coming at her; once backing off, keep going until
+            // she is at her preferred distance again (no flip-flopping at the edge).
+            if (dist < preferred * 0.6 || (approaching && dist < preferred * 1.1)) {
+                retreating = true;
+            } else if (dist >= preferred) {
+                retreating = false;
+            }
+            if (retreating) {
                 if (moveAround(dist, preferred + 2.0, 0.0, 1.15)) {
                     return;
                 }
@@ -295,6 +306,56 @@ public final class ShipGoals {
             return target instanceof net.minecraft.world.entity.player.Player p
                     && (p.getMainHandItem().getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem
                     || p.getOffhandItem().getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem);
+        }
+    }
+
+    /**
+     * Fight what the owner fights: whatever hurt the owner, and whatever the owner hits.
+     * Unlike vanilla's pet goals this also works while she sits (with "Sit & fire" on).
+     */
+    public static class OwnerAssist extends Goal {
+        private final ShipEntity ship;
+        private int lastHurtBy, lastHurt;
+        private LivingEntity pick;
+
+        public OwnerAssist(ShipEntity ship) {
+            this.ship = ship;
+            setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity owner = ship.getOwner();
+            if (owner == null || !ship.isTame() || ship.isPassive() || (ship.isOrderedToSit() && !ship.isTurretMode())) {
+                return false;
+            }
+            LivingEntity a = owner.getLastHurtByMob();
+            if (a != null && owner.getLastHurtByMobTimestamp() != lastHurtBy && valid(a)) {
+                lastHurtBy = owner.getLastHurtByMobTimestamp();
+                pick = a;
+                return true;
+            }
+            LivingEntity b = owner.getLastHurtMob();
+            if (b != null && owner.getLastHurtMobTimestamp() != lastHurt && valid(b)) {
+                lastHurt = owner.getLastHurtMobTimestamp();
+                pick = b;
+                return true;
+            }
+            return false;
+        }
+
+        private boolean valid(LivingEntity e) {
+            return e.isAlive() && !ship.isFriendlyTo(e) && ship.distanceToSqr(e) < 48 * 48;
+        }
+
+        @Override
+        public void start() {
+            ship.setTarget(pick);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return false;
         }
     }
 

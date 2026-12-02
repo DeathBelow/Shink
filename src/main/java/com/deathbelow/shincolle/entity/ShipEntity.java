@@ -505,12 +505,15 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
-        this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+        this.targetSelector.addGoal(1, new ShipGoals.OwnerAssist(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
         // Owned ships: engage wild abyssals on sight.
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, ShipEntity.class, true,
                 (target, level) -> this.isTame() && !this.isPassive() && this.isOnsight() && target instanceof ShipEntity s && s.isWild()));
+        // Owned ships: also hostile monsters (zombies, skeletons, ...) on sight.
+        this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.Mob.class, true,
+                (target, level) -> this.isTame() && !this.isWild() && !this.isPassive() && this.isOnsight()
+                        && target instanceof net.minecraft.world.entity.monster.Enemy && !(target instanceof ShipEntity)));
         // Wild ships: hunt players and owned ships.
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, true,
                 (target, level) -> this.isWild()));

@@ -120,22 +120,34 @@ public class HeavyShell extends Projectile implements ItemSupplier {
         this.entityData.set(DATA_VEL, new Vector3f((float) vel.x, 0.0F, (float) vel.z));
     }
 
+    /** Shell number {@code index} of a salvo: each flies its own arc (higher/lower, left/right) and lands a little apart. */
     public void launchAt(LivingEntity target, float damage, int index) {
-        launchAt(target, damage);
-        if (index > 0) {
-            // Extra shells of a salvo: land a little apart and a tick or two later.
-            Vector3fc v = this.entityData.get(DATA_VEL);
-            float jx = (this.random.nextFloat() - 0.5F) * 0.06F, jz = (this.random.nextFloat() - 0.5F) * 0.06F;
-            this.entityData.set(DATA_VEL, new Vector3f(v.x() + jx, v.y(), v.z() + jz));
+        switch (index) {
+            case 1 -> launchAt(target, damage, -1.5, 0.35);
+            case 2 -> launchAt(target, damage, 1.5, 0.17);
+            default -> launchAt(target, damage, 0.0, 0.25);
         }
     }
 
     /** Aim at the target's predicted position; the arc rises about a quarter of the distance. */
     public void launchAt(LivingEntity target, float damage) {
+        launchAt(target, damage, 0.0, 0.25);
+    }
+
+    /**
+     * @param side      sideways offset of the landing point (blocks), for salvo spread
+     * @param apexShare arc height as a share of the distance
+     */
+    private void launchAt(LivingEntity target, float damage, double side, double apexShare) {
         this.damage = damage;
         this.mainTarget = target;
         Vec3 from = this.position();
         Vec3 aim = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.2, target.getZ());
+        if (side != 0) {
+            Vec3 dir = aim.subtract(from);
+            Vec3 perp = new Vec3(-dir.z, 0, dir.x).normalize().scale(side);
+            aim = aim.add(perp);
+        }
         double dxz = Math.sqrt(sq(aim.x - from.x) + sq(aim.z - from.z));
         int t = Math.max(1, (int) Math.ceil(dxz / SPEED));
         // Lead the target by its current movement.
@@ -151,7 +163,7 @@ public class HeavyShell extends Projectile implements ItemSupplier {
             vel = d.scale(1.0 / t);
         } else {
             t = Math.max(1, (int) Math.ceil(dxz / SPEED));
-            double apex = d.length() * 0.25;
+            double apex = d.length() * apexShare;
             g = 8.0 * apex / ((double) t * t);
             // Position after n ticks: start + vel*n - g*n(n+1)/2, which is exactly the aim point at n = t.
             vel = new Vec3(d.x / t, d.y / t + g * (t + 1) / 2.0, d.z / t);
