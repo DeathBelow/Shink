@@ -838,6 +838,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         } else if (this.isOwnedBy(player)) {
             if (player.isShiftKeyDown()) {
                 toggleSitting();
+            } else if (getViewer() != null && getViewer() != player) {
+                if (player instanceof ServerPlayer sp) {
+                    sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket(
+                            Component.translatable("message.shincolle.ship.busy", getDisplayName(), getViewer().getDisplayName())));
+                }
             } else {
                 openScreen(player);
             }
@@ -990,29 +995,28 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     /** Leave her fleet: no formation, no guard order; she follows you again. */
-    /** Players with her screen open: she stands still and faces them until they close it. */
-    private final java.util.Set<Player> viewers = new java.util.HashSet<>();
+    /** The one player who has her screen open (only one at a time); she stands still and faces them. */
+    private Player viewer;
 
     public void addViewer(Player player) {
         if (!level().isClientSide()) {
-            viewers.add(player);
+            viewer = player;
         }
     }
 
     public void removeViewer(Player player) {
-        viewers.remove(player);
+        if (viewer == player) {
+            viewer = null;
+        }
     }
 
-    /** The nearest player who has her screen open, or null. */
+    /** The player who has her screen open, or null. */
     public Player getViewer() {
-        viewers.removeIf(p -> !p.isAlive() || p.isRemoved() || p.level() != level());
-        Player best = null;
-        for (Player p : viewers) {
-            if (best == null || p.distanceToSqr(this) < best.distanceToSqr(this)) {
-                best = p;
-            }
+        if (viewer != null && (!viewer.isAlive() || viewer.isRemoved() || viewer.level() != level()
+                || !(viewer.containerMenu instanceof com.deathbelow.shincolle.menu.ShipMenu m && m.getShip() == this))) {
+            viewer = null;
         }
-        return best;
+        return viewer;
     }
 
     public void leaveFleet() {

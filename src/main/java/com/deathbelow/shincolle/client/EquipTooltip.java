@@ -19,6 +19,11 @@ public final class EquipTooltip {
             t.add(Component.translatable("tooltip.shincolle.scepter.formation",
                     Component.translatable("formation.shincolle." + com.deathbelow.shincolle.entity.Formation.get(f).key()))
                     .withStyle(ChatFormatting.GOLD));
+            String fid = com.deathbelow.shincolle.item.CommandScepterItem.data(stack).getStringOr("FleetId", "");
+            if (!fid.isEmpty()) {
+                t.add(Component.translatable("tooltip.shincolle.scepter.name",
+                        com.deathbelow.shincolle.item.CommandScepterItem.fleetName(stack)).withStyle(ChatFormatting.AQUA));
+            }
             t.add(Component.translatable("tooltip.shincolle.scepter.fleet", names.size()).withStyle(ChatFormatting.GRAY));
             for (String n : names) {
                 t.add(Component.literal("  " + n).withStyle(ChatFormatting.WHITE));
