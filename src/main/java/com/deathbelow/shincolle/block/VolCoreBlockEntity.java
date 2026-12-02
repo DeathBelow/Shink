@@ -84,6 +84,7 @@ public class VolCoreBlockEntity extends BlockEntity implements Container {
                 }
                 if (s.getMorale() < 5400) {
                     s.addMorale(80);
+                    server.sendParticles(ParticleTypes.NOTE, s.getX(), s.getY(1.0) + 0.3, s.getZ(), 1, 0.2, 0.1, 0.2, 0.5);
                 }
             }
             server.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 4, 0.3, 0.1, 0.3, 0.02);
@@ -97,9 +98,10 @@ public class VolCoreBlockEntity extends BlockEntity implements Container {
         }
     }
 
-    private static boolean nearWater(Level level, BlockPos pos) {
-        for (Direction d : Direction.values()) {
-            if (level.getFluidState(pos.relative(d)).is(FluidTags.WATER)) {
+    /** Water anywhere in the 3x3x3 around it (sides, corners, above or below). */
+    public static boolean nearWater(Level level, BlockPos pos) {
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+            if (level.getFluidState(p).is(FluidTags.WATER)) {
                 return true;
             }
         }

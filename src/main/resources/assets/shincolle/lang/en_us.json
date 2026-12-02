@@ -467,11 +467,13 @@
   "message.shincolle.crane.mode.2": "resupply ships (ammo, heavy ammo, grudge)",
   "message.shincolle.crane.linked": "Crane linked to the chest.",
   "message.shincolle.waypoint.linked": "Waypoint linked to %s, %s, %s.",
-  "message.shincolle.vol_core.fuel": "Vol Core: about %s minutes of grudge left",
   "gui.shincolle.admiral.col.name": "Ship",
   "gui.shincolle.admiral.col.level": "Lv",
   "gui.shincolle.admiral.col.hp": "HP",
   "gui.shincolle.admiral.col.fuel": "Fuel",
   "gui.shincolle.admiral.col.dist": "Dist",
-  "gui.shincolle.admiral.col.fleet": "Fleet"
+  "gui.shincolle.admiral.col.fleet": "Fleet",
+  "message.shincolle.vol_core.empty": "Vol Core: no grudge. Feed it grudge or grudge blocks.",
+  "message.shincolle.vol_core.rest": "Vol Core (water nearby): healing and cheering up resting ships. About %s minutes of grudge left.",
+  "message.shincolle.vol_core.burn": "Vol Core (no water nearby): burning everything around it. About %s minutes of grudge left."
 }

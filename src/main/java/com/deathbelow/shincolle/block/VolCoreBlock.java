@@ -69,7 +69,9 @@ public class VolCoreBlock extends BaseEntityBlock {
     private static void report(Player player, VolCoreBlockEntity core) {
         if (player instanceof ServerPlayer sp) {
             int minutes = core.power() / VolCoreBlockEntity.COST * 32 / 20 / 60;
-            sp.sendSystemMessage(Component.translatable("message.shincolle.vol_core.fuel", minutes), true);
+            boolean water = VolCoreBlockEntity.nearWater(core.getLevel(), core.getBlockPos());
+            sp.sendSystemMessage(Component.translatable(core.power() < VolCoreBlockEntity.COST ? "message.shincolle.vol_core.empty"
+                    : water ? "message.shincolle.vol_core.rest" : "message.shincolle.vol_core.burn", minutes), true);
         }
     }
 
