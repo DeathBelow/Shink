@@ -53,7 +53,14 @@ public class WaypointBlock extends BaseEntityBlock implements TargetWrenchItem.L
 
     @Override
     public Component linkTo(Level level, BlockPos self, BlockPos target) {
-        if (!(level.getBlockEntity(self) instanceof WaypointBlockEntity wp) || !(level.getBlockEntity(target) instanceof WaypointBlockEntity)) {
+        if (!(level.getBlockEntity(self) instanceof WaypointBlockEntity wp)) {
+            return null;
+        }
+        if (level.getBlockEntity(target) instanceof CraneBlockEntity) {
+            wp.setCrane(target);
+            return Component.translatable("message.shincolle.waypoint.crane");
+        }
+        if (!(level.getBlockEntity(target) instanceof WaypointBlockEntity)) {
             return null;
         }
         wp.setNext(target);
@@ -61,11 +68,18 @@ public class WaypointBlock extends BaseEntityBlock implements TargetWrenchItem.L
     }
 
     private static final DustParticleOptions RED = new DustParticleOptions(0xE02020, 0.8F);
+    private static final DustParticleOptions YELLOW = new DustParticleOptions(0xF0D020, 0.8F);
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!com.deathbelow.shincolle.client.ClientHooks.holdingFleetTool()) {
             return;
+        }
+        if (level.getBlockEntity(pos) instanceof WaypointBlockEntity c && c.getCrane() != null && random.nextInt(2) == 0) {
+            BlockPos n = c.getCrane();
+            double t = random.nextDouble();
+            level.addParticle(YELLOW, pos.getX() + 0.5 + (n.getX() - pos.getX()) * t, pos.getY() + 0.6 + (n.getY() - pos.getY()) * t,
+                    pos.getZ() + 0.5 + (n.getZ() - pos.getZ()) * t, 0, 0, 0);
         }
         if (level.getBlockEntity(pos) instanceof WaypointBlockEntity wp && wp.getNext() != null) {
             BlockPos n = wp.getNext();

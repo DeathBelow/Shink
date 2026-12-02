@@ -1822,6 +1822,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return guardPos;
     }
 
+    private BlockPos waitingAt;
+    private int waitStart;
+
     /** Guarding at a Waypoint: when she reaches her place, move on to the waypoint it leads to. */
     private void followPatrol() {
         if (guardPos == null || !(this.level().getBlockEntity(guardPos) instanceof com.deathbelow.shincolle.block.WaypointBlockEntity wp)
@@ -1834,6 +1837,19 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (at == null || this.distanceToSqr(at.x, this.getY(), at.z) > reach * reach) {
             return;
         }
+        // A waypoint with a Crane: stop at least 5 seconds, and until the crane is done with her (at most a minute).
+        if (wp.getCrane() != null && this.level().getBlockEntity(wp.getCrane()) instanceof com.deathbelow.shincolle.block.CraneBlockEntity crane) {
+            if (!guardPos.equals(waitingAt)) {
+                waitingAt = guardPos;
+                waitStart = this.tickCount;
+                return;
+            }
+            int waited = this.tickCount - waitStart;
+            if (waited < 100 || (crane.isServing(this) && waited < 1200)) {
+                return;
+            }
+        }
+        waitingAt = null;
         BlockPos next = wp.getNext();
         float yaw = (float) (Math.atan2(-(next.getX() - guardPos.getX()), next.getZ() - guardPos.getZ()) * 180 / Math.PI);
         this.guardPos = next;

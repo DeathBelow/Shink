@@ -19,8 +19,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Crane: moves items between a chest and a ship of its owner standing below or next to it (within 2 blocks
- * around, 4 below). Modes: unload (ship cargo into the chest), load (chest into her cargo), resupply (only ammo,
+ * Crane: moves items between a chest and the ships of its owner below or next to it (within 4 blocks
+ * around, 5 below), taking turns between ships. Modes: unload (ship cargo into the chest), load (chest into her cargo), resupply (only ammo,
  * heavy ammo and grudge from the chest). The chest is the one linked with the Target Wrench, or one touching the crane.
  */
 public class CraneBlockEntity extends BlockEntity {
@@ -28,6 +28,11 @@ public class CraneBlockEntity extends BlockEntity {
     private int mode = UNLOAD;
     private UUID owner;
     private BlockPos chest;
+    private int turn;
+    /** When each ship was last given or relieved of something (for waypoint stops: she waits while she's being served). */
+    private final java.util.Map<UUID, Long> served = new java.util.HashMap<>();
+    /** Resupply: what a ship keeps in her cargo; she takes only up to this, so the rest of the fleet gets some too. */
+    private static final int KEEP_AMMO = 64, KEEP_HEAVY = 32, KEEP_GRUDGE = 16;
 
     public CraneBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.CRANE_BE.get(), pos, state);
@@ -80,18 +85,28 @@ public class CraneBlockEntity extends BlockEntity {
         if (chest == null) {
             return;
         }
-        AABB area = new AABB(pos).inflate(2, 0, 2).expandTowards(0, -4, 0);
+        AABB area = new AABB(pos).inflate(4, 1, 4).expandTowards(0, -5, 0);
         List<ShipEntity> ships = level.getEntitiesOfClass(ShipEntity.class, area,
                 s -> s.isAlive() && s.getOwnerReference() != null && be.owner.equals(s.getOwnerReference().getUUID()));
         if (ships.isEmpty()) {
             return;
         }
-        ShipEntity ship = ships.get(0);
-        boolean moved = switch (be.mode) {
-            case LOAD -> move(chest, ship.getCargo(), null);
-            case SUPPLY -> move(chest, ship.getCargo(), List.of(ModItems.AMMO.get(), ModItems.HEAVY_AMMO.get(), ModItems.GRUDGE.get()));
-            default -> move(ship.getCargo(), chest, null);
-        };
+        // Take turns: one ship per cycle, so a whole fleet shares the chest instead of the first one taking it all.
+        ships.sort(java.util.Comparator.comparing(s -> s.getUUID()));
+        boolean moved = false;
+        ShipEntity ship = null;
+        for (int k = 0; k < ships.size() && !moved; k++) {
+            ship = ships.get((be.turn + k) % ships.size());
+            moved = switch (be.mode) {
+                case LOAD -> move(chest, ship.getCargo(), null, 0);
+                case SUPPLY -> supply(chest, ship);
+                default -> move(ship.getCargo(), chest, null, 0);
+            };
+            if (moved) {
+                be.served.put(ship.getUUID(), level.getGameTime());
+                be.turn = (be.turn + k + 1) % ships.size();
+            }
+        }
         if (moved && level instanceof ServerLevel server) {
             for (double y = 0; y < pos.getY() - ship.getY(); y += 0.5) {
                 server.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() - y, pos.getZ() + 0.5, 1, 0, 0, 0, 0);
@@ -100,14 +115,33 @@ public class CraneBlockEntity extends BlockEntity {
         }
     }
 
-    /** Moves up to one stack (max 16 items) from one container to the other. */
-    private static boolean move(Container from, Container to, List<Item> only) {
+    /** True while this crane is still giving her things or taking them (a ship stopping at a waypoint waits for it). */
+    public boolean isServing(ShipEntity ship) {
+        Long t = served.get(ship.getUUID());
+        return t != null && level != null && level.getGameTime() - t < 40;
+    }
+
+    /** Resupply only what she's missing (ammo, heavy ammo, grudge up to a small stock). */
+    private static boolean supply(Container chest, ShipEntity ship) {
+        Item[] items = {ModItems.AMMO.get(), ModItems.HEAVY_AMMO.get(), ModItems.GRUDGE.get()};
+        int[] keep = {KEEP_AMMO, KEEP_HEAVY, KEEP_GRUDGE};
+        for (int k = 0; k < items.length; k++) {
+            int have = ship.getCargo().countItem(items[k]);
+            if (have < keep[k] && move(chest, ship.getCargo(), List.of(items[k]), keep[k] - have)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Moves up to 16 items (and at most {@code max}, if above 0) from one container to the other. */
+    private static boolean move(Container from, Container to, List<Item> only, int max) {
         for (int i = 0; i < from.getContainerSize(); i++) {
             ItemStack s = from.getItem(i);
             if (s.isEmpty() || (only != null && !only.contains(s.getItem()))) {
                 continue;
             }
-            ItemStack part = s.copyWithCount(Math.min(16, s.getCount()));
+            ItemStack part = s.copyWithCount(Math.min(max > 0 ? Math.min(16, max) : 16, s.getCount()));
             int left = insert(to, part);
             int moved = part.getCount() - left;
             if (moved > 0) {

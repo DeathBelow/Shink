@@ -14,6 +14,20 @@ import net.minecraft.world.level.storage.ValueOutput;
 /** A waypoint remembers the next waypoint of its route. */
 public class WaypointBlockEntity extends BlockEntity {
     private BlockPos next;
+    /** A Crane where ships stop until it's done with them. */
+    private BlockPos crane;
+
+    public BlockPos getCrane() {
+        return crane;
+    }
+
+    public void setCrane(BlockPos crane) {
+        this.crane = crane;
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
 
     public WaypointBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.WAYPOINT_BE.get(), pos, state);
@@ -34,6 +48,11 @@ public class WaypointBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
+        if (crane != null) {
+            out.putInt("CraneX", crane.getX());
+            out.putInt("CraneY", crane.getY());
+            out.putInt("CraneZ", crane.getZ());
+        }
         if (next != null) {
             out.putInt("NextX", next.getX());
             out.putInt("NextY", next.getY());
@@ -44,6 +63,8 @@ public class WaypointBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
+        crane = in.getInt("CraneY").isPresent()
+                ? new BlockPos(in.getIntOr("CraneX", 0), in.getIntOr("CraneY", 0), in.getIntOr("CraneZ", 0)) : null;
         next = in.getInt("NextY").isPresent()
                 ? new BlockPos(in.getIntOr("NextX", 0), in.getIntOr("NextY", 0), in.getIntOr("NextZ", 0)) : null;
     }

@@ -477,5 +477,6 @@
   "message.shincolle.vol_core.rest": "Vol Core: healing ships (%s min left)",
   "message.shincolle.vol_core.burn": "Vol Core: no water, burning (%s min left)",
   "message.shincolle.ring.on": "Ring on (%s married)",
-  "message.shincolle.ring.off": "Ring off"
+  "message.shincolle.ring.off": "Ring off",
+  "message.shincolle.waypoint.crane": "Ships stop here for the crane"
 }
