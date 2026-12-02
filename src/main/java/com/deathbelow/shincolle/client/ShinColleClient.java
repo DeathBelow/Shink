@@ -84,6 +84,6 @@ public final class ShinColleClient {
     private static void registerTextRenderer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         // Combat text is a text display that rises and fades; it reuses the vanilla text display renderer.
         event.registerEntityRenderer(ModEntities.COMBAT_TEXT.get(),
-                (net.minecraft.client.renderer.entity.EntityRendererProvider) ctx -> new net.minecraft.client.renderer.entity.DisplayRenderer.TextDisplayRenderer(ctx));
+                (net.minecraft.client.renderer.entity.EntityRendererProvider) ctx -> new net.minecraft.client.renderer.entity.DisplayRenderer.TextDisplayRenderer(ctx) {});
     }
 }
