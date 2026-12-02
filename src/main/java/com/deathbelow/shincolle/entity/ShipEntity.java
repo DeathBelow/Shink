@@ -1097,7 +1097,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             server.sendParticles(core, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0);
             server.sendParticles(glow, p.x, p.y, p.z, 1, 0.25, 0.25, 0.25, 0);
         }
-        server.sendParticles(ParticleTypes.FLASH, from.x, from.y, from.z, 1, 0, 0, 0, 0);
+        server.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFF0F8), from.x, from.y, from.z, 1, 0, 0, 0, 0);
         server.sendParticles(ParticleTypes.EXPLOSION, to.x, to.y, to.z, 3, 0.5, 0.5, 0.5, 0);
         this.playSound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 1.6F);
         this.playSound(net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, 1.0F, 2.0F);
