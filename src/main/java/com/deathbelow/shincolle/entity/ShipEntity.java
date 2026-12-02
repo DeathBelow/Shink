@@ -97,6 +97,13 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Boolean> DATA_USE_HEAVY = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_TURRET = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_MORALE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_FORMATION = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final Identifier FORMATION_SPEED_ID = Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, "formation");
+    // Fleet orders (from the Command Scepter): place in the formation, and a guard point instead of following.
+    private int formationSlot = -1;
+    private BlockPos guardPos;
+    private float guardYaw;
+    private int appliedFormation = -1;
 
     // ---- Morale (original values: 0..6000, five levels) ----
     public static final int MORALE_MAX = 6000, MORALE_START = 3000;
@@ -218,7 +225,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     /** Ticks between shots, after equipment. */
     public int getAttackInterval() {
-        return Math.max(5, Math.round(stats().attackInterval() / (1.0F + Math.max(-0.5F, equipStats.fireRate())) / MORALE_FIRE_RATE[getMoraleLevel()]));
+        return Math.max(5, Math.round(stats().attackInterval() / (1.0F + Math.max(-0.5F, equipStats.fireRate())) / MORALE_FIRE_RATE[getMoraleLevel()] / formation().fireRate()));
     }
 
     /** Ticks between heavy shots, after equipment. */
@@ -229,7 +236,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     /** Heavy-shell damage: base firepower (with level) x factor, plus heavy equipment (torpedoes...). */
     public float getHeavyDamage() {
         double base = this.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
-        return (float) (((base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1)) * HEAVY_DAMAGE_FACTOR + equipStats.heavy()) * moraleDamage());
+        return (float) (((base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1)) * HEAVY_DAMAGE_FACTOR + equipStats.heavy()) * damageMultiplier());
     }
 
     /** Gun range in blocks, after equipment. */
@@ -238,7 +245,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     public float getHitChance() {
-        return Mth.clamp(HIT_CHANCE + equipStats.accuracy(), 0.05F, 1.0F);
+        return Mth.clamp(HIT_CHANCE + equipStats.accuracy() + formation().accuracy(), 0.05F, 1.0F);
     }
 
     public float getCritChance() {
@@ -246,11 +253,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     public float getDefense() {
-        return Mth.clamp(equipStats.defense(), 0.0F, MAX_DEFENSE);
+        return Mth.clamp(equipStats.defense() + formation().defense(), 0.0F, MAX_DEFENSE);
     }
 
     public float getDodge() {
-        return Mth.clamp(equipStats.dodge() + MORALE_DODGE[getMoraleLevel()], 0.0F, MAX_DODGE);
+        return Mth.clamp(equipStats.dodge() + MORALE_DODGE[getMoraleLevel()] + formation().dodge(), 0.0F, MAX_DODGE);
     }
 
     /** Equipment evasion and defense. Damage that ignores armor (falling into the void, /kill...) ignores these too. */
@@ -305,6 +312,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 }
                 if (this.tickCount % 256 == 0 && this.isAlive()) {
                     updateMorale();
+                }
+                if (getFormationId() != appliedFormation) {
+                    appliedFormation = getFormationId();
+                    setEquipModifierById(Attributes.MOVEMENT_SPEED, FORMATION_SPEED_ID, formation().speed());
                 }
                 if (getMoraleLevel() != appliedMoraleLevel) {
                     applyMoraleSpeed();
@@ -389,6 +400,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_USE_HEAVY, true);
         builder.define(DATA_TURRET, true);
         builder.define(DATA_MORALE, MORALE_START);
+        builder.define(DATA_FORMATION, 0);
         builder.define(DATA_FUEL, 0);
     }
 
@@ -471,6 +483,14 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putBoolean("ShipUseHeavy", usesHeavyGuns());
         out.putBoolean("ShipTurret", isTurretMode());
         out.putInt("ShipMorale", getMorale());
+        out.putInt("ShipFormation", getFormationId());
+        out.putInt("ShipFormationSlot", formationSlot);
+        if (guardPos != null) {
+            out.putInt("ShipGuardX", guardPos.getX());
+            out.putInt("ShipGuardY", guardPos.getY());
+            out.putInt("ShipGuardZ", guardPos.getZ());
+            out.putFloat("ShipGuardYaw", guardYaw);
+        }
         out.putInt("ShipFuel", getFuel());
         out.putInt("ShipKills", getKills());
         out.putBoolean("ShipOnsight", isOnsight());
@@ -511,6 +531,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_USE_HEAVY, in.getBooleanOr("ShipUseHeavy", true));
         this.entityData.set(DATA_TURRET, in.getBooleanOr("ShipTurret", true));
         this.entityData.set(DATA_MORALE, in.getIntOr("ShipMorale", MORALE_START));
+        this.entityData.set(DATA_FORMATION, in.getIntOr("ShipFormation", 0));
+        formationSlot = in.getIntOr("ShipFormationSlot", -1);
+        guardPos = in.getInt("ShipGuardY").isPresent()
+                ? new BlockPos(in.getIntOr("ShipGuardX", 0), in.getIntOr("ShipGuardY", 0), in.getIntOr("ShipGuardZ", 0)) : null;
+        guardYaw = in.getFloatOr("ShipGuardYaw", 0F);
         setOnsight(in.getBooleanOr("ShipOnsight", true));
         setPickupEnabled(in.getBooleanOr("ShipPickup", true));
         setFleeHp(in.getIntOr("ShipFleeHp", 35));
@@ -546,7 +571,12 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.goalSelector.addGoal(3, new ShipGoals.RangedAttack(this, true)); // sitting: fire without moving
         this.goalSelector.addGoal(4, new ShipGoals.Follow(this));
         this.goalSelector.addGoal(5, new ShipGoals.Pickup(this));
-        this.goalSelector.addGoal(6, new RandomStrollGoal(this, 0.8));
+        this.goalSelector.addGoal(6, new RandomStrollGoal(this, 0.8) {
+            @Override
+            public boolean canUse() {
+                return !inFormation() && super.canUse(); // ships in formation keep their place
+            }
+        });
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
@@ -600,7 +630,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             this.playSound(fire, 0.8F, 1.0F + i * 0.1F); // the extra barrels
         }
         if (this.random.nextFloat() < getHitChance()) {
-            float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * moraleDamage();
+            float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * damageMultiplier();
             damage += specialDamageAgainst(target);
             damage *= shots;
             if (shots > 1) {
@@ -694,9 +724,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     /** Extra damage from equipment against this target (anti-air / anti-sub). */
     public float specialDamageAgainst(LivingEntity target) {
         if (target.isInWater()) {
-            return equipStats.antiSub();
+            return equipStats.antiSub() * formation().antiSub();
         }
-        return isAirborne(target) ? equipStats.antiAir() : 0.0F;
+        return isAirborne(target) ? equipStats.antiAir() * formation().antiAir() : 0.0F;
     }
 
     /** Someone this ship must not hurt with splash damage: herself, her owner, her fleet-mates (or fellow abyssals). */
@@ -731,6 +761,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (held.getItem() instanceof com.deathbelow.shincolle.item.CommandScepterItem) {
+            return InteractionResult.PASS; // the scepter handles ships itself (add to / remove from the fleet)
+        }
         int rationValue = ModItems.rationMorale(held);
         net.minecraft.world.food.FoodProperties food = held.get(net.minecraft.core.component.DataComponents.FOOD);
         if ((rationValue > 0 || food != null) && this.isTame() && this.isOwnedBy(player) && !player.isShiftKeyDown()) {
@@ -893,8 +926,70 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return lv;
     }
 
-    public float moraleDamage() {
-        return MORALE_DAMAGE[getMoraleLevel()];
+    /** Damage multiplier from morale and formation. */
+    public float damageMultiplier() {
+        return MORALE_DAMAGE[getMoraleLevel()] * formation().damage();
+    }
+
+    // ------------------------------------------------------------------ fleet orders
+
+    public int getFormationId() {
+        return this.entityData.get(DATA_FORMATION);
+    }
+
+    public Formation formation() {
+        return Formation.get(getFormationId());
+    }
+
+    public boolean inFormation() {
+        return getFormationId() > 0 && formationSlot >= 0;
+    }
+
+    /** Set by the Command Scepter: formation (0 = none) and this ship's place in it. */
+    public void setFormation(int formation, int slot) {
+        this.entityData.set(DATA_FORMATION, formation);
+        this.formationSlot = formation > 0 ? slot : -1;
+    }
+
+    public BlockPos getGuardPos() {
+        return guardPos;
+    }
+
+    /** Guard a spot (null = follow the owner again). */
+    public void setGuard(BlockPos pos, float yaw) {
+        this.guardPos = pos;
+        this.guardYaw = yaw;
+        if (pos != null) {
+            this.setOrderedToSit(false);
+            this.setInSittingPose(false);
+        }
+    }
+
+    /**
+     * Where she should be: her place in the formation around the anchor (you, or her guard point),
+     * or just the anchor when not in formation. Null without an owner or guard point.
+     */
+    public net.minecraft.world.phys.Vec3 stationPoint() {
+        net.minecraft.world.phys.Vec3 anchor;
+        float yaw;
+        if (guardPos != null) {
+            anchor = net.minecraft.world.phys.Vec3.atBottomCenterOf(guardPos);
+            yaw = guardYaw;
+        } else if (this.getOwner() != null) {
+            anchor = this.getOwner().position();
+            yaw = this.getOwner().getYRot();
+        } else {
+            return null;
+        }
+        if (!inFormation()) {
+            return anchor;
+        }
+        double[][] slots = formation().slots();
+        double[] o = slots[Math.min(formationSlot, slots.length - 1)];
+        double rad = yaw * Mth.DEG_TO_RAD;
+        double fx = -Math.sin(rad), fz = Math.cos(rad);   // forward
+        double rx = -Math.cos(rad), rz = -Math.sin(rad);  // right
+        return anchor.add(rx * o[0] + fx * o[1], 0, rz * o[0] + fz * o[1]);
     }
 
     private void applyMoraleSpeed() {
@@ -1220,7 +1315,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
      */
     public double getFirepower() {
         double base = this.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
-        return (base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1) + equipStats.firepower()) * moraleDamage();
+        return (base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1) + equipStats.firepower()) * damageMultiplier();
     }
 
     public SimpleContainer getCargo() {

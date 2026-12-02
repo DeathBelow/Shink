@@ -11,6 +11,23 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 public final class EquipTooltip {
 
     public static void onTooltip(ItemTooltipEvent event) {
+        if (event.getItemStack().getItem() instanceof com.deathbelow.shincolle.item.CommandScepterItem) {
+            var stack = event.getItemStack();
+            List<Component> t = event.getToolTip();
+            List<String> names = com.deathbelow.shincolle.item.CommandScepterItem.names(stack);
+            int f = com.deathbelow.shincolle.item.CommandScepterItem.formation(stack);
+            t.add(Component.translatable("tooltip.shincolle.scepter.formation",
+                    Component.translatable("formation.shincolle." + com.deathbelow.shincolle.entity.Formation.get(f).key()))
+                    .withStyle(ChatFormatting.GOLD));
+            t.add(Component.translatable("tooltip.shincolle.scepter.fleet", names.size()).withStyle(ChatFormatting.GRAY));
+            for (String n : names) {
+                t.add(Component.literal("  " + n).withStyle(ChatFormatting.WHITE));
+            }
+            for (int i = 1; i <= 5; i++) {
+                t.add(Component.translatable("tooltip.shincolle.scepter.help" + i).withStyle(ChatFormatting.DARK_GRAY));
+            }
+            return;
+        }
         if (event.getItemStack().getItem() instanceof com.deathbelow.shincolle.item.ShipwreckItem) {
             net.minecraft.nbt.CompoundTag d = com.deathbelow.shincolle.item.ShipwreckItem.data(event.getItemStack());
             if (d != null) {

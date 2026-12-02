@@ -31,6 +31,7 @@ public final class ShinColleClient {
         modBus.addListener(ShinColleClient::registerRenderers);
         modBus.addListener(ShinColleClient::registerScreens);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(EquipTooltip::onTooltip);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FleetMarkers::onClientTick);
     }
 
     private static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {

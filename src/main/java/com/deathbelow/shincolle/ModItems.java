@@ -78,6 +78,10 @@ public final class ModItems {
         return 0;
     }
 
+    /** Wo-Class Command Scepter: holds and commands a fleet of up to 6 ships. */
+    public static final DeferredItem<com.deathbelow.shincolle.item.CommandScepterItem> COMMAND_SCEPTER = ITEMS.registerItem(
+            "command_scepter", com.deathbelow.shincolle.item.CommandScepterItem::new, p -> p.stacksTo(1));
+
     /** An owned ship's remains; right-click to redeploy her. */
     public static final DeferredItem<com.deathbelow.shincolle.item.ShipwreckItem> SHIPWRECK = ITEMS.registerItem("shipwreck",
             com.deathbelow.shincolle.item.ShipwreckItem::new, p -> p.stacksTo(1).fireResistant());

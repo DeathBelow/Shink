@@ -11,14 +11,23 @@ import net.minecraft.world.entity.item.ItemEntity;
 public final class ShipGoals {
 
     /** Follow the owner using the ship's Follow Min / Max distances; teleports when far, like vanilla pets. */
+    /**
+     * Following and fleet orders: she keeps to her station (stationPoint): near you, at her guard point,
+     * or at her place in the formation. Not in formation, she follows loosely (between follow min and max);
+     * in formation she holds her place. Teleports to you only when following and far behind.
+     */
     public static class Follow extends Goal {
         private final ShipEntity ship;
-        private LivingEntity owner;
         private int recalc;
 
         public Follow(ShipEntity ship) {
             this.ship = ship;
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private double distSqr() {
+            net.minecraft.world.phys.Vec3 p = ship.stationPoint();
+            return p == null ? -1 : ship.distanceToSqr(p);
         }
 
         @Override
@@ -27,21 +36,31 @@ public final class ShipGoals {
             if (o == null || o.isSpectator() || ship.isOrderedToSit() || ship.unableToMoveToOwner()) {
                 return false;
             }
-            double max = ship.getFollowMax();
-            if (ship.distanceToSqr(o) < max * max) {
+            double d = distSqr();
+            if (d < 0) {
                 return false;
             }
-            owner = o;
-            return true;
+            if (ship.inFormation()) {
+                return d > 2.0 * 2.0;
+            }
+            double max = ship.getFollowMax();
+            return d > max * max;
         }
 
         @Override
         public boolean canContinueToUse() {
-            if (owner == null || ship.isOrderedToSit() || ship.getNavigation().isDone()) {
+            if (ship.isOrderedToSit() || ship.getOwner() == null) {
                 return false;
             }
+            double d = distSqr();
+            if (d < 0) {
+                return false;
+            }
+            if (ship.inFormation()) {
+                return d > 0.8 * 0.8;
+            }
             double min = ship.getFollowMin();
-            return ship.distanceToSqr(owner) > min * min;
+            return d > min * min && !ship.getNavigation().isDone();
         }
 
         @Override
@@ -51,19 +70,26 @@ public final class ShipGoals {
 
         @Override
         public void stop() {
-            owner = null;
             ship.getNavigation().stop();
         }
 
         @Override
         public void tick() {
-            ship.getLookControl().setLookAt(owner, 10.0F, ship.getMaxHeadXRot());
+            LivingEntity owner = ship.getOwner();
+            if (owner != null && ship.getGuardPos() == null) {
+                ship.getLookControl().setLookAt(owner, 10.0F, ship.getMaxHeadXRot());
+            }
             if (--recalc <= 0) {
                 recalc = adjustedTickDelay(10);
-                if (ship.shouldTryTeleportToOwner()) {
+                net.minecraft.world.phys.Vec3 p = ship.stationPoint();
+                if (p == null) {
+                    return;
+                }
+                boolean farFromOwner = owner != null && ship.distanceToSqr(owner) > (ship.inFormation() ? 32 * 32 : 12 * 12);
+                if (ship.getGuardPos() == null && farFromOwner && ship.shouldTryTeleportToOwner()) {
                     ship.tryToTeleportToOwner();
                 } else {
-                    ship.getNavigation().moveTo(owner, 1.1);
+                    ship.getNavigation().moveTo(p.x, p.y, p.z, 1.1);
                 }
             }
         }
