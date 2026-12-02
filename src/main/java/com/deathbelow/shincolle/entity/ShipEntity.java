@@ -56,6 +56,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -764,16 +765,26 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (held.getItem() instanceof com.deathbelow.shincolle.item.CommandScepterItem) {
             return InteractionResult.PASS; // the scepter handles ships itself (add to / remove from the fleet)
         }
-        int rationValue = ModItems.rationMorale(held);
-        net.minecraft.world.food.FoodProperties food = held.get(net.minecraft.core.component.DataComponents.FOOD);
-        if ((rationValue > 0 || food != null) && this.isTame() && this.isOwnedBy(player) && !player.isShiftKeyDown()) {
+        int foodValue = foodMorale(held);
+        if (foodValue != 0 && this.isTame() && this.isOwnedBy(player) && !player.isShiftKeyDown()) {
+            if (foodValue < 0) {
+                // Raw, rotten, poisonous or mysterious: she won't touch it.
+                if (this.level() instanceof ServerLevel server) {
+                    server.sendParticles(ParticleTypes.ANGRY_VILLAGER, this.getX(), this.getY(1.0) + 0.2, this.getZ(), 1, 0, 0, 0, 0);
+                }
+                return InteractionResult.SUCCESS;
+            }
             if (getMorale() >= MORALE_LEVELS[3]) {
                 return InteractionResult.PASS; // already excited: not hungry
             }
             if (!this.level().isClientSide()) {
-                eat(rationValue > 0 ? rationValue : food.nutrition() * 60);
+                eat(foodValue);
                 if (!player.getAbilities().instabuild) {
+                    ItemStack leftover = leftoverOf(held);
                     held.shrink(1);
+                    if (!leftover.isEmpty() && !player.getInventory().add(leftover)) {
+                        this.spawnAtLocation((ServerLevel) this.level(), leftover);
+                    }
                 }
             }
             return InteractionResult.SUCCESS;
@@ -1036,6 +1047,46 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         lastMoraleX = this.getX();
         lastMoraleZ = this.getZ();
+    }
+
+    // What she'll eat by hand, and how much it cheers her up. Combat Rations matter most; treats a fair bit;
+    // ordinary cooked food and soups only a little. Raw, rotten, poisonous or mysterious food is refused.
+    private static final int FOOD_PLAIN = 60, FOOD_TREAT = 300, FOOD_GOLDEN = 800;
+
+    /** Morale from feeding this stack: > 0 accepted, -1 refused, 0 not food. */
+    public static int foodMorale(ItemStack stack) {
+        int ration = ModItems.rationMorale(stack);
+        if (ration > 0) {
+            return ration;
+        }
+        net.minecraft.world.item.Item i = stack.getItem();
+        if (i == Items.ENCHANTED_GOLDEN_APPLE || i == Items.GOLDEN_APPLE || i == Items.GOLDEN_CARROT) {
+            return FOOD_GOLDEN;
+        }
+        if (i == Items.CAKE || i == Items.PUMPKIN_PIE || i == Items.COOKIE || i == Items.HONEY_BOTTLE || i == Items.MILK_BUCKET) {
+            return FOOD_TREAT;
+        }
+        if (i == Items.BEEF || i == Items.PORKCHOP || i == Items.CHICKEN || i == Items.MUTTON || i == Items.RABBIT
+                || i == Items.COD || i == Items.SALMON || i == Items.TROPICAL_FISH || i == Items.PUFFERFISH
+                || i == Items.POTATO || i == Items.POISONOUS_POTATO || i == Items.ROTTEN_FLESH || i == Items.SPIDER_EYE
+                || i == Items.SUSPICIOUS_STEW || i == Items.CHORUS_FRUIT) {
+            return -1;
+        }
+        return stack.has(net.minecraft.core.component.DataComponents.FOOD) ? FOOD_PLAIN : 0;
+    }
+
+    /** Bowl, bottle or bucket left after she eats/drinks it. */
+    private static ItemStack leftoverOf(ItemStack stack) {
+        if (stack.getItem() == Items.MILK_BUCKET) {
+            return new ItemStack(Items.BUCKET);
+        }
+        if (stack.getItem() == Items.HONEY_BOTTLE) {
+            return new ItemStack(Items.GLASS_BOTTLE);
+        }
+        if (stack.getItem() == Items.MUSHROOM_STEW || stack.getItem() == Items.BEETROOT_SOUP || stack.getItem() == Items.RABBIT_STEW) {
+            return new ItemStack(Items.BOWL);
+        }
+        return ItemStack.EMPTY;
     }
 
     /** Morale is tired or worse: eat a Combat Ration from her cargo. */

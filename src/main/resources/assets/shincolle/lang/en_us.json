@@ -242,7 +242,7 @@
   "gui.shincolle.morale.2": "Normal",
   "gui.shincolle.morale.3": "Happy",
   "gui.shincolle.morale.4": "Excited",
-  "gui.shincolle.stat.morale.tip": "Fighting, getting hit and long trips lower morale; resting out of combat brings it back toward normal; kills raise it a little. Feed her Combat Rations or any food (right-click); she eats rations from her cargo when tired.",
+  "gui.shincolle.stat.morale.tip": "Fighting, getting hit and long trips lower morale; resting out of combat brings it back toward normal; kills raise it a little. Feed her by right-clicking: Combat Rations help most (she also eats them from her cargo when tired), treats (cake, pie, cookies, honey, milk) a fair bit, golden food a lot, ordinary cooked food and soups only a little. She refuses raw, rotten, poisonous and mysterious food.",
   "message.shincolle.goddess": "The Grudge of Abyssal Goddess saved %s from sinking!",
   "gui.shincolle.morale.effect.0": "-25% damage, -20% fire rate, slower, worse evasion",
   "gui.shincolle.morale.effect.1": "-10% damage and fire rate, a bit slower",
