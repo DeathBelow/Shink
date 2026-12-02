@@ -1054,7 +1054,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (getViewer() != null) {
             return InteractionResult.FAIL;
         }
-        leaveFleet();
+        // She stays in her fleet: she keeps her identity in the capsule, so the scepter finds her again once deployed.
         net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
                 net.minecraft.util.ProblemReporter.DISCARDING, server.registryAccess());
         this.saveWithoutId(out);
