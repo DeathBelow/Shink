@@ -7,6 +7,8 @@ public class ShipRenderState extends LivingEntityRenderState {
     public boolean sitting;
     /** Owned ship out of fuel (Grudge): collapses into the original's exhausted pose. */
     public boolean noFuel;
+    /** Submarine on the water: drawn sunk to the shoulders. */
+    public boolean submerged;
     /** Per-ship offset for idle/pose cycles, so ships don't all switch poses in sync. */
     public int poseSeed;
 }

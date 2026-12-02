@@ -47,6 +47,8 @@ public final class ShinColleClient {
         event.registerLayerDefinition(ModModelLayers.CARRIER_WO, com.deathbelow.shincolle.client.model.WoModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.CARRIER_AKAGI, com.deathbelow.shincolle.client.model.AkagiModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.CARRIER_KAGA, com.deathbelow.shincolle.client.model.KagaModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.SUBMARINE_KA, com.deathbelow.shincolle.client.model.SubKaModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.SUBMARINE_RO500, com.deathbelow.shincolle.client.model.SubRo500ModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.AIRCRAFT_ABYSS, com.deathbelow.shincolle.client.model.AbyssPlaneModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.AIRCRAFT_TAKOYAKI, com.deathbelow.shincolle.client.model.TakoyakiModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.AIRCRAFT_ZERO, com.deathbelow.shincolle.client.model.AirplaneZeroModelLayer::create);
@@ -88,6 +90,12 @@ public final class ShinColleClient {
                 new com.deathbelow.shincolle.client.model.CarrierModel(ctx.bakeLayer(ModModelLayers.CARRIER_AKAGI)), "carrier_akagi", 0.5F));
         event.registerEntityRenderer(ModEntities.CARRIER_KAGA.get(), ctx -> new ShipRenderer<>(ctx,
                 new com.deathbelow.shincolle.client.model.CarrierModel(ctx.bakeLayer(ModModelLayers.CARRIER_KAGA)), "carrier_kaga", 0.5F));
+        event.registerEntityRenderer(ModEntities.SUBMARINE_KA.get(), ctx -> new ShipRenderer<>(ctx,
+                new com.deathbelow.shincolle.client.model.SubmarineModel(ctx.bakeLayer(ModModelLayers.SUBMARINE_KA), 0.47F, 1.78F,
+                        "body_main1", "butt1", "boob_l", "boob_r"), "submarine_ka", 0.4F));
+        event.registerEntityRenderer(ModEntities.SUBMARINE_RO500.get(), ctx -> new ShipRenderer<>(ctx,
+                new com.deathbelow.shincolle.client.model.SubmarineModel(ctx.bakeLayer(ModModelLayers.SUBMARINE_RO500), 0.36F, 2.86F, "flower_base"),
+                "submarine_ro500", 0.4F));
         event.registerEntityRenderer(ModEntities.AIRCRAFT_ABYSS.get(), ctx -> new com.deathbelow.shincolle.client.renderer.AircraftRenderer(ctx,
                 new com.deathbelow.shincolle.client.model.AircraftModel(ctx.bakeLayer(ModModelLayers.AIRCRAFT_ABYSS), 0.5F, 2.5F), "aircraft_abyss"));
         event.registerEntityRenderer(ModEntities.AIRCRAFT_TAKOYAKI.get(), ctx -> new com.deathbelow.shincolle.client.renderer.AircraftRenderer(ctx,

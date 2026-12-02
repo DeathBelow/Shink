@@ -44,7 +44,9 @@ public final class ShipyardRecipes {
             new Candidate(ModItems.AKATSUKI_SPAWN_EGG, 150, AMMO),
             new Candidate(ModItems.HIBIKI_SPAWN_EGG, 160, ABYSSIUM),
             new Candidate(ModItems.IKAZUCHI_SPAWN_EGG, 170, AMMO),
-            new Candidate(ModItems.INAZUMA_SPAWN_EGG, 170, POLYMETAL));
+            new Candidate(ModItems.INAZUMA_SPAWN_EGG, 170, POLYMETAL),
+            new Candidate(ModItems.SUBMARINE_KA_SPAWN_EGG, 140, GRUDGE),
+            new Candidate(ModItems.SUBMARINE_RO500_SPAWN_EGG, 190, ABYSSIUM));
     // Large Shipyard roster (battleships and up).
     private static final List<Candidate> LARGE_SHIPS = List.of(
             new Candidate(ModItems.KONGOU_SPAWN_EGG, 1200, AMMO),

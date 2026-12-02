@@ -178,4 +178,42 @@ public final class Ships {
         @Override
         protected EntityType<? extends Aircraft> bomberType() { return ModEntities.AIRCRAFT_T.get(); }
     }
+
+    /** Ka-class submarine (abyssal): torpedoes from below the surface. */
+    public static class SubmarineKa extends ShipEntity {
+        private static final ShipStats STATS = new ShipStats(36, 15F, false, false);
+
+        public SubmarineKa(EntityType<? extends SubmarineKa> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public ShipStats stats() {
+            return STATS;
+        }
+
+        @Override
+        public boolean isSubmarine() {
+            return true;
+        }
+    }
+
+    /** Ro-500 (ex U-511): submarine ship girl. */
+    public static class Ro500 extends ShipEntity {
+        private static final ShipStats STATS = new ShipStats(34, 16F, false, true);
+
+        public Ro500(EntityType<? extends Ro500> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public ShipStats stats() {
+            return STATS;
+        }
+
+        @Override
+        public boolean isSubmarine() {
+            return true;
+        }
+    }
 }

@@ -270,7 +270,21 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     public float getDodge() {
-        return Mth.clamp(equipStats.dodge() + MORALE_DODGE[getMoraleLevel()] + formation().dodge(), 0.0F, MAX_DODGE);
+        float sub = isSubmerged() ? SUBMERGED_DODGE : 0F;
+        return Mth.clamp(equipStats.dodge() + MORALE_DODGE[getMoraleLevel()] + formation().dodge() + sub, 0.0F, MAX_DODGE);
+    }
+
+    // ------------------------------------------------------------------ submarines
+
+    private static final float SUBMERGED_DODGE = 0.2F;
+
+    /** Submarines run submerged on the water: harder to hit, and only ships with anti-sub gear hit them fully. */
+    public boolean isSubmarine() {
+        return false;
+    }
+
+    public boolean isSubmerged() {
+        return isSubmarine() && onWater(this);
     }
 
     private int lastDodgeText = -100;
@@ -288,6 +302,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 return false;
             }
             amount *= 1.0F - getDefense();
+            if (isSubmerged() && !(source.getEntity() instanceof ShipEntity s && s.equipStats().antiSub() > 0)) {
+                amount *= 0.5F; // depth: without anti-sub gear she's hard to hurt
+            }
         }
         if (amount >= this.getHealth() && this.isTame() && !this.isWild()
                 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && useRepairGoddess(level)) {
@@ -819,7 +836,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
      * With torpedoes fitted, a ship on the water launches her heavy attack as torpedoes at targets on or in the water.
      */
     private boolean canLaunchTorpedoAt(LivingEntity target) {
-        if (!hasTorpedoes || !onWater(this)) {
+        if (!(hasTorpedoes || isSubmarine()) || !onWater(this)) {
             return false;
         }
         return target.isInWater() || onWater(target);
@@ -836,7 +853,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     /** Extra damage from equipment against this target (anti-air / anti-sub). */
     public float specialDamageAgainst(LivingEntity target) {
-        if (target.isInWater()) {
+        if (target.isInWater() || (target instanceof ShipEntity s && s.isSubmerged())) {
             return equipStats.antiSub() * formation().antiSub();
         }
         return isAirborne(target) ? equipStats.antiAir() * formation().antiAir() : 0.0F;

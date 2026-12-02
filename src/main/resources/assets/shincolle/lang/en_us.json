@@ -326,5 +326,9 @@
   "tooltip.shincolle.equip.fighters": "+%s fighters in the air",
   "tooltip.shincolle.equip.bombers": "+%s bombers in the air",
   "gui.shincolle.stat.air.tip": "Aircraft ready on deck: fighters, then bombers. Light attacks launch a fighter (light ammo), heavy attacks a bomber (heavy ammo). Planes fly back and land when done; lost planes are replaced over time. Fighter equipment adds fighters, bomber equipment adds bombers.",
-  "gui.shincolle.air": "AIR %s/%s %s/%s"
+  "gui.shincolle.air": "AIR %s/%s %s/%s",
+  "item.shincolle.submarine_ka_spawn_egg": "Ka-Class Submarine Spawn Egg",
+  "entity.shincolle.submarine_ka": "Ka-Class Submarine",
+  "item.shincolle.submarine_ro500_spawn_egg": "Ro-500 Spawn Egg",
+  "entity.shincolle.submarine_ro500": "Ro-500"
 }

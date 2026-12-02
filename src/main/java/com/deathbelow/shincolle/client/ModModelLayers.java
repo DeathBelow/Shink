@@ -17,6 +17,8 @@ public final class ModModelLayers {
     public static final ModelLayerLocation CARRIER_WO = layer("carrier_wo");
     public static final ModelLayerLocation CARRIER_AKAGI = layer("carrier_akagi");
     public static final ModelLayerLocation CARRIER_KAGA = layer("carrier_kaga");
+    public static final ModelLayerLocation SUBMARINE_KA = layer("submarine_ka");
+    public static final ModelLayerLocation SUBMARINE_RO500 = layer("submarine_ro500");
     public static final ModelLayerLocation AIRCRAFT_ABYSS = layer("aircraft_abyss");
     public static final ModelLayerLocation AIRCRAFT_TAKOYAKI = layer("aircraft_takoyaki");
     public static final ModelLayerLocation AIRCRAFT_ZERO = layer("aircraft_zero");

@@ -57,6 +57,13 @@ public final class ModEntities {
             ENTITIES.registerEntityType("carrier_kaga", Ships.Kaga::new, MobCategory.CREATURE,
                     b -> b.sized(0.7F, 1.85F).eyeHeight(1.6F).clientTrackingRange(10));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Ships.SubmarineKa>> SUBMARINE_KA =
+            ENTITIES.registerEntityType("submarine_ka", Ships.SubmarineKa::new, MobCategory.MONSTER,
+                    b -> b.sized(0.6F, 1.8F).eyeHeight(1.55F).clientTrackingRange(10));
+    public static final DeferredHolder<EntityType<?>, EntityType<Ships.Ro500>> SUBMARINE_RO500 =
+            ENTITIES.registerEntityType("submarine_ro500", Ships.Ro500::new, MobCategory.CREATURE,
+                    b -> b.sized(0.6F, 1.3F).eyeHeight(1.1F).clientTrackingRange(10));
+
     // ---- Aircraft ----
     public static final DeferredHolder<EntityType<?>, EntityType<Aircraft>> AIRCRAFT_ABYSS =
             ENTITIES.registerEntityType("aircraft_abyss", Aircraft::fighter, MobCategory.MISC,
@@ -96,6 +103,8 @@ public final class ModEntities {
         event.put(CARRIER_WO.get(), ShipEntity.shipAttributes(60, 5, 0.24).build());
         event.put(CARRIER_AKAGI.get(), ShipEntity.shipAttributes(64, 6, 0.25).build());
         event.put(CARRIER_KAGA.get(), ShipEntity.shipAttributes(72, 6, 0.23).build());
+        event.put(SUBMARINE_KA.get(), ShipEntity.shipAttributes(26, 4, 0.27).build());
+        event.put(SUBMARINE_RO500.get(), ShipEntity.shipAttributes(28, 4, 0.3).build());
         event.put(AIRCRAFT_ABYSS.get(), Aircraft.attributes(8).build());
         event.put(AIRCRAFT_TAKOYAKI.get(), Aircraft.attributes(12).build());
         event.put(AIRCRAFT_ZERO.get(), Aircraft.attributes(8).build());
@@ -110,6 +119,8 @@ public final class ModEntities {
         event.register(DESTROYER_HA.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING,
                 ShipEntity::checkSeaSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(DESTROYER_NI.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING,
+                ShipEntity::checkSeaSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(SUBMARINE_KA.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING,
                 ShipEntity::checkSeaSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(CARRIER_WO.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING,
                 ShipEntity::checkSeaSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);

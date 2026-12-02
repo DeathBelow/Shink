@@ -62,6 +62,11 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> CARRIER_KAGA_SPAWN_EGG = ITEMS.registerItem("carrier_kaga_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.CARRIER_KAGA.get()));
 
+    public static final DeferredItem<SpawnEggItem> SUBMARINE_KA_SPAWN_EGG = ITEMS.registerItem("submarine_ka_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.SUBMARINE_KA.get()));
+    public static final DeferredItem<SpawnEggItem> SUBMARINE_RO500_SPAWN_EGG = ITEMS.registerItem("submarine_ro500_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.SUBMARINE_RO500.get()));
+
     /** Repair Bucket: right-click a ship (or keep it in her cargo) to repair her. */
     public static final DeferredItem<Item> REPAIR_BUCKET = ITEMS.registerItem("repair_bucket", Item::new, p -> p.stacksTo(16));
 
