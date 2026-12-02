@@ -176,6 +176,10 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
                     ship.getFuel() > 0 ? TEXT : RED));
             list.add(new Stat("ammo", Component.translatable("gui.shincolle.ammo", ship.getAmmo()), ship.getAmmo() > 0 ? TEXT : RED));
             list.add(new Stat("heavy_ammo", Component.translatable("gui.shincolle.heavy_ammo", ship.getHeavyAmmo()), ship.getHeavyAmmo() > 0 ? TEXT : RED));
+            int mood = ship.getMoraleLevel();
+            int[] moodColor = {RED, 0xFFD07020, TEXT, 0xFF208020, 0xFFB08000};
+            list.add(new Stat("morale", Component.translatable("gui.shincolle.morale",
+                    Component.translatable("gui.shincolle.morale." + mood)), moodColor[mood]));
             list.add(new Stat("kills", Component.translatable("gui.shincolle.kills", ship.getKills()), TEXT));
             list.add(new Stat("level", Component.translatable("gui.shincolle.level", level), TEXT));
             list.add(new Stat("xp", level >= ShipEntity.MAX_LEVEL ? Component.translatable("gui.shincolle.xp_max")

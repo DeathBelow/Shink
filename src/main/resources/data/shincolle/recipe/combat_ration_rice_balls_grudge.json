@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "shincolle:combat_ration_rice_balls",
+    "shincolle:grudge_block",
+    "shincolle:polymetal_gravel"
+  ],
+  "result": {
+    "id": "shincolle:combat_ration_rice_balls_grudge",
+    "count": 1
+  }
+}

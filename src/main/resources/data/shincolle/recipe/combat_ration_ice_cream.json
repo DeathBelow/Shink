@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:milk_bucket",
+    "minecraft:snowball",
+    "minecraft:snowball",
+    "minecraft:snowball",
+    "minecraft:snowball",
+    "shincolle:grudge"
+  ],
+  "result": {
+    "id": "shincolle:combat_ration_ice_cream",
+    "count": 1
+  }
+}

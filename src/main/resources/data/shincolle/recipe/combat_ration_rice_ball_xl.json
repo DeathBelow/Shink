@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "b": [
+      "minecraft:cod",
+      "minecraft:cooked_cod",
+      "minecraft:salmon",
+      "minecraft:cooked_salmon",
+      "minecraft:pufferfish",
+      "minecraft:tropical_fish",
+      "minecraft:cooked_chicken",
+      "minecraft:cooked_beef",
+      "minecraft:cooked_rabbit",
+      "minecraft:cooked_mutton",
+      "minecraft:cooked_porkchop"
+    ],
+    "c": "minecraft:golden_carrot",
+    "g": "shincolle:grudge",
+    "w": "minecraft:wheat"
+  },
+  "pattern": [
+    "www",
+    "bcg",
+    "www"
+  ],
+  "result": {
+    "id": "shincolle:combat_ration_rice_ball_xl",
+    "count": 1
+  }
+}

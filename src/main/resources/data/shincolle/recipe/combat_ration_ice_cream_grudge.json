@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "shincolle:combat_ration_ice_cream",
+    "shincolle:grudge_block"
+  ],
+  "result": {
+    "id": "shincolle:combat_ration_ice_cream_grudge",
+    "count": 1
+  }
+}

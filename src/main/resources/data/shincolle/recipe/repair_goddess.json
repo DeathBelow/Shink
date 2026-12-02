@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "h": "shincolle:heavy_grudge_block",
+    "g": "shincolle:grudge_block",
+    "d": "minecraft:diamond_block"
+  },
+  "pattern": [
+    "hgh",
+    "gdg",
+    "hgh"
+  ],
+  "result": {
+    "id": "shincolle:repair_goddess",
+    "count": 1
+  }
+}

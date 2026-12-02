@@ -96,6 +96,21 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Boolean> DATA_USE_LIGHT = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_USE_HEAVY = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_TURRET = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_MORALE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+
+    // ---- Morale (original values: 0..6000, five levels) ----
+    public static final int MORALE_MAX = 6000, MORALE_START = 3000;
+    /** Level thresholds: above 5100 excited, above 3900 happy, above 2100 normal, above 900 tired, else exhausted. */
+    private static final int[] MORALE_LEVELS = {900, 2100, 3900, 5100};
+    // Effects per level (exhausted, tired, normal, happy, excited).
+    private static final float[] MORALE_DAMAGE = {0.75F, 0.9F, 1.0F, 1.1F, 1.25F};
+    private static final float[] MORALE_FIRE_RATE = {0.8F, 0.9F, 1.0F, 1.1F, 1.2F};
+    private static final float[] MORALE_SPEED = {-0.10F, -0.05F, 0F, 0.05F, 0.10F};
+    private static final float[] MORALE_DODGE = {-0.05F, -0.02F, 0F, 0.02F, 0.05F};
+    private static final float[] MORALE_CRIT = {0F, 0F, 0F, 0.02F, 0.05F};
+    private static final Identifier MORALE_SPEED_ID = Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, "morale");
+    private int appliedMoraleLevel = -1;
+    private double lastMoraleX, lastMoraleZ;
     /** Heavy attack: slower than the light guns (original: 120/spd+50 vs 80/spd+20 ticks), damage = this x base firepower. */
     public static final float HEAVY_DELAY_FACTOR = 1.7F, HEAVY_DAMAGE_FACTOR = 2.0F;
     private static final EntityDataAccessor<Integer> DATA_FUEL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
@@ -203,7 +218,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     /** Ticks between shots, after equipment. */
     public int getAttackInterval() {
-        return Math.max(5, Math.round(stats().attackInterval() / (1.0F + Math.max(-0.5F, equipStats.fireRate()))));
+        return Math.max(5, Math.round(stats().attackInterval() / (1.0F + Math.max(-0.5F, equipStats.fireRate())) / MORALE_FIRE_RATE[getMoraleLevel()]));
     }
 
     /** Ticks between heavy shots, after equipment. */
@@ -214,7 +229,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     /** Heavy-shell damage: base firepower (with level) x factor, plus heavy equipment (torpedoes...). */
     public float getHeavyDamage() {
         double base = this.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
-        return (float) ((base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1)) * HEAVY_DAMAGE_FACTOR + equipStats.heavy());
+        return (float) (((base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1)) * HEAVY_DAMAGE_FACTOR + equipStats.heavy()) * moraleDamage());
     }
 
     /** Gun range in blocks, after equipment. */
@@ -227,7 +242,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     public float getCritChance() {
-        return Mth.clamp(equipStats.crit(), 0.0F, 1.0F);
+        return Mth.clamp(equipStats.crit() + MORALE_CRIT[getMoraleLevel()], 0.0F, 1.0F);
     }
 
     public float getDefense() {
@@ -235,7 +250,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     public float getDodge() {
-        return Mth.clamp(equipStats.dodge(), 0.0F, MAX_DODGE);
+        return Mth.clamp(equipStats.dodge() + MORALE_DODGE[getMoraleLevel()], 0.0F, MAX_DODGE);
     }
 
     /** Equipment evasion and defense. Damage that ignores armor (falling into the void, /kill...) ignores these too. */
@@ -248,7 +263,15 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             }
             amount *= 1.0F - getDefense();
         }
-        return super.hurtServer(level, source, amount);
+        if (amount >= this.getHealth() && this.isTame() && !this.isWild()
+                && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && useRepairGoddess(level)) {
+            return false;
+        }
+        boolean hurt = super.hurtServer(level, source, amount);
+        if (hurt && this.isTame()) {
+            addMorale(-5);
+        }
+        return hurt;
     }
 
     // ------------------------------------------------------------------ water
@@ -278,6 +301,13 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 }
                 if (this.tickCount % 32 == 0 && this.isAlive()) {
                     autoRepair();
+                    autoRation();
+                }
+                if (this.tickCount % 256 == 0 && this.isAlive()) {
+                    updateMorale();
+                }
+                if (getMoraleLevel() != appliedMoraleLevel) {
+                    applyMoraleSpeed();
                 }
                 // Original: every 256 ticks (~13 s) she recovers 3% of her max HP + 1, more with repair-boosting gear.
                 if (this.tickCount % 256 == 0 && this.isAlive() && this.getHealth() < this.getMaxHealth()) {
@@ -358,6 +388,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_USE_LIGHT, true);
         builder.define(DATA_USE_HEAVY, true);
         builder.define(DATA_TURRET, true);
+        builder.define(DATA_MORALE, MORALE_START);
         builder.define(DATA_FUEL, 0);
     }
 
@@ -422,6 +453,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     public boolean killedEntity(ServerLevel level, LivingEntity victim, DamageSource source) {
         // XP scales with how tough the victim was.
         addXp(Math.max(1, Math.round(victim.getMaxHealth() * (1.0F + Math.max(0.0F, equipStats.xp())))));
+        addMorale(20);
         this.entityData.set(DATA_KILLS, getKills() + 1);
         return super.killedEntity(level, victim, source);
     }
@@ -438,6 +470,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putBoolean("ShipUseLight", usesLightGuns());
         out.putBoolean("ShipUseHeavy", usesHeavyGuns());
         out.putBoolean("ShipTurret", isTurretMode());
+        out.putInt("ShipMorale", getMorale());
         out.putInt("ShipFuel", getFuel());
         out.putInt("ShipKills", getKills());
         out.putBoolean("ShipOnsight", isOnsight());
@@ -477,6 +510,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_USE_LIGHT, in.getBooleanOr("ShipUseLight", true));
         this.entityData.set(DATA_USE_HEAVY, in.getBooleanOr("ShipUseHeavy", true));
         this.entityData.set(DATA_TURRET, in.getBooleanOr("ShipTurret", true));
+        this.entityData.set(DATA_MORALE, in.getIntOr("ShipMorale", MORALE_START));
         setOnsight(in.getBooleanOr("ShipOnsight", true));
         setPickupEnabled(in.getBooleanOr("ShipPickup", true));
         setFleeHp(in.getIntOr("ShipFleeHp", 35));
@@ -548,6 +582,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         if (usesSupplies()) {
             this.entityData.set(DATA_AMMO, getAmmo() - 1);
+            addMorale(-4);
         }
         SoundEvent fire = stats().heavyGuns() ? ModSounds.FIRE_HEAVY.get() : ModSounds.FIRE_LIGHT.get();
         this.playSound(fire, 1.0F, 0.9F + this.random.nextFloat() * 0.2F);
@@ -565,7 +600,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             this.playSound(fire, 0.8F, 1.0F + i * 0.1F); // the extra barrels
         }
         if (this.random.nextFloat() < getHitChance()) {
-            float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * moraleDamage();
             damage += specialDamageAgainst(target);
             damage *= shots;
             if (shots > 1) {
@@ -597,6 +632,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         if (usesSupplies()) {
             this.entityData.set(DATA_HEAVY_AMMO, getHeavyAmmo() - 1);
+            addMorale(-6);
         }
         boolean torpedo = canLaunchTorpedoAt(target);
         int shots = rollShots();
@@ -695,6 +731,20 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        int rationValue = ModItems.rationMorale(held);
+        net.minecraft.world.food.FoodProperties food = held.get(net.minecraft.core.component.DataComponents.FOOD);
+        if ((rationValue > 0 || food != null) && this.isTame() && this.isOwnedBy(player) && !player.isShiftKeyDown()) {
+            if (getMorale() >= MORALE_LEVELS[3]) {
+                return InteractionResult.PASS; // already excited: not hungry
+            }
+            if (!this.level().isClientSide()) {
+                eat(rationValue > 0 ? rationValue : food.nutrition() * 60);
+                if (!player.getAbilities().instabuild) {
+                    held.shrink(1);
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (held.getItem() == ModItems.REPAIR_BUCKET.get() && this.isTame() && this.isOwnedBy(player)
                 && this.getHealth() < this.getMaxHealth()) {
             if (!this.level().isClientSide()) {
@@ -817,6 +867,121 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     protected boolean isImmobile() {
         return super.isImmobile() || !hasFuel();
+    }
+
+    // ------------------------------------------------------------------ morale
+
+    public int getMorale() {
+        return this.entityData.get(DATA_MORALE);
+    }
+
+    public void addMorale(int delta) {
+        if (this.isTame() && !this.isWild()) {
+            this.entityData.set(DATA_MORALE, Mth.clamp(getMorale() + delta, 0, MORALE_MAX));
+        }
+    }
+
+    /** 0 exhausted, 1 tired, 2 normal, 3 happy, 4 excited. Wild ships are always normal. */
+    public int getMoraleLevel() {
+        if (!this.isTame() || this.isWild()) {
+            return 2;
+        }
+        int m = getMorale(), lv = 0;
+        while (lv < MORALE_LEVELS.length && m > MORALE_LEVELS[lv]) {
+            lv++;
+        }
+        return lv;
+    }
+
+    public float moraleDamage() {
+        return MORALE_DAMAGE[getMoraleLevel()];
+    }
+
+    private void applyMoraleSpeed() {
+        appliedMoraleLevel = getMoraleLevel();
+        setEquipModifierById(Attributes.MOVEMENT_SPEED, MORALE_SPEED_ID, MORALE_SPEED[appliedMoraleLevel]);
+    }
+
+    private void setEquipModifierById(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
+                                      Identifier id, double value) {
+        AttributeInstance inst = this.getAttribute(attribute);
+        if (inst != null) {
+            inst.addOrReplacePermanentModifier(new AttributeModifier(id, value, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        }
+    }
+
+    /**
+     * Every 256 ticks (original): resting out of combat brings morale back toward normal (+40), very high
+     * morale settles (-10); fighting wears it down (-5 to -11 depending on level); travel costs a little.
+     * Out of fuel: morale drops to 0.
+     */
+    private void updateMorale() {
+        if (!hasFuel()) {
+            this.entityData.set(DATA_MORALE, 0);
+            return;
+        }
+        int m = getMorale();
+        boolean inCombat = this.getTarget() != null || this.tickCount - this.getLastHurtByMobTimestamp() < 200;
+        if (!inCombat) {
+            if (m < MORALE_LEVELS[1] + 1000) {
+                addMorale(40);
+            } else if (m > MORALE_LEVELS[2]) {
+                addMorale(-10);
+            }
+        } else {
+            int lv = getMoraleLevel();
+            addMorale(lv <= 0 ? -11 : lv == 1 ? -7 : lv == 2 ? -5 : -11);
+        }
+        double dx = this.getX() - lastMoraleX, dz = this.getZ() - lastMoraleZ;
+        if (lastMoraleX != 0 || lastMoraleZ != 0) {
+            int moved = (int) (Math.sqrt(dx * dx + dz * dz) * 0.5);
+            if (moved > 0) {
+                addMorale(-Math.min(moved, 50));
+            }
+        }
+        lastMoraleX = this.getX();
+        lastMoraleZ = this.getZ();
+    }
+
+    /** Morale is tired or worse: eat a Combat Ration from her cargo. */
+    private void autoRation() {
+        if (getMorale() > MORALE_LEVELS[1]) {
+            return;
+        }
+        for (int i = 0; i < cargo.getContainerSize(); i++) {
+            int value = com.deathbelow.shincolle.ModItems.rationMorale(cargo.getItem(i));
+            if (value > 0) {
+                cargo.removeItem(i, 1);
+                eat(value);
+                return;
+            }
+        }
+    }
+
+    private void eat(int morale) {
+        addMorale(morale);
+        this.playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT.value(), 0.8F, 1.0F);
+        if (this.level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY(1.0), this.getZ(), 6, 0.3, 0.2, 0.3, 0.0);
+        }
+    }
+
+    /** The Grudge of Abyssal Goddess in her cargo saves her once from sinking. */
+    private boolean useRepairGoddess(ServerLevel level) {
+        for (int i = 0; i < cargo.getContainerSize(); i++) {
+            if (cargo.getItem(i).getItem() == ModItems.REPAIR_GODDESS.get()) {
+                cargo.removeItem(i, 1);
+                this.setHealth(this.getMaxHealth());
+                level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, this.getX(), this.getY(0.5), this.getZ(), 40, 0.4, 0.6, 0.4, 0.3);
+                this.playSound(net.minecraft.sounds.SoundEvents.TOTEM_USE, 1.0F, 1.0F);
+                if (this.getOwner() instanceof ServerPlayer owner) {
+                    owner.sendSystemMessage(Component.translatable("message.shincolle.goddess", this.getDisplayName())
+                            .withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Health recovery multiplier: 1 + equipment bonuses (anti-torpedo bulges, belt armor...). */
@@ -1055,7 +1220,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
      */
     public double getFirepower() {
         double base = this.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
-        return base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1) + equipStats.firepower();
+        return (base + base * GROWTH_PER_LEVEL * (getShipLevel() - 1) + equipStats.firepower()) * moraleDamage();
     }
 
     public SimpleContainer getCargo() {

@@ -5,6 +5,7 @@ import com.deathbelow.shincolle.entity.ModEntities;
 import com.deathbelow.shincolle.equip.Equipment;
 import com.deathbelow.shincolle.equip.EquipmentItem;
 import java.util.List;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
@@ -56,6 +57,26 @@ public final class ModItems {
 
     /** Repair Bucket: right-click a ship (or keep it in her cargo) to repair her. */
     public static final DeferredItem<Item> REPAIR_BUCKET = ITEMS.registerItem("repair_bucket", Item::new, p -> p.stacksTo(16));
+
+    /** The Grudge of Abyssal Goddess: kept in a ship's cargo, saves her once from sinking. */
+    public static final DeferredItem<Item> REPAIR_GODDESS = ITEMS.registerItem("repair_goddess", Item::new, p -> p.stacksTo(16));
+
+    /** Combat rations (original six), with the morale each gives. Ships eat them from cargo when tired. */
+    public static final String[] RATION_IDS = {"combat_ration_rice_balls", "combat_ration_rice_balls_grudge",
+            "combat_ration_rice_ball_xl", "combat_ration_rice_ball_xl_grudge", "combat_ration_ice_cream", "combat_ration_ice_cream_grudge"};
+    public static final int[] RATION_MORALE = {1400, 1800, 1600, 2000, 3000, 4000};
+    public static final List<DeferredItem<Item>> COMBAT_RATIONS = java.util.Arrays.stream(RATION_IDS)
+            .map(id -> ITEMS.registerItem(id, Item::new, p -> p.stacksTo(64))).toList();
+
+    /** Morale from a ration stack, or 0. */
+    public static int rationMorale(ItemStack stack) {
+        for (int i = 0; i < COMBAT_RATIONS.size(); i++) {
+            if (stack.getItem() == COMBAT_RATIONS.get(i).get()) {
+                return RATION_MORALE[i];
+            }
+        }
+        return 0;
+    }
 
     /** An owned ship's remains; right-click to redeploy her. */
     public static final DeferredItem<com.deathbelow.shincolle.item.ShipwreckItem> SHIPWRECK = ITEMS.registerItem("shipwreck",
