@@ -249,9 +249,11 @@ public class HeavyShell extends Projectile implements ItemSupplier {
             return;
         }
         // Shells from opposing sides that meet in the air blow each other up (like the original's physical shells).
-        if (!isTorpedo() && this.getOwner() instanceof ShipEntity me) {
-            for (HeavyShell other : this.level().getEntitiesOfClass(HeavyShell.class, this.getBoundingBox().inflate(0.6),
-                    o -> o != this && !o.isRemoved() && !o.isTorpedo() && o.getOwner() instanceof ShipEntity them && !me.isFriendlyTo(them))) {
+        // Torpedoes meeting torpedoes under water do the same.
+        if (this.getOwner() instanceof ShipEntity me) {
+            boolean torp = isTorpedo();
+            for (HeavyShell other : this.level().getEntitiesOfClass(HeavyShell.class, this.getBoundingBox().inflate(torp ? 1.0 : 0.6),
+                    o -> o != this && !o.isRemoved() && o.isTorpedo() == torp && o.getOwner() instanceof ShipEntity them && !me.isFriendlyTo(them))) {
                 other.burst();
                 burst();
                 return;
@@ -298,7 +300,7 @@ public class HeavyShell extends Projectile implements ItemSupplier {
                     }
                     salvo.put(e, total);
                 }
-                e.hurtServer(server, this.damageSources().explosion(this, ship), total);
+                ship.dealDamage(server, e, this.damageSources().explosion(this, ship), total);
             }
         }
         if (isTorpedo()) {

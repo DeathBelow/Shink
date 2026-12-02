@@ -9,6 +9,8 @@ import net.minecraft.client.model.geom.ModelPart;
  */
 public class SubmarineModel extends HumanoidShipModel {
     private final float sink;
+    /** Sitting on the water: sunk so the back of the float ring rests on the surface. */
+    private static final float SIT_SINK = 0.3F;
 
     public SubmarineModel(ModelPart root, float scale, float offsetY, float sinkBlocks, String... hidden) {
         super(root, scale, offsetY, hidden);
@@ -20,6 +22,8 @@ public class SubmarineModel extends HumanoidShipModel {
         super.setupAnim(state);
         if (state.submerged) {
             root.y += sink * 16.0F;
+        } else if (state.sitting && state.onWater && !state.noFuel) {
+            root.y += SIT_SINK * 16.0F;
         }
     }
 }

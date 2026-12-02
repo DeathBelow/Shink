@@ -583,8 +583,30 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
     }
 
+    /**
+     * While she deals damage, the game must not credit her owner with the hit (tamed animals normally pass their
+     * kills to their owner, which made ship kills trigger player advancements like "Sniper Duel").
+     */
+    private boolean noOwnerCredit;
+
+    @Override
+    public boolean isTame() {
+        return !noOwnerCredit && super.isTame();
+    }
+
+    /** All ship damage goes through here: her kills are hers, not her owner's. */
+    public boolean dealDamage(ServerLevel level, LivingEntity victim, DamageSource source, float amount) {
+        noOwnerCredit = true;
+        try {
+            return victim.hurtServer(level, source, amount);
+        } finally {
+            noOwnerCredit = false;
+        }
+    }
+
     @Override
     public boolean killedEntity(ServerLevel level, LivingEntity victim, DamageSource source) {
+        noOwnerCredit = false;
         // XP scales with how tough the victim was.
         addXp(Math.max(1, Math.round(victim.getMaxHealth() * (1.0F + Math.max(0.0F, equipStats.xp())))));
         addMorale(20);
@@ -1087,7 +1109,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 d *= 1.5F;
                 CombatText.show(server, e, CombatText.CRIT);
             }
-            e.hurtServer(server, this.damageSources().indirectMagic(this, this), d);
+            dealDamage(server, e, this.damageSources().indirectMagic(this, this), d);
         }
         // Beam: a thick white-pink line, a flash at both ends.
         net.minecraft.core.particles.DustParticleOptions core = new net.minecraft.core.particles.DustParticleOptions(0xFFF4FA, 4.0F);

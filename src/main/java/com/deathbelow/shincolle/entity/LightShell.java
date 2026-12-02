@@ -151,7 +151,7 @@ public class LightShell extends Projectile {
                 }
                 salvo.put(e, total);
             }
-            e.hurtServer(server, this.damageSources().mobProjectile(this, ship), total);
+            ship.dealDamage(server, e, this.damageSources().mobProjectile(this, ship), total);
             if (e instanceof Mob m && m.isAlive() && m.getTarget() == null && !ship.isFriendlyTo(m)) {
                 m.setTarget(ship);
             }
