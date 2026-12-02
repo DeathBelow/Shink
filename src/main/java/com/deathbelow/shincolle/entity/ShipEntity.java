@@ -2483,6 +2483,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             this.entityData.set(DATA_FUEL, 0);
             this.entityData.set(DATA_MORALE, 0);
         }
+        // A new carrier comes with her full air wing; only planes lost later take time to replace.
+        this.entityData.set(DATA_AIR_F, maxFighters());
+        this.entityData.set(DATA_AIR_B, maxBombers());
         return super.finalizeSpawn(level, difficulty, reason, data);
     }
 
