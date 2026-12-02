@@ -71,6 +71,10 @@ public class ShipCapsuleItem extends Item {
             return InteractionResult.FAIL;
         }
         data.getCompound("Entity").ifPresent(tag -> ship.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag)));
+        if (level.getEntity(ship.getUUID()) != null) {
+            ship.setUUID(java.util.UUID.randomUUID()); // a copy of a ship already in the world: give it its own identity
+            ship.leaveFleet();
+        }
         BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
         ship.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, (player != null ? player.getYRot() : 0) + 180.0F, 0.0F);
         ship.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);

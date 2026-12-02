@@ -1058,8 +1058,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
                 net.minecraft.util.ProblemReporter.DISCARDING, server.registryAccess());
         this.saveWithoutId(out);
-        net.minecraft.nbt.CompoundTag tag = out.buildResult();
-        tag.remove("UUID");
+        net.minecraft.nbt.CompoundTag tag = out.buildResult(); // keeps her UUID: she's the same ship (fleets still know her)
         ItemStack filled = com.deathbelow.shincolle.item.ShipCapsuleItem.fill(this, tag);
         if (!player.getAbilities().instabuild) {
             held.shrink(1);
@@ -1664,7 +1663,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             return;
         }
         net.minecraft.world.phys.Vec3 at = stationPoint();
-        if (at == null || this.distanceToSqr(at.x, this.getY(), at.z) > 3.0 * 3.0) {
+        // Close enough: in formation she goes right to her spot; alone she stops at her follow distance.
+        double reach = inFormation() ? 3.0 : getFollowMin() + 2.0;
+        if (at == null || this.distanceToSqr(at.x, this.getY(), at.z) > reach * reach) {
             return;
         }
         BlockPos next = wp.getNext();
@@ -2122,8 +2123,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
                 net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
         this.saveWithoutId(out);
-        net.minecraft.nbt.CompoundTag entityTag = out.buildResult();
-        entityTag.remove("UUID");
+        net.minecraft.nbt.CompoundTag entityTag = out.buildResult(); // keeps her UUID: she's the same ship (fleets still know her)
         ItemStack wreck = com.deathbelow.shincolle.item.ShipwreckItem.create(this, entityTag, newLevel);
         net.minecraft.world.entity.item.ItemEntity drop = new net.minecraft.world.entity.item.ItemEntity(
                 level, this.getX(), this.getY() + 0.5, this.getZ(), wreck);

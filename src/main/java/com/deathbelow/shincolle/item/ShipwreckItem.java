@@ -76,6 +76,10 @@ public class ShipwreckItem extends Item {
             return InteractionResult.FAIL;
         }
         data.getCompound("Entity").ifPresent(tag -> ship.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag)));
+        if (level.getEntity(ship.getUUID()) != null) {
+            ship.setUUID(java.util.UUID.randomUUID()); // a copy of a ship already in the world: give it its own identity
+            ship.leaveFleet();
+        }
         BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
         ship.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot() + 180.0F, 0.0F);
         ship.setHealth(ship.getMaxHealth());

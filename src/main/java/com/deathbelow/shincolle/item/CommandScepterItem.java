@@ -211,6 +211,12 @@ public class CommandScepterItem extends Item {
                 say(player, Component.translatable("message.shincolle.fleet.full").withStyle(ChatFormatting.RED));
                 return InteractionResult.FAIL;
             } else {
+                // A ship that came back with a new identity (older builds): drop her old entry by name.
+                int old = names.indexOf(ship.getDisplayName().getString());
+                if (old >= 0 && old < ids.size() && level.getEntity(ids.get(old)) == null) {
+                    ids.remove(old);
+                    names.remove(old);
+                }
                 ids.add(ship.getUUID());
                 names.add(ship.getDisplayName().getString());
                 ship.setFleet(fid, fleetName(stack));
