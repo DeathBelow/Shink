@@ -33,14 +33,15 @@ Done so far: Akatsuki, Hibiki, Ikazuchi, Inazuma, Kongou; abyssal Destroyers I, 
 - Custom item entity (`BasicEntityItem`)
 
 ## 3. Core ship systems
-- [~] Ownership / taming — claim by right-click done; owner paper / change owner TODO
+- [x] Ownership / taming — egg ships hatch empty (no ammo, grudge or morale); a combat ration claims her; Owner Paper transfers
 - [ ] Stats: HP, firepower (light/heavy/air), armor, attack speed, move speed, range, crit, double/triple hit, dodge, AA, ASW, regen, knockback resist
 - [~] Leveling + XP — XP from kills, cap 150, HP/damage growth done; training book TODO
 - [x] Morale / emotion system + emotes (emotion bubbles: heart, sweat, ?, !, ..., anger, note, tears)
 - [x] Ammo & grudge (fuel) consumption — every ship carries light ammo and heavy ammo, fuel burn, hand-loading, cargo auto-restock
 - [~] Equipment — 6 slots on the ship screen; 29 small-build items (single/twin cannons, AA guns, torpedoes, armor, radar/sonar,
       shells, compass, flare, searchlight) with HP, firepower, defense, fire rate, speed (floored at 50%), range, crit, accuracy,
-      evasion, anti-air, anti-sub, knockback, XP. TODO: large-build items, aircraft, turbines, catapults, drums, night effects
+      evasion, anti-air, anti-sub, knockback, XP. Large-build items, aircraft, turbines, catapults (more planes), Drum Canister
+      (crane hauls 4x, double stock), Pumps Station (fluid into buckets / Ship Tanks). TODO: night effects
       of flare/searchlight, ammo/fuel cost of heavy gear, double/triple hits, enchanting
 - [~] Ship screen — reworked with tabs (Status / Combat / Behavior) + tooltips: cargo, stats, HP/XP/ammo/fuel bars, Resupply, rename,
       combat on/off, On-sight, Flee HP%, Follow min/max, Pick up items. TODO as systems arrive: equipment slots, kills,
@@ -50,7 +51,8 @@ Done so far: Akatsuki, Hibiki, Ikazuchi, Inazuma, Kongou; abyssal Destroyers I, 
 - [~] Combat AI — light guns (instant hit) + heavy shells (arcing, splash, own reload), each toggleable; aircraft, submarines, guarding, waypoints TODO; friendly-fire / line-of-fire check TODO
 - [~] Custom pathfinding — walk on water surface done; air movement TODO
 - [x] Marriage ring (needs 100% bond), repair (bucket, Repair Goddess), modernization kit, combat rations / food
-- [ ] Chunk loading by ships
+- [cut] Chunk loading by ships (ships are remembered with coordinates instead)
+- [x] Work tasks (Work tab: tool + fuel slots): mining, fishing, cooking at a linked furnace, crafting into a linked chest (Recipe Paper)
 - [x] Timekeeping voice lines (hourly; one ship, once per hour change, never with time stopped)
 - [x] Ship Capsule (store ship as item), spawn eggs, Kaitai Hammer (dismantle)
 
@@ -109,12 +111,12 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [x] Low / out of ammo and fuel warnings from the ship (to the owner), only when she has nothing left to restock from
 - [x] Combat AI: keeps ~60% of her range, backs off, circles the target; sitting ships fire as turrets
 - [x] Light shots are real projectiles that can hit whatever is in the way
-- [ ] Stats panel text placement fine-tuning
-- [ ] Revisit ocean spawn rates once more abyssal types exist
+- [x] Stats panel text placement fine-tuning (rows centered, long values shrink)
+- [~] Ocean spawn rates: chance and nearby cap in the config (abyssalSpawnChance 25, abyssalMaxNearby 4)
 - [ ] Heavy shell still lands past the target (arc tuning); a skeleton caught in the blast seemed to ignore the hit
 - [ ] Heavy shell: port the original ModelAbyssMissile + texture (currently shows the heavy ammo icon)
 - [x] Ship name in the screen: dark, no shadow
-- [ ] Sit poses: Kongou leans back more in the original; one leg clips underground in the knees-up pose
+- [x] Sit poses: Kongou lean-back pose added, knees-up height fixed; Akagi, Kaga, Kirishima, Ka, Ro-500 use their original sit / out-of-fuel poses
 
 - [x] Carriers (Wo, Akagi, Kaga) with fighters/bombers; 19 aircraft equipment items
 - [x] Submarines (Ka, Ro-500): submerged on water, torpedoes, anti-sub needed
