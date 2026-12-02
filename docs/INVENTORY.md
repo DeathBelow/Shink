@@ -57,12 +57,12 @@ Done so far: Akatsuki, Hibiki, Ikazuchi, Inazuma, Kongou; abyssal Destroyers I, 
 ## 4. Blocks & machines
 - [~] Small Shipyard — Ships / Equipment mode buttons (once or repeat), original roll rules; Kongou moves to Large Shipyard later
 - [x] Large Shipyard (multiblock: Heavy Grudge on a Polymetal frame) — stock, 100-1000 amounts, ships/equipment
-- [ ] Crane (`TileEntityCrane`) — ship loading/unloading
-- [ ] Admiral's Desk + Book + Radar (`GuiDesk`, `GuiBook`)
-- [ ] Waypoint block
-- [ ] Vol Core / Vol Block
+- [x] Crane — unload / load / resupply between a chest and a ship below it
+- [x] Admiral's Desk + Guide Book + Radar (guide pages, radar, ship list)
+- [x] Waypoint block (linked with the Target Wrench; fleets guarding at one patrol the route)
+- [x] Vol Core / Vol Block
 - [~] Resource blocks: Abyssium [x], Polymetal [x] (+ ore [x], gravel [x]), Grudge [x] (+ Heavy, Heavy Deco, XP TODO)
-- [ ] Frame block, light blocks (air/liquid, technical)
+- [x] Frame block (light blocks were technical helpers: cut)
 
 ## 5. Items
 Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Construction Material, Recipe Paper, Pointer, Target Wrench, OP Tool, Toy Airplane, plus everything in section 3.
@@ -121,3 +121,5 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [ ] Carrier/sub original sit and out-of-fuel poses (Akagi, Kaga, Ka, Ro-500 use generic poses)
 - [ ] Shimakaze + Rensouhou-chan summons
 - [ ] Boss-level hostile Shimakaze drops her spawnable unit (egg) when defeated (seen in the original)
+- [x] Owner Paper, Training Book, Instant Construction Material, Recipe Paper (Large Shipyard), Target Wrench, Ship Tanks, Toy Airplane, XP Grudge
+- [x] Submarines hit submerged targets (3D torpedo runs, shots through water)
