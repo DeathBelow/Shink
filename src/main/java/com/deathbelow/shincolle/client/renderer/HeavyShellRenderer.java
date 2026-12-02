@@ -47,9 +47,9 @@ public class HeavyShellRenderer extends EntityRenderer<HeavyShell, HeavyShellRen
     public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         pose.pushPose();
         pose.translate(0F, 0.15F, 0F);
-        pose.mulPose(Axis.YP.rotation(state.yaw));
-        pose.mulPose(Axis.XP.rotation(-state.pitch));
-        pose.mulPose(Axis.YP.rotationDegrees(180F)); // the model's nose is at -Z
+        pose.rotateDegrees(Axis.YP, (float) Math.toDegrees(state.yaw));
+        pose.rotateDegrees(Axis.XP, (float) -Math.toDegrees(state.pitch));
+        pose.rotateDegrees(Axis.YP, 180F); // the model's nose is at -Z
         pose.scale(state.scale, state.scale, state.scale);
         collector.submitModel(model, state, pose, TEXTURE, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
         pose.popPose();
