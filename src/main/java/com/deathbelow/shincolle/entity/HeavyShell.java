@@ -206,6 +206,16 @@ public class HeavyShell extends Projectile implements ItemSupplier {
         return v * v;
     }
 
+    /** Current flight direction (for the renderer). */
+    public Vec3 flightDirection() {
+        Vec3 d = positionAt(age + 1).subtract(positionAt(age));
+        return d.lengthSqr() < 1.0E-8 ? new Vec3(0, 0, 1) : d;
+    }
+
+    public boolean isBomblet() {
+        return this.entityData.get(DATA_CLUSTER) == 2;
+    }
+
     /** Where the shell is after n ticks of flight. */
     private Vec3 positionAt(int n) {
         Vector3fc s = this.entityData.get(DATA_START);

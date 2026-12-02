@@ -45,6 +45,7 @@ public final class ShinColleClient {
         event.registerLayerDefinition(ModModelLayers.DESTROYER_RO, com.deathbelow.shincolle.client.model.DestroyerRoModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.DESTROYER_HA, com.deathbelow.shincolle.client.model.DestroyerHaModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.DESTROYER_NI, com.deathbelow.shincolle.client.model.DestroyerNiModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.ABYSS_MISSILE, com.deathbelow.shincolle.client.model.MissileModel::create);
         event.registerLayerDefinition(ModModelLayers.KIRISHIMA, com.deathbelow.shincolle.client.model.KirishimaModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.CARRIER_WO, com.deathbelow.shincolle.client.model.WoModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.CARRIER_AKAGI, com.deathbelow.shincolle.client.model.AkagiModelLayer::create);
@@ -124,7 +125,7 @@ public final class ShinColleClient {
                 new com.deathbelow.shincolle.client.model.AircraftModel(ctx.bakeLayer(ModModelLayers.AIRCRAFT_ZERO), 0.4F, 3.22F), "aircraft_zero"));
         event.registerEntityRenderer(ModEntities.AIRCRAFT_T.get(), ctx -> new com.deathbelow.shincolle.client.renderer.AircraftRenderer(ctx,
                 new com.deathbelow.shincolle.client.model.AircraftModel(ctx.bakeLayer(ModModelLayers.AIRCRAFT_T), 0.4F, 3.22F), "aircraft_t"));
-        event.registerEntityRenderer(ModEntities.HEAVY_SHELL.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.HEAVY_SHELL.get(), com.deathbelow.shincolle.client.renderer.HeavyShellRenderer::new);
         event.registerEntityRenderer(ModEntities.LIGHT_SHELL.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         registerTextRenderer(event);
     }
