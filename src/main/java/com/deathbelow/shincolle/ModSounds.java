@@ -18,6 +18,16 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> DEATH = register("ship.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> LEVEL_UP = register("ship.level_up");
 
+    /** Timekeeping: one voice line per in-game hour (original time00..time23). */
+    @SuppressWarnings("unchecked")
+    public static final DeferredHolder<SoundEvent, SoundEvent>[] TIME = new DeferredHolder[24];
+
+    static {
+        for (int h = 0; h < 24; h++) {
+            TIME[h] = register(String.format("ship.time%02d", h));
+        }
+    }
+
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, name)));
     }

@@ -483,5 +483,6 @@
   "gui.shincolle.admiral.col.status": "Status",
   "gui.shincolle.admiral.status.sunk": "sunk",
   "gui.shincolle.admiral.status.capsule": "in capsule",
-  "gui.shincolle.admiral.status.away": "%s min ago"
+  "gui.shincolle.admiral.status.away": "%s min ago",
+  "subtitles.shincolle.ship.time": "Ship announces the hour"
 }

@@ -10,6 +10,7 @@ public final class ShinColleConfig {
     public static final ModConfigSpec.DoubleValue BUILD_TIME;
     public static final ModConfigSpec.BooleanValue REDEPLOY_COSTS_XP;
     public static final ModConfigSpec.IntValue BOND_MINUTES;
+    public static final ModConfigSpec.BooleanValue TIMEKEEPING;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -17,6 +18,7 @@ public final class ShinColleConfig {
         FUEL_USE = b.comment("How fast ships burn grudge (1 = normal, 0 = never).").defineInRange("fuelUse", 1.0, 0.0, 10.0);
         BUILD_TIME = b.comment("Shipyard build time multiplier (0.1 = ten times faster).").defineInRange("buildTime", 1.0, 0.01, 10.0);
         REDEPLOY_COSTS_XP = b.comment("Redeploying a sunk ship from her shipwreck costs experience levels.").define("redeployCostsXp", true);
+        TIMEKEEPING = b.comment("A ship near you announces each in-game hour (only while time passes).").define("timekeeping", true);
         BOND_MINUTES = b.comment("Minutes near you for +1% bond.").defineInRange("bondMinutes", 2, 1, 60);
         SPEC = b.build();
     }

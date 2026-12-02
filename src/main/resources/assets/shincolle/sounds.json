@@ -76,5 +76,149 @@
       "shincolle:level01"
     ],
     "subtitle": "subtitles.shincolle.ship.level_up"
+  },
+  "ship.time00": {
+    "sounds": [
+      "shincolle:time00"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time01": {
+    "sounds": [
+      "shincolle:time01"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time02": {
+    "sounds": [
+      "shincolle:time02"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time03": {
+    "sounds": [
+      "shincolle:time03"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time04": {
+    "sounds": [
+      "shincolle:time04"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time05": {
+    "sounds": [
+      "shincolle:time05"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time06": {
+    "sounds": [
+      "shincolle:time06"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time07": {
+    "sounds": [
+      "shincolle:time07"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time08": {
+    "sounds": [
+      "shincolle:time08"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time09": {
+    "sounds": [
+      "shincolle:time09"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time10": {
+    "sounds": [
+      "shincolle:time10"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time11": {
+    "sounds": [
+      "shincolle:time11"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time12": {
+    "sounds": [
+      "shincolle:time12"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time13": {
+    "sounds": [
+      "shincolle:time13"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time14": {
+    "sounds": [
+      "shincolle:time14"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time15": {
+    "sounds": [
+      "shincolle:time15"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time16": {
+    "sounds": [
+      "shincolle:time16"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time17": {
+    "sounds": [
+      "shincolle:time17"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time18": {
+    "sounds": [
+      "shincolle:time18"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time19": {
+    "sounds": [
+      "shincolle:time19"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time20": {
+    "sounds": [
+      "shincolle:time20"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time21": {
+    "sounds": [
+      "shincolle:time21"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time22": {
+    "sounds": [
+      "shincolle:time22"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
+  },
+  "ship.time23": {
+    "sounds": [
+      "shincolle:time23"
+    ],
+    "subtitle": "subtitles.shincolle.ship.time"
   }
 }

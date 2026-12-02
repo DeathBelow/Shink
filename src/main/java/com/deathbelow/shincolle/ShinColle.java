@@ -30,6 +30,7 @@ public final class ShinColle {
         ModMenus.MENUS.register(modBus);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SYNCED, ShinColleConfig.SPEC);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ShinColleCommands::register);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Timekeeping::onPlayerTick);
         LOGGER.info("ShinColle Rewrite loaded");
     }
 }
