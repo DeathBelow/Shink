@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "shincolle:abyss_metal",
+    "s": "minecraft:stick"
+  },
+  "pattern": [
+    "aaa",
+    " s ",
+    " s "
+  ],
+  "result": {
+    "id": "shincolle:kaitai_hammer",
+    "count": 1
+  }
+}

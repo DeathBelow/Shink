@@ -38,6 +38,21 @@ public final class EquipTooltip {
             }
             return;
         }
+        if (event.getItemStack().getItem() instanceof com.deathbelow.shincolle.item.ShipCapsuleItem) {
+            var stack = event.getItemStack();
+            if (com.deathbelow.shincolle.item.ShipCapsuleItem.isFilled(stack)) {
+                event.getToolTip().add(Component.translatable("tooltip.shincolle.ship_capsule.filled",
+                        com.deathbelow.shincolle.item.ShipCapsuleItem.data(stack).getIntOr("Level", 1)).withStyle(ChatFormatting.GRAY));
+            } else {
+                event.getToolTip().add(Component.translatable("tooltip.shincolle.ship_capsule").withStyle(ChatFormatting.GRAY));
+            }
+            return;
+        }
+        var simple = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem());
+        if (simple.getNamespace().equals("shincolle") && java.util.Set.of("marriage_ring", "modernization_kit", "kaitai_hammer").contains(simple.getPath())) {
+            event.getToolTip().add(Component.translatable("tooltip.shincolle." + simple.getPath()).withStyle(ChatFormatting.GRAY));
+            return;
+        }
         if (event.getItemStack().getItem() instanceof com.deathbelow.shincolle.item.ShipwreckItem) {
             net.minecraft.nbt.CompoundTag d = com.deathbelow.shincolle.item.ShipwreckItem.data(event.getItemStack());
             if (d != null) {

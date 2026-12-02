@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "shincolle:heavy_grudge_block",
+    "shincolle:abyssium_block",
+    "shincolle:polymetal_block",
+    "minecraft:experience_bottle"
+  ],
+  "result": {
+    "id": "shincolle:modernization_kit",
+    "count": 1
+  }
+}

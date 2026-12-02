@@ -94,6 +94,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Integer> DATA_KILLS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_AMMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_HEAVY_AMMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    /** Bond with her owner, 0..100: grows while she's near you and when you give her treats. Full bond allows marriage. */
+    private static final EntityDataAccessor<Integer> DATA_AFFECTION = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_MARRIED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Modernization points, 2 bits per stat (0..3): HP, firepower, heavy, defense, reload, evasion. */
+    private static final EntityDataAccessor<Integer> DATA_BONUS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     /** Carriers: aircraft ready on deck (fighters, bombers). */
     private static final EntityDataAccessor<Integer> DATA_AIR_F = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_AIR_B = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
@@ -208,6 +213,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 regen += Equipment.regenBonus(item.equipment());
             }
         }
+        sum = sum.plus(modernizationStats());
         this.equipStats = sum;
         this.doubleShot = Math.min(dbl, 0.6F);
         this.tripleShot = Math.min(tpl, 0.5F);
@@ -354,6 +360,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 if (this.tickCount % 256 == 0 && this.isAlive()) {
                     updateMorale();
                 }
+                if (this.tickCount % 2400 == 0 && this.isAlive() && this.getOwner() != null
+                        && this.getOwner().distanceToSqr(this) < 16 * 16) {
+                    addAffection(1); // time spent together
+                }
                 if (getFormationId() != appliedFormation) {
                     appliedFormation = getFormationId();
                     setEquipModifierById(Attributes.MOVEMENT_SPEED, FORMATION_SPEED_ID, formation().speed());
@@ -438,6 +448,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_AMMO, 0);
         builder.define(DATA_HEAVY_AMMO, 0);
         builder.define(DATA_AIR_F, 0);
+        builder.define(DATA_AFFECTION, 0);
+        builder.define(DATA_MARRIED, false);
+        builder.define(DATA_BONUS, 0);
         builder.define(DATA_AIR_B, 0);
         builder.define(DATA_USE_LIGHT, true);
         builder.define(DATA_USE_HEAVY, true);
@@ -469,12 +482,12 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         int level = getShipLevel();
         int xp = getXp() + amount;
         boolean leveled = false;
-        while (level < MAX_LEVEL && xp >= xpToNextLevel(level)) {
+        while (level < levelCap() && xp >= xpToNextLevel(level)) {
             xp -= xpToNextLevel(level);
             level++;
             leveled = true;
         }
-        if (level >= MAX_LEVEL) {
+        if (level >= levelCap()) {
             xp = 0;
         }
         this.entityData.set(DATA_XP, xp);
@@ -525,6 +538,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putInt("ShipAmmo", getAmmo());
         out.putInt("ShipHeavyAmmo", getHeavyAmmo());
         out.putInt("ShipAirF", getFightersReady());
+        out.putInt("ShipAffection", getAffection());
+        out.putBoolean("ShipMarried", isMarried());
+        out.putInt("ShipBonus", this.entityData.get(DATA_BONUS));
         out.putInt("ShipAirB", getBombersReady());
         out.putBoolean("ShipUseLight", usesLightGuns());
         out.putBoolean("ShipUseHeavy", usesHeavyGuns());
@@ -577,6 +593,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         this.entityData.set(DATA_HEAVY_AMMO, heavy);
         this.entityData.set(DATA_AIR_F, in.getIntOr("ShipAirF", 4));
+        this.entityData.set(DATA_AFFECTION, in.getIntOr("ShipAffection", 0));
+        this.entityData.set(DATA_MARRIED, in.getBooleanOr("ShipMarried", false));
+        this.entityData.set(DATA_BONUS, in.getIntOr("ShipBonus", 0));
+        updateEquipment();
         this.entityData.set(DATA_AIR_B, in.getIntOr("ShipAirB", 2));
         this.entityData.set(DATA_USE_LIGHT, in.getBooleanOr("ShipUseLight", true));
         this.entityData.set(DATA_USE_HEAVY, in.getBooleanOr("ShipUseHeavy", true));
@@ -767,6 +787,174 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
     }
 
+    // ------------------------------------------------------------------ bond, marriage, modernization
+
+    public static final int MAX_AFFECTION = 100, UNMARRIED_LEVEL_CAP = 100;
+    private static final String[] BONUS_KEYS = {"hp", "firepower", "heavy", "defense", "reload", "dodge"};
+    private static final int BONUS_MAX = 3;
+
+    public int getAffection() { return this.entityData.get(DATA_AFFECTION); }
+    public boolean isMarried() { return this.entityData.get(DATA_MARRIED); }
+
+    /** Unmarried ships stop at level 100; marriage lifts the cap to 150. */
+    public int levelCap() { return isMarried() ? MAX_LEVEL : UNMARRIED_LEVEL_CAP; }
+
+    public void addAffection(int amount) {
+        this.entityData.set(DATA_AFFECTION, Mth.clamp(getAffection() + amount, 0, MAX_AFFECTION));
+    }
+
+    public int bonusPoints(int stat) {
+        return (this.entityData.get(DATA_BONUS) >> (stat * 2)) & 3;
+    }
+
+    public int totalBonusPoints() {
+        int n = 0;
+        for (int i = 0; i < BONUS_KEYS.length; i++) {
+            n += bonusPoints(i);
+        }
+        return n;
+    }
+
+    /** What the modernization points add: +4 HP, +0.75 light / +1.5 heavy damage, +2% defense, +5% reload, +2% evasion each. */
+    private Equipment.Stats modernizationStats() {
+        return new Equipment.Stats(bonusPoints(0) * 4F, bonusPoints(1) * 0.75F, bonusPoints(2) * 1.5F, bonusPoints(3) * 0.02F,
+                bonusPoints(4) * 0.05F, 0, 0, 0, 0, bonusPoints(5) * 0.02F, 0, 0, 0, 0);
+    }
+
+    /** Adds one modernization point to a random stat that isn't full; returns its key, or null if all are full. */
+    public String addRandomBonus() {
+        java.util.List<Integer> open = new java.util.ArrayList<>();
+        for (int i = 0; i < BONUS_KEYS.length; i++) {
+            if (bonusPoints(i) < BONUS_MAX) {
+                open.add(i);
+            }
+        }
+        if (open.isEmpty()) {
+            return null;
+        }
+        int stat = open.get(this.random.nextInt(open.size()));
+        this.entityData.set(DATA_BONUS, this.entityData.get(DATA_BONUS) + (1 << (stat * 2)));
+        updateEquipment();
+        return BONUS_KEYS[stat];
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (key == DATA_BONUS && this.level().isClientSide()) {
+            updateEquipment();
+        }
+    }
+
+    private void say(Player player, Component msg) {
+        if (player instanceof ServerPlayer sp) {
+            sp.sendSystemMessage(msg, true);
+        }
+    }
+
+    /** Marriage Ring: needs full bond. Lifts the level cap to 150, adds 3 modernization points, fills morale. */
+    private InteractionResult useRing(Player player, ItemStack held) {
+        if (this.level().isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+        if (isMarried()) {
+            say(player, Component.translatable("message.shincolle.ring.already", getDisplayName()));
+            return InteractionResult.FAIL;
+        }
+        if (getAffection() < MAX_AFFECTION) {
+            say(player, Component.translatable("message.shincolle.ring.bond", getDisplayName(), getAffection(), MAX_AFFECTION));
+            return InteractionResult.FAIL;
+        }
+        this.entityData.set(DATA_MARRIED, true);
+        for (int i = 0; i < 3; i++) {
+            addRandomBonus();
+        }
+        this.entityData.set(DATA_MORALE, MORALE_MAX);
+        if (!player.getAbilities().instabuild) {
+            held.shrink(1);
+        }
+        ServerLevel server = (ServerLevel) this.level();
+        server.sendParticles(ParticleTypes.HEART, this.getX(), this.getY(1.0) + 0.3, this.getZ(), 16, 0.6, 0.5, 0.6, 0.0);
+        this.playSound(ModSounds.LEVEL_UP.get(), 1.0F, 1.2F);
+        player.sendSystemMessage(Component.translatable("message.shincolle.ring.married", getDisplayName()).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    /** Modernization Kit: one random stat point (each stat up to 3). */
+    private InteractionResult useModernKit(Player player, ItemStack held) {
+        if (this.level().isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+        String stat = addRandomBonus();
+        if (stat == null) {
+            say(player, Component.translatable("message.shincolle.modern.full", getDisplayName()));
+            return InteractionResult.FAIL;
+        }
+        if (!player.getAbilities().instabuild) {
+            held.shrink(1);
+        }
+        ((ServerLevel) this.level()).sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY(1.0), this.getZ(), 10, 0.4, 0.4, 0.4, 0.0);
+        this.playSound(ModSounds.LEVEL_UP.get(), 0.8F, 1.4F);
+        say(player, Component.translatable("message.shincolle.modern.done", getDisplayName(),
+                Component.translatable("gui.shincolle.bonus." + stat)));
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    private int kaitaiArmedTick = -1000;
+
+    /** Kaitai Hammer: dismantle her for materials (asks to confirm first). Her cargo and equipment drop. */
+    private InteractionResult useKaitaiHammer(Player player, ItemStack held) {
+        if (!(this.level() instanceof ServerLevel server)) {
+            return InteractionResult.SUCCESS;
+        }
+        if (this.tickCount - kaitaiArmedTick > 60) {
+            kaitaiArmedTick = this.tickCount;
+            say(player, Component.translatable("message.shincolle.kaitai.confirm", getDisplayName()).withStyle(net.minecraft.ChatFormatting.RED));
+            return InteractionResult.SUCCESS_SERVER;
+        }
+        boolean large = this.getAttributeBaseValue(Attributes.MAX_HEALTH) >= 50;
+        int base = large ? 30 : 8;
+        net.minecraft.world.item.Item[] mats = {ModItems.GRUDGE.get(), ModItems.ABYSS_METAL.get(), ModItems.AMMO.get(), ModItems.POLYMETAL.get()};
+        for (net.minecraft.world.item.Item m : mats) {
+            this.spawnAtLocation(server, new ItemStack(m, base + this.random.nextInt(base)));
+        }
+        Containers.dropContents(server, this, cargo);
+        Containers.dropContents(server, this, equipment);
+        held.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        server.sendParticles(ParticleTypes.POOF, this.getX(), this.getY(0.5), this.getZ(), 20, 0.4, 0.6, 0.4, 0.05);
+        this.playSound(net.minecraft.sounds.SoundEvents.ANVIL_DESTROY, 0.8F, 1.2F);
+        say(player, Component.translatable("message.shincolle.kaitai.done", getDisplayName()));
+        this.discard();
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    /** Ship Capsule: pack her into the capsule as she is (no level loss). */
+    private InteractionResult useCapsule(Player player, ItemStack held) {
+        if (!(this.level() instanceof ServerLevel server)) {
+            return InteractionResult.SUCCESS;
+        }
+        if (getViewer() != null) {
+            return InteractionResult.FAIL;
+        }
+        leaveFleet();
+        net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                net.minecraft.util.ProblemReporter.DISCARDING, server.registryAccess());
+        this.saveWithoutId(out);
+        net.minecraft.nbt.CompoundTag tag = out.buildResult();
+        tag.remove("UUID");
+        ItemStack filled = com.deathbelow.shincolle.item.ShipCapsuleItem.fill(this, tag);
+        if (!player.getAbilities().instabuild) {
+            held.shrink(1);
+        }
+        if (!player.getInventory().add(filled)) {
+            this.spawnAtLocation(server, filled);
+        }
+        server.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY(0.5), this.getZ(), 30, 0.3, 0.6, 0.3, 0.2);
+        this.playSound(net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT, 0.6F, 1.4F);
+        this.discard();
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
     // ------------------------------------------------------------------ carriers
 
     public int getFightersReady() { return this.entityData.get(DATA_AIR_F); }
@@ -898,6 +1086,20 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (held.getItem() instanceof com.deathbelow.shincolle.item.CommandScepterItem) {
             return InteractionResult.PASS; // the scepter handles ships itself (add to / remove from the fleet)
         }
+        if (this.isTame() && this.isOwnedBy(player) && !this.isWild()) {
+            if (held.getItem() == ModItems.MARRIAGE_RING.get()) {
+                return useRing(player, held);
+            }
+            if (held.getItem() == ModItems.MODERNIZATION_KIT.get()) {
+                return useModernKit(player, held);
+            }
+            if (held.getItem() == ModItems.KAITAI_HAMMER.get() && player.isShiftKeyDown()) {
+                return useKaitaiHammer(player, held);
+            }
+            if (held.getItem() == ModItems.SHIP_CAPSULE.get() && !com.deathbelow.shincolle.item.ShipCapsuleItem.isFilled(held)) {
+                return useCapsule(player, held);
+            }
+        }
         int foodValue = foodMorale(held);
         if (foodValue != 0 && this.isTame() && this.isOwnedBy(player) && !player.isShiftKeyDown()) {
             if (foodValue < 0) {
@@ -912,6 +1114,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             }
             if (!this.level().isClientSide()) {
                 eat(foodValue);
+                if (foodValue >= 300) {
+                    addAffection(1); // treats (and golden food) bring you closer
+                }
                 if (!player.getAbilities().instabuild) {
                     ItemStack leftover = leftoverOf(held);
                     held.shrink(1);

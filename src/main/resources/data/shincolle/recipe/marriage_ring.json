@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "s": "minecraft:nether_star",
+    "a": "shincolle:abyssium_nugget"
+  },
+  "pattern": [
+    " s ",
+    "a a",
+    " a "
+  ],
+  "result": {
+    "id": "shincolle:marriage_ring",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "p": "shincolle:polymetal",
+    "g": "minecraft:glass",
+    "e": "minecraft:ender_pearl"
+  },
+  "pattern": [
+    "pgp",
+    "geg",
+    "pgp"
+  ],
+  "result": {
+    "id": "shincolle:ship_capsule",
+    "count": 1
+  }
+}

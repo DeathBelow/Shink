@@ -40,7 +40,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     private static final int TEXT = 0xFF404040;
     private static final int RED = 0xFFC02020;
     private static final int OPT_X = 174, OPT_Y = 133, OPT_W = 63;
-    private static final int STATS_X = 76, PAGES = 3;
+    private static final int STATS_X = 76, PAGES = 4;
 
     private enum Tab {
         STATUS(new ItemStack(Items.BOOK)),
@@ -190,7 +190,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
             list.add(new Stat("heavy_ammo", Component.translatable("gui.shincolle.heavy_ammo", ship.getHeavyAmmo()), ship.getHeavyAmmo() > 0 ? TEXT : RED));
             list.add(new Stat("kills", Component.translatable("gui.shincolle.kills", ship.getKills()), TEXT));
             list.add(new Stat("level", Component.translatable("gui.shincolle.level", level), TEXT));
-            list.add(new Stat("xp", level >= ShipEntity.MAX_LEVEL ? Component.translatable("gui.shincolle.xp_max")
+            list.add(new Stat("xp", level >= ship.levelCap() ? Component.translatable("gui.shincolle.xp_max")
                     : Component.translatable("gui.shincolle.xp", ship.getXp(), ShipEntity.xpToNextLevel(level)), TEXT));
         } else if (statsPage == 1) {
             list.add(new Stat("firepower", Component.translatable("gui.shincolle.firepower", String.format("%.1f", ship.getFirepower())), TEXT));
@@ -201,11 +201,17 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
                     String.format("%.2f", ship.getAttributeValue(Attributes.MOVEMENT_SPEED))), TEXT));
             list.add(new Stat("range", Component.translatable("gui.shincolle.range", String.format("%.1f", ship.getAttackRange()).replace(".0", "")), TEXT));
             list.add(new Stat("accuracy", Component.translatable("gui.shincolle.accuracy", pct(ship.getHitChance())), TEXT));
-        } else {
+        } else if (statsPage == 2) {
             list.add(new Stat("crit", Component.translatable("gui.shincolle.crit", pct(ship.getCritChance())), TEXT));
             list.add(new Stat("dodge", Component.translatable("gui.shincolle.dodge", pct(ship.getDodge())), TEXT));
             list.add(new Stat("anti_air", Component.translatable("gui.shincolle.anti_air", String.format("%.1f", ship.equipStats().antiAir())), TEXT));
             list.add(new Stat("anti_sub", Component.translatable("gui.shincolle.anti_sub", String.format("%.1f", ship.equipStats().antiSub())), TEXT));
+        } else {
+            list.add(new Stat("bond", Component.translatable(ship.isMarried() ? "gui.shincolle.bond.married" : "gui.shincolle.bond",
+                    ship.getAffection()), ship.isMarried() ? 0xFFC03080 : TEXT));
+            if (ship.totalBonusPoints() > 0) {
+                list.add(new Stat("modern", Component.translatable("gui.shincolle.modern", ship.totalBonusPoints()), TEXT));
+            }
             if (ship.stats().carrier()) {
                 list.add(new Stat("air", Component.translatable("gui.shincolle.air", ship.getFightersReady(), ship.maxFighters(),
                         ship.getBombersReady(), ship.maxBombers()), TEXT));

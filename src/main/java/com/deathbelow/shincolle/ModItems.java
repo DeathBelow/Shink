@@ -67,6 +67,16 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> SUBMARINE_RO500_SPAWN_EGG = ITEMS.registerItem("submarine_ro500_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.SUBMARINE_RO500.get()));
 
+    /** Marriage Ring: give it to a ship with full bond. */
+    public static final DeferredItem<Item> MARRIAGE_RING = ITEMS.registerItem("marriage_ring", Item::new, p -> p.stacksTo(1));
+    /** Modernization Kit: one random stat point for a ship. */
+    public static final DeferredItem<Item> MODERNIZATION_KIT = ITEMS.registerItem("modernization_kit", Item::new, p -> p.stacksTo(16));
+    /** Kaitai Hammer: dismantle a ship for materials. */
+    public static final DeferredItem<Item> KAITAI_HAMMER = ITEMS.registerItem("kaitai_hammer", Item::new, p -> p.durability(20));
+    /** Ship Capsule: carry a ship as an item. */
+    public static final DeferredItem<com.deathbelow.shincolle.item.ShipCapsuleItem> SHIP_CAPSULE = ITEMS.registerItem("ship_capsule",
+            com.deathbelow.shincolle.item.ShipCapsuleItem::new, p -> p.stacksTo(16).fireResistant());
+
     /** Repair Bucket: right-click a ship (or keep it in her cargo) to repair her. */
     public static final DeferredItem<Item> REPAIR_BUCKET = ITEMS.registerItem("repair_bucket", Item::new, p -> p.stacksTo(16));
 
