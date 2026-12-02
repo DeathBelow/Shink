@@ -58,8 +58,8 @@ public class TargetWrenchItem extends Item {
             list.add(id);
         }
         player.setData(ModAttachments.IGNORED_TARGETS, List.copyOf(list));
-        player.sendSystemMessage(Component.translatable(removed ? "message.shincolle.wrench.attack" : "message.shincolle.wrench.ignore",
-                target.getType().getDescription()), true);
+        Msg.bar(player, Component.translatable(removed ? "message.shincolle.wrench.attack" : "message.shincolle.wrench.ignore",
+                target.getType().getDescription()));
         return InteractionResult.SUCCESS_SERVER;
     }
 
