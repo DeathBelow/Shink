@@ -12,6 +12,7 @@ public final class ShinColleConfig {
     public static final ModConfigSpec.IntValue BOND_MINUTES;
     public static final ModConfigSpec.BooleanValue TIMEKEEPING;
     public static final ModConfigSpec.IntValue SPAWN_CHANCE;
+    public static final ModConfigSpec.DoubleValue MOB_GRUDGE_CHANCE;
     public static final ModConfigSpec.IntValue SPAWN_MAX_NEARBY;
 
     static {
@@ -21,6 +22,8 @@ public final class ShinColleConfig {
                 .defineInRange("abyssalSpawnChance", 25, 0, 100);
         SPAWN_MAX_NEARBY = b.comment("No new abyssal spawns while this many wild ones are within 64 blocks.")
                 .defineInRange("abyssalMaxNearby", 4, 0, 64);
+        MOB_GRUDGE_CHANCE = b.comment("Chance (%) that a hostile mob killed by a player or a ship drops one Grudge.")
+                .defineInRange("mobGrudgeChance", 2.0, 0.0, 100.0);
         FUEL_USE = b.comment("How fast ships burn grudge (1 = normal, 0 = never).").defineInRange("fuelUse", 1.0, 0.0, 10.0);
         BUILD_TIME = b.comment("Shipyard build time multiplier (0.1 = ten times faster).").defineInRange("buildTime", 1.0, 0.01, 10.0);
         REDEPLOY_COSTS_XP = b.comment("Redeploying a sunk ship from her shipwreck costs experience levels.").define("redeployCostsXp", true);
