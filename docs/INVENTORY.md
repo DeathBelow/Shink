@@ -76,7 +76,7 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [~] Commands: /shincolle ship <targets> info|refill|heal|level|bond|owner|free, /shincolle clearwild
 - [cut] Player skills / Metamorph (playing as a ship) — not wanted
 - [ ] ~20 custom particles (lasers, lightning, emotions, text, team markers…)
-- [x] Config options (spawnAbyssals, abyssalSpawnChance, abyssalMaxNearby, mobGrudgeChance, fuelUse, buildTime, redeployCostsXp, bondMinutes, timekeeping)
+- [x] Config options (spawnAbyssals, abyssalSpawnChance, abyssalMaxNearby, mobGrudgeChance, planeRecoverySeconds, fuelUse, buildTime, redeployCostsXp, bondMinutes, timekeeping)
 - [x] Hostile mobs rarely drop a Grudge (2%, killed by a player or ship)
 
 ## 7. Assets to reuse

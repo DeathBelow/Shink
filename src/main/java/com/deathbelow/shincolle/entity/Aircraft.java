@@ -50,6 +50,11 @@ public class Aircraft extends PathfinderMob {
         return bomber;
     }
 
+    /** What this plane is attacking (null when flying home). */
+    public LivingEntity getTargetEntity() {
+        return returning ? null : target;
+    }
+
     public ShipEntity getHost() {
         if (host == null && hostId != null && this.level() instanceof ServerLevel server
                 && server.getEntity(hostId) instanceof ShipEntity s) {
@@ -90,6 +95,22 @@ public class Aircraft extends PathfinderMob {
         }
         if (cooldown > 0) {
             cooldown--;
+        }
+        // Fighters intercept enemy planes near them first.
+        if (!bomber && !returning && ammo > 0 && this.tickCount % 10 == 0 && !(target instanceof Aircraft a && a.isAlive())) {
+            Aircraft enemy = null;
+            double best = 16.0 * 16.0;
+            for (Aircraft a : level.getEntitiesOfClass(Aircraft.class, this.getBoundingBox().inflate(16.0),
+                    a -> a != this && a.isAlive() && a.getHost() != null && !h.isFriendlyTo(a))) {
+                double d = this.distanceToSqr(a);
+                if (d < best) {
+                    best = d;
+                    enemy = a;
+                }
+            }
+            if (enemy != null) {
+                target = enemy;
+            }
         }
         if (!returning && (target == null || !target.isAlive() || h.isFriendlyTo(target))) {
             LivingEntity next = h.getTarget();
@@ -155,7 +176,7 @@ public class Aircraft extends PathfinderMob {
         LightShell shell = new LightShell(ModEntities.LIGHT_SHELL.get(), level);
         shell.setOwner(h);
         shell.setPos(getX(), getY(), getZ());
-        shell.fireAt(target, damage, this.random.nextFloat() < h.getHitChance(), false, 0);
+        shell.fireAt(target, damage, this.random.nextFloat() < h.getHitChance(target), false, 0);
         level.addFreshEntity(shell);
         this.playSound(com.deathbelow.shincolle.ModSounds.FIRE_LIGHT.get(), 0.5F, 1.4F);
         ammo--;

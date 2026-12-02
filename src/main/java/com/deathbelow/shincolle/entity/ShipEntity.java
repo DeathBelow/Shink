@@ -323,6 +323,12 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return stats().attackRange() + equipStats.range();
     }
 
+    /** Hit chance against this target: anti-air gear helps against planes. */
+    public float getHitChance(LivingEntity target) {
+        float aa = target instanceof Aircraft ? equipStats.antiAir() * 0.03F : 0F;
+        return Mth.clamp(getHitChance() + aa, 0.05F, 1.0F);
+    }
+
     public float getHitChance() {
         float night = hasSearchlight && getTarget() != null && inTheDark(getTarget()) ? SEARCHLIGHT_ACCURACY : 0F;
         return Mth.clamp(HIT_CHANCE + equipStats.accuracy() + formation().accuracy() + night, 0.05F, 1.0F);
@@ -454,8 +460,17 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             if (camo != isCamouflaged()) {
                 this.entityData.set(DATA_CAMO, camo);
             }
-            if (stats().carrier() && this.tickCount % 80 == 0 && this.isAlive()) {
-                restockAircraft();
+            if (stats().carrier() && this.isAlive()) {
+                if (--planeRecovery <= 0) {
+                    planeRecovery = (int) (com.deathbelow.shincolle.ShinColleConfig.get(com.deathbelow.shincolle.ShinColleConfig.PLANE_RECOVERY) * 20
+                            / (1.0F + Math.max(0F, equipStats.fireRate()))) + 20;
+                    restockAircraft();
+                } else if (this.tickCount % 80 == 0) {
+                    clampAircraft();
+                }
+            }
+            if (this.tickCount % 20 == 0 && this.isAlive()) {
+                engagePlanes();
             }
             if (this.isTame() && !this.isWild()) {
                 // Grudge burns while she moves, and while she fights as a turret.
@@ -900,7 +915,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             shell.setOwner(this);
             shell.setSalvo(salvo);
             shell.setPos(this.getX() + look.x * 0.5, this.getEyeY() - 0.15, this.getZ() + look.z * 0.5);
-            boolean hit = this.random.nextFloat() < getHitChance();
+            boolean hit = this.random.nextFloat() < getHitChance(target);
             shell.fireAt(target, damage, hit, stats().heavyGuns(), (i - (shots - 1) / 2.0) * 0.25);
             server.addFreshEntity(shell);
         }
@@ -1625,6 +1640,47 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             this.entityData.set(DATA_AIR_B, Math.min(maxBombers(), getBombersReady() + 1));
         } else {
             this.entityData.set(DATA_AIR_F, Math.min(maxFighters(), getFightersReady() + 1));
+        }
+    }
+
+    /** Ticks until the next lost plane is replaced (shot-down planes are a real loss). */
+    private int planeRecovery = 200;
+
+    /**
+     * Anti-air: a ship with anti-air gear turns her guns on enemy planes in range before anything else,
+     * and any ship being strafed or bombed fires back at the planes.
+     */
+    private void engagePlanes() {
+        if (isPassive() || !canFight() || (this.isTame() && !isOnsight() && getTarget() == null)) {
+            return;
+        }
+        if (getTarget() instanceof Aircraft a && a.isAlive()) {
+            return;
+        }
+        boolean aa = equipStats.antiAir() > 0;
+        double range = aa ? getAttackRange() : 8.0;
+        Aircraft nearest = null;
+        double best = range * range;
+        for (Aircraft a : this.level().getEntitiesOfClass(Aircraft.class, this.getBoundingBox().inflate(range),
+                a -> a.isAlive() && !isFriendlyTo(a) && a.getHost() != null)) {
+            double d = this.distanceToSqr(a);
+            if (d < best && this.hasLineOfSight(a)) {
+                best = d;
+                nearest = a;
+            }
+        }
+        if (nearest != null && (aa || getTarget() == null || nearest.getTargetEntity() == this)) {
+            this.setTarget(nearest);
+        }
+    }
+
+    /** Too many planes after losing gear: put the extras away. */
+    private void clampAircraft() {
+        if (getFightersReady() > maxFighters()) {
+            this.entityData.set(DATA_AIR_F, maxFighters());
+        }
+        if (getBombersReady() > maxBombers()) {
+            this.entityData.set(DATA_AIR_B, maxBombers());
         }
     }
 

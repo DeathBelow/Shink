@@ -63,7 +63,7 @@ public class LightShell extends Projectile {
         Vec3 aim = new Vec3(target.getX(), target.getY(0.55), target.getZ());
         int t = (int) Math.ceil(aim.distanceTo(from) / SPEED);
         Vec3 move = target.getDeltaMovement();
-        aim = aim.add(move.x * t, 0, move.z * t);
+        aim = aim.add(move.x * t, target instanceof Aircraft ? move.y * t : 0, move.z * t); // planes: lead in 3D
         Vec3 dir = aim.subtract(from);
         Vec3 side = new Vec3(-dir.z, 0, dir.x).normalize();
         if (!hit) {
