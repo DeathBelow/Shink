@@ -210,11 +210,6 @@ public class Aircraft extends PathfinderMob {
         return false;
     }
 
-    @Override
-    protected boolean shouldDespawnInPeaceful() {
-        return false;
-    }
-
     /** Planes of the four looks; the type decides fighter or bomber. */
     public static Aircraft fighter(EntityType<? extends Aircraft> type, Level level) {
         return new Aircraft(type, level, false);
