@@ -285,6 +285,7 @@
   "tooltip.shincolle.scepter.guard": "Guarding at %s, %s, %s",
   "gui.shincolle.fleet.leave": "Leave fleet",
   "tooltip.shincolle.scepter.name": "Fleet name: %s",
+  "message.shincolle.ship.untamed": "%s eyes you warily. Something sweet might win her over (combat ration)",
   "message.shincolle.ship.busy": "%s is busy with %s",
   "combat.shincolle.crit": "Critical!",
   "combat.shincolle.dodge": "Dodge!",

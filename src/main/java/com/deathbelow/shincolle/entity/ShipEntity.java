@@ -1564,6 +1564,19 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (held.getItem() instanceof com.deathbelow.shincolle.item.CommandScepterItem) {
             return InteractionResult.PASS; // the scepter handles ships itself (add to / remove from the fleet)
         }
+        if (!this.isTame() && !this.isWild() && ModItems.rationMorale(held) > 0) {
+            // A fresh ship is won over with something sweet: whoever offers her a combat ration becomes her admiral.
+            if (!this.level().isClientSide()) {
+                this.tame(player);
+                eat(ModItems.rationMorale(held));
+                this.level().broadcastEntityEvent(this, (byte) 7); // heart particles
+                emote(com.deathbelow.shincolle.ModParticles.HEART, true);
+                if (!player.getAbilities().instabuild) {
+                    held.shrink(1);
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (this.isTame() && this.isOwnedBy(player) && !this.isWild()) {
             if (held.getItem() == ModItems.MARRIAGE_RING.get()) {
                 return useRing(player, held);
@@ -1656,8 +1669,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             return InteractionResult.SUCCESS;
         }
         if (!this.isTame()) {
-            this.tame(player);
-            this.level().broadcastEntityEvent(this, (byte) 7); // heart particles
+            emote(com.deathbelow.shincolle.ModParticles.QUESTION, false);
+            com.deathbelow.shincolle.item.Msg.bar(player, Component.translatable("message.shincolle.ship.untamed", getDisplayName()));
         } else if (this.isOwnedBy(player)) {
             if (player.isShiftKeyDown()) {
                 toggleSitting();
@@ -2159,16 +2172,6 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_MORALE, MORALE_MAX);
     }
 
-    /** New ship joins your fleet with a starting supply. */
-    @Override
-    public void tame(Player player) {
-        super.tame(player);
-        if (getAmmo() == 0 && getHeavyAmmo() == 0 && getFuel() == 0) {
-            this.entityData.set(DATA_AMMO, START_SHOTS_LIGHT);
-            this.entityData.set(DATA_HEAVY_AMMO, START_SHOTS_HEAVY);
-            this.entityData.set(DATA_FUEL, START_FUEL);
-        }
-    }
 
     // ------------------------------------------------------------------ ship-screen settings
 
@@ -2256,6 +2259,12 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             // Rarely a bigger one: large 5%, boss 0.8%, huge boss 0.2%.
             float r = this.random.nextFloat();
             setSize(r < 0.002F ? 3 : r < 0.01F ? 2 : r < 0.06F ? 1 : 0);
+        } else if (reason == EntitySpawnReason.SPAWN_ITEM_USE || reason == EntitySpawnReason.DISPENSER) {
+            // Hatched from an egg: no ammo, no grudge, no spirit. You gather the materials to awaken her.
+            this.entityData.set(DATA_AMMO, 0);
+            this.entityData.set(DATA_HEAVY_AMMO, 0);
+            this.entityData.set(DATA_FUEL, 0);
+            this.entityData.set(DATA_MORALE, 0);
         }
         return super.finalizeSpawn(level, difficulty, reason, data);
     }
