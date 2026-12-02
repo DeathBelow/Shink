@@ -99,6 +99,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Boolean> DATA_TURRET = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_MORALE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_FORMATION = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    /** Fleet (Command Scepter) she belongs to: its id and name; empty = none. A ship is in at most one fleet. */
+    private static final EntityDataAccessor<String> DATA_FLEET_ID = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> DATA_FLEET_NAME = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
     private static final Identifier FORMATION_SPEED_ID = Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, "formation");
     // Fleet orders (from the Command Scepter): place in the formation, and a guard point instead of following.
     private int formationSlot = -1;
@@ -402,6 +405,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_TURRET, true);
         builder.define(DATA_MORALE, MORALE_START);
         builder.define(DATA_FORMATION, 0);
+        builder.define(DATA_FLEET_ID, "");
+        builder.define(DATA_FLEET_NAME, "");
         builder.define(DATA_FUEL, 0);
     }
 
@@ -485,6 +490,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putBoolean("ShipTurret", isTurretMode());
         out.putInt("ShipMorale", getMorale());
         out.putInt("ShipFormation", getFormationId());
+        out.putString("ShipFleetId", getFleetId());
+        out.putString("ShipFleetName", getFleetName());
         out.putInt("ShipFormationSlot", formationSlot);
         if (guardPos != null) {
             out.putInt("ShipGuardX", guardPos.getX());
@@ -533,6 +540,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_TURRET, in.getBooleanOr("ShipTurret", true));
         this.entityData.set(DATA_MORALE, in.getIntOr("ShipMorale", MORALE_START));
         this.entityData.set(DATA_FORMATION, in.getIntOr("ShipFormation", 0));
+        this.entityData.set(DATA_FLEET_ID, in.getStringOr("ShipFleetId", ""));
+        this.entityData.set(DATA_FLEET_NAME, in.getStringOr("ShipFleetName", ""));
         formationSlot = in.getIntOr("ShipFormationSlot", -1);
         guardPos = in.getInt("ShipGuardY").isPresent()
                 ? new BlockPos(in.getIntOr("ShipGuardX", 0), in.getIntOr("ShipGuardY", 0), in.getIntOr("ShipGuardZ", 0)) : null;
@@ -960,6 +969,30 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     public void setFormation(int formation, int slot) {
         this.entityData.set(DATA_FORMATION, formation);
         this.formationSlot = formation > 0 ? slot : -1;
+    }
+
+    public String getFleetId() {
+        return this.entityData.get(DATA_FLEET_ID);
+    }
+
+    public String getFleetName() {
+        return this.entityData.get(DATA_FLEET_NAME);
+    }
+
+    public boolean inFleet() {
+        return !getFleetId().isEmpty();
+    }
+
+    public void setFleet(String id, String name) {
+        this.entityData.set(DATA_FLEET_ID, id);
+        this.entityData.set(DATA_FLEET_NAME, name);
+    }
+
+    /** Leave her fleet: no formation, no guard order; she follows you again. */
+    public void leaveFleet() {
+        setFleet("", "");
+        setFormation(0, -1);
+        setGuard(null, 0);
     }
 
     public BlockPos getGuardPos() {

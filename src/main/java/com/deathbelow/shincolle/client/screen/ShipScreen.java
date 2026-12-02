@@ -103,6 +103,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         statusWidgets.add(addRenderableWidget(new CheckRow(x, y, ShipMenu.BUTTON_SIT, "gui.shincolle.sit", ship::isInSittingPose)));
         statusWidgets.add(addRenderableWidget(new CheckRow(x, y + 14, ShipMenu.BUTTON_TURRET, "gui.shincolle.turret", ship::isTurretMode)));
         statusWidgets.add(addRenderableWidget(new FlatButton(x, y + 30, ShipMenu.BUTTON_RESUPPLY, "gui.shincolle.resupply")));
+        statusWidgets.add(addRenderableWidget(new FleetRow(x, y + 48)));
         // Combat
         combatWidgets.add(addRenderableWidget(new CheckRow(x, y, ShipMenu.BUTTON_COMBAT, "gui.shincolle.combat", () -> !ship.isPassive())));
         combatWidgets.add(addRenderableWidget(new CheckRow(x, y + 14, ShipMenu.BUTTON_LIGHT, "gui.shincolle.use_light", ship::usesLightGuns)));
@@ -313,6 +314,47 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         public void onClick(MouseButtonEvent event, boolean doubleClick) {
             statsPage = (statsPage + 1) % PAGES;
             ShipScreen.this.setFocused(null);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
+    }
+
+    /**
+     * Her fleet, if she's in one (added with a Command Scepter): the fleet's name, and click to leave it
+     * (also the way out if that scepter is lost).
+     */
+    private class FleetRow extends AbstractWidget {
+        FleetRow(int x, int y) {
+            super(x, y, OPT_W, 24, Component.translatable("gui.shincolle.fleet.leave"));
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float pt) {
+            ShipEntity ship = menu.getShip();
+            if (!ship.inFleet()) {
+                return;
+            }
+            String name = ship.getFleetName();
+            while (font.width(name) > width && name.length() > 1) {
+                name = name.substring(0, name.length() - 1);
+            }
+            g.text(font, Component.translatable("gui.shincolle.fleet"), getX(), getY(), TEXT, false);
+            g.text(font, name, getX(), getY() + 10, 0xFF305080, false);
+            if (isHovered()) {
+                g.fill(getX() - 1, getY() - 1, getX() + width, getY() + height - 3, 0x20000000);
+                g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.shincolle.fleet.tip", ship.getFleetName()), 180),
+                        mouseX, mouseY);
+            }
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            if (menu.getShip().inFleet()) {
+                click(ShipMenu.BUTTON_LEAVE_FLEET);
+            }
         }
 
         @Override

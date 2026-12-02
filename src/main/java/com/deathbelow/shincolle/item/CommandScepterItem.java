@@ -33,7 +33,8 @@ import net.minecraft.world.level.Level;
  *   <li>Right-click the air: the fleet follows you again.</li>
  *   <li>Sneak + right-click: next formation (needs 3+ ships).</li>
  * </ul>
- * The fleet is stored on the scepter itself.
+ * The fleet is stored on the scepter itself. A ship belongs to at most one scepter's fleet; she shows it in her
+ * screen and can leave it there.
  */
 public class CommandScepterItem extends Item {
     public CommandScepterItem(Properties properties) {
@@ -73,6 +74,45 @@ public class CommandScepterItem extends Item {
         return out;
     }
 
+    /** This scepter's fleet id (created on first use). */
+    public static String fleetId(ItemStack stack) {
+        CompoundTag tag = data(stack);
+        String id = tag.getStringOr("FleetId", "");
+        if (id.isEmpty()) {
+            id = UUID.randomUUID().toString();
+            tag.putString("FleetId", id);
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        }
+        return id;
+    }
+
+    /** Shown in the ships' screens: the scepter's custom name (anvil), or "Fleet" + a short code. */
+    public static String fleetName(ItemStack stack) {
+        Component custom = stack.get(DataComponents.CUSTOM_NAME);
+        return custom != null ? custom.getString() : "Fleet " + fleetId(stack).substring(0, 4).toUpperCase();
+    }
+
+    /** Guard point of this fleet, or null. */
+    public static BlockPos guardPos(ItemStack stack) {
+        CompoundTag tag = data(stack);
+        return tag.getInt("GuardY").isPresent()
+                ? new BlockPos(tag.getIntOr("GuardX", 0), tag.getIntOr("GuardY", 0), tag.getIntOr("GuardZ", 0)) : null;
+    }
+
+    private static void setGuardData(ItemStack stack, BlockPos pos) {
+        CompoundTag tag = data(stack);
+        if (pos == null) {
+            tag.remove("GuardX");
+            tag.remove("GuardY");
+            tag.remove("GuardZ");
+        } else {
+            tag.putInt("GuardX", pos.getX());
+            tag.putInt("GuardY", pos.getY());
+            tag.putInt("GuardZ", pos.getZ());
+        }
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+    }
+
     public static int formation(ItemStack stack) {
         return data(stack).getIntOr("Formation", 0);
     }
@@ -89,14 +129,35 @@ public class CommandScepterItem extends Item {
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
-    /** Fleet ships that are loaded in this level and still yours. */
+    /**
+     * Fleet ships that are loaded in this level and still yours. Ships that left this fleet
+     * (Leave fleet in their screen) are dropped from the scepter's list.
+     */
     private static List<ShipEntity> members(ServerLevel level, Player player, ItemStack stack) {
+        String fid = fleetId(stack);
+        String fname = fleetName(stack);
+        List<UUID> ids = fleet(stack);
+        List<String> names = names(stack);
         List<ShipEntity> out = new ArrayList<>();
-        for (UUID id : fleet(stack)) {
-            Entity e = level.getEntity(id);
-            if (e instanceof ShipEntity ship && ship.isAlive() && ship.isOwnedBy(player)) {
-                out.add(ship);
+        boolean pruned = false;
+        for (int i = ids.size() - 1; i >= 0; i--) {
+            Entity e = level.getEntity(ids.get(i));
+            if (e instanceof ShipEntity ship && ship.isAlive()) {
+                if (!fid.equals(ship.getFleetId()) || !ship.isOwnedBy(player)) {
+                    ids.remove(i);
+                    if (i < names.size()) {
+                        names.remove(i);
+                    }
+                    pruned = true;
+                    continue;
+                }
+                ship.setFleet(fid, fname); // keeps the name current after an anvil rename
+                out.add(0, ship);
             }
+        }
+        if (pruned) {
+            save(stack, ids, names, formation(stack));
+            applyFormation(level, player, stack);
         }
         return out;
     }
@@ -129,6 +190,13 @@ public class CommandScepterItem extends Item {
         // Work on the real stack (in creative the game hands us a copy).
         ItemStack stack = player.getItemInHand(hand);
         if (target instanceof ShipEntity ship && ship.isOwnedBy(player)) {
+            members(level, player, stack); // drop ships that left
+            String fid = fleetId(stack);
+            if (ship.inFleet() && !fid.equals(ship.getFleetId())) {
+                say(player, Component.translatable("message.shincolle.fleet.other", ship.getDisplayName(), ship.getFleetName())
+                        .withStyle(ChatFormatting.RED));
+                return InteractionResult.FAIL;
+            }
             List<UUID> ids = fleet(stack);
             List<String> names = names(stack);
             int idx = ids.indexOf(ship.getUUID());
@@ -137,8 +205,7 @@ public class CommandScepterItem extends Item {
                 if (idx < names.size()) {
                     names.remove(idx);
                 }
-                ship.setFormation(0, -1);
-                ship.setGuard(null, 0);
+                ship.leaveFleet();
                 say(player, Component.translatable("message.shincolle.fleet.removed", ship.getDisplayName(), ids.size()));
             } else if (ids.size() >= Formation.MAX_SHIPS) {
                 say(player, Component.translatable("message.shincolle.fleet.full").withStyle(ChatFormatting.RED));
@@ -146,6 +213,7 @@ public class CommandScepterItem extends Item {
             } else {
                 ids.add(ship.getUUID());
                 names.add(ship.getDisplayName().getString());
+                ship.setFleet(fid, fleetName(stack));
                 say(player, Component.translatable("message.shincolle.fleet.added", ship.getDisplayName(), ids.size()));
             }
             save(stack, ids, names, formation(stack));
@@ -191,6 +259,7 @@ public class CommandScepterItem extends Item {
             s.setGuard(pos, player.getYRot());
             s.getNavigation().stop();
         }
+        setGuardData(stack, pos);
         say(player, Component.translatable("message.shincolle.fleet.guard", pos.getX(), pos.getY(), pos.getZ()));
         return InteractionResult.SUCCESS_SERVER;
     }
@@ -216,6 +285,7 @@ public class CommandScepterItem extends Item {
             s.setOrderedToSit(false);
             s.setInSittingPose(false);
         }
+        setGuardData(stack, null);
         say(player, Component.translatable("message.shincolle.fleet.follow"));
         return InteractionResult.SUCCESS_SERVER;
     }

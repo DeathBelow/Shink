@@ -278,5 +278,10 @@
   "tooltip.shincolle.scepter.help3": "Right-click a mob: attack it",
   "tooltip.shincolle.scepter.help4": "Right-click the air: follow me",
   "tooltip.shincolle.scepter.help5": "Sneak + right-click: change formation (3+ ships)",
-  "gui.shincolle.stat.formation.tip": "Her fleet's formation (set with the Wo-Class Command Scepter). Line Ahead: +30% damage. Double Line: balanced, accurate. Diamond: anti-air and defense. Echelon: speed and evasion. Line Abreast: anti-sub and defense."
+  "gui.shincolle.stat.formation.tip": "Her fleet's formation (set with the Wo-Class Command Scepter). Line Ahead: +30% damage. Double Line: balanced, accurate. Diamond: anti-air and defense. Echelon: speed and evasion. Line Abreast: anti-sub and defense.",
+  "gui.shincolle.fleet": "Fleet:",
+  "gui.shincolle.fleet.none": "Not in a fleet",
+  "gui.shincolle.fleet.tip": "In fleet \"%s\" (Command Scepter). Click to leave the fleet. Also the way out if that scepter is lost.",
+  "message.shincolle.fleet.other": "%s is already in fleet \"%s\". Remove her with that scepter, or use Leave fleet in her screen.",
+  "tooltip.shincolle.scepter.guard": "Guarding at %s, %s, %s"
 }

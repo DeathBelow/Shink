@@ -23,6 +23,11 @@ public final class EquipTooltip {
             for (String n : names) {
                 t.add(Component.literal("  " + n).withStyle(ChatFormatting.WHITE));
             }
+            var guard = com.deathbelow.shincolle.item.CommandScepterItem.guardPos(stack);
+            if (guard != null) {
+                t.add(Component.translatable("tooltip.shincolle.scepter.guard", guard.getX(), guard.getY(), guard.getZ())
+                        .withStyle(ChatFormatting.YELLOW));
+            }
             for (int i = 1; i <= 5; i++) {
                 t.add(Component.translatable("tooltip.shincolle.scepter.help" + i).withStyle(ChatFormatting.DARK_GRAY));
             }
