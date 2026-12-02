@@ -104,18 +104,18 @@ public final class ShinColleClient {
         event.registerEntityRenderer(ModEntities.DESTROYER_NI.get(), ctx -> new ShipRenderer<>(ctx,
                 new DestroyerNiModel(ctx.bakeLayer(ModModelLayers.DESTROYER_NI)), "destroyer_ni", 0.6F));
         event.registerEntityRenderer(ModEntities.KIRISHIMA.get(), ctx -> new ShipRenderer<>(ctx,
-                new com.deathbelow.shincolle.client.model.HumanoidShipModel(ctx.bakeLayer(ModModelLayers.KIRISHIMA), 0.45F, 1.79F), "kirishima", 0.5F));
+                new com.deathbelow.shincolle.client.model.HumanoidShipModel(ctx.bakeLayer(ModModelLayers.KIRISHIMA), 0.45F, 1.79F).poses(com.deathbelow.shincolle.client.model.Poses::sitKirishima, com.deathbelow.shincolle.client.model.Poses.SITKIRISHIMA_OFFSET, com.deathbelow.shincolle.client.model.Poses::deadKirishima, com.deathbelow.shincolle.client.model.Poses.DEADKIRISHIMA_OFFSET), "kirishima", 0.5F));
         event.registerEntityRenderer(ModEntities.CARRIER_WO.get(), ctx -> new ShipRenderer<>(ctx,
                 new com.deathbelow.shincolle.client.model.WoModel(ctx.bakeLayer(ModModelLayers.CARRIER_WO)), "carrier_wo", 0.5F));
         event.registerEntityRenderer(ModEntities.CARRIER_AKAGI.get(), ctx -> new ShipRenderer<>(ctx,
-                new com.deathbelow.shincolle.client.model.CarrierModel(ctx.bakeLayer(ModModelLayers.CARRIER_AKAGI)), "carrier_akagi", 0.5F));
+                new com.deathbelow.shincolle.client.model.CarrierModel(ctx.bakeLayer(ModModelLayers.CARRIER_AKAGI)).poses(com.deathbelow.shincolle.client.model.Poses::sitAkagi, com.deathbelow.shincolle.client.model.Poses.SITAKAGI_OFFSET, com.deathbelow.shincolle.client.model.Poses::deadAkagi, com.deathbelow.shincolle.client.model.Poses.DEADAKAGI_OFFSET), "carrier_akagi", 0.5F));
         event.registerEntityRenderer(ModEntities.CARRIER_KAGA.get(), ctx -> new ShipRenderer<>(ctx,
-                new com.deathbelow.shincolle.client.model.CarrierModel(ctx.bakeLayer(ModModelLayers.CARRIER_KAGA)), "carrier_kaga", 0.5F));
+                new com.deathbelow.shincolle.client.model.CarrierModel(ctx.bakeLayer(ModModelLayers.CARRIER_KAGA)).poses(com.deathbelow.shincolle.client.model.Poses::sitKaga, com.deathbelow.shincolle.client.model.Poses.SITKAGA_OFFSET, com.deathbelow.shincolle.client.model.Poses::deadKaga, com.deathbelow.shincolle.client.model.Poses.DEADKAGA_OFFSET), "carrier_kaga", 0.5F));
         event.registerEntityRenderer(ModEntities.SUBMARINE_KA.get(), ctx -> new ShipRenderer<>(ctx,
                 new com.deathbelow.shincolle.client.model.SubmarineModel(ctx.bakeLayer(ModModelLayers.SUBMARINE_KA), 0.47F, 1.78F, 0.5F,
-                        "body_main1", "butt1", "boob_l", "boob_r"), "submarine_ka", 0.4F));
+                        "body_main1", "butt1", "boob_l", "boob_r").poses(com.deathbelow.shincolle.client.model.Poses::sitKa, com.deathbelow.shincolle.client.model.Poses.SITKA_OFFSET, com.deathbelow.shincolle.client.model.Poses::deadKa, com.deathbelow.shincolle.client.model.Poses.DEADKA_OFFSET), "submarine_ka", 0.4F));
         event.registerEntityRenderer(ModEntities.SUBMARINE_RO500.get(), ctx -> new ShipRenderer<>(ctx,
-                new com.deathbelow.shincolle.client.model.SubmarineModel(ctx.bakeLayer(ModModelLayers.SUBMARINE_RO500), 0.36F, 2.86F, 0.52F, "flower_base"),
+                new com.deathbelow.shincolle.client.model.SubmarineModel(ctx.bakeLayer(ModModelLayers.SUBMARINE_RO500), 0.36F, 2.86F, 0.52F, "flower_base").poses(com.deathbelow.shincolle.client.model.Poses::sitRo, com.deathbelow.shincolle.client.model.Poses.SITRO_OFFSET, com.deathbelow.shincolle.client.model.Poses::deadRo, com.deathbelow.shincolle.client.model.Poses.DEADRO_OFFSET),
                 "submarine_ro500", 0.4F));
         event.registerEntityRenderer(ModEntities.AIRCRAFT_ABYSS.get(), ctx -> new com.deathbelow.shincolle.client.renderer.AircraftRenderer(ctx,
                 new com.deathbelow.shincolle.client.model.AircraftModel(ctx.bakeLayer(ModModelLayers.AIRCRAFT_ABYSS), 0.5F, 2.5F), "aircraft_abyss"));

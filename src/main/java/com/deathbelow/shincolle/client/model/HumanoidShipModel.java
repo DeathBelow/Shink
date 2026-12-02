@@ -58,6 +58,10 @@ public class HumanoidShipModel extends ShipModel {
      * Returns the extra downward offset like {@link #sitPose}. Generic fallback; ships override with their original pose.
      */
     protected float exhaustedPose(ShipRenderState state) {
+        if (deadFn != null) {
+            deadFn.accept(this);
+            return deadOffset;
+        }
         body.xRot = 1.4F;
         rot(armLeft, -2.8F, 0F, 0.7F);
         rot(armRight, -2.8F, 0F, -0.7F);
@@ -71,6 +75,10 @@ public class HumanoidShipModel extends ShipModel {
      * Generic fallback; ships with an original sit pose override this.
      */
     protected float sitPose(ShipRenderState state) {
+        if (sitFn != null) {
+            sitFn.accept(this);
+            return sitOffset;
+        }
         legLeft.xRot = -1.45F;
         legRight.xRot = -1.45F;
         legLeft.yRot = -0.15F;
@@ -93,6 +101,65 @@ public class HumanoidShipModel extends ShipModel {
         float breathe = Mth.cos(state.ageInTicks * 0.08F) * 0.02F;
         armLeft.zRot -= breathe;
         armRight.zRot += breathe;
+    }
+
+    // ------------------------------------------------------------------ ported poses (tools/convert_pose.py)
+
+    private java.util.function.Consumer<HumanoidShipModel> sitFn, deadFn;
+    private float sitOffset, deadOffset;
+    private final java.util.Map<String, ModelPart> named = new java.util.HashMap<>();
+
+    /** Use the original model's sit and out-of-fuel poses (see {@link Poses}); each returns its ground offset. */
+    public HumanoidShipModel poses(java.util.function.Consumer<HumanoidShipModel> sit, float sitOff,
+                                   java.util.function.Consumer<HumanoidShipModel> dead, float deadOff) {
+        this.sitFn = sit;
+        this.sitOffset = sitOff;
+        this.deadFn = dead;
+        this.deadOffset = deadOff;
+        return this;
+    }
+
+    /** Named part, or null when this model doesn't have it (the original had a few extra bits). */
+    private ModelPart named(String name) {
+        return named.computeIfAbsent(name, n -> {
+            try { return part(n); } catch (IllegalStateException e) { return null; }
+        });
+    }
+
+    public void rotSet(String name, char axis, float v) {
+        ModelPart p = named(name);
+        if (p == null) return;
+        switch (axis) { case 'x' -> p.xRot = v; case 'y' -> p.yRot = v; default -> p.zRot = v; }
+    }
+
+    public void rotAdd(String name, char axis, float v) {
+        ModelPart p = named(name);
+        if (p == null) return;
+        switch (axis) { case 'x' -> p.xRot += v; case 'y' -> p.yRot += v; default -> p.zRot += v; }
+    }
+
+    public void rotMul(String name, char axis, float v) {
+        ModelPart p = named(name);
+        if (p == null) return;
+        switch (axis) { case 'x' -> p.xRot *= v; case 'y' -> p.yRot *= v; default -> p.zRot *= v; }
+    }
+
+    /** Original offsetX/Y/Z = v (blocks, on top of the pivot). */
+    public void offSet(String name, char axis, float v) {
+        ModelPart p = named(name);
+        if (p == null) return;
+        net.minecraft.client.model.geom.PartPose init = p.getInitialPose();
+        switch (axis) {
+            case 'x' -> p.x = init.x() + v * 16.0F;
+            case 'y' -> p.y = init.y() + v * 16.0F;
+            default -> p.z = init.z() + v * 16.0F;
+        }
+    }
+
+    public void offAdd(String name, char axis, float v) {
+        ModelPart p = named(name);
+        if (p == null) return;
+        switch (axis) { case 'x' -> p.x += v * 16.0F; case 'y' -> p.y += v * 16.0F; default -> p.z += v * 16.0F; }
     }
 
     /** Old ModelRenderer.offsetX/Y/Z were in blocks; modern parts use pixels. */

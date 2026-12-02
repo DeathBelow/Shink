@@ -13,6 +13,7 @@ public class KongouModel extends HumanoidShipModel {
     private final ModelPart armLeft, armLeft2, armRight, armRight2, legLeft, legLeft2, legRight, legRight2;
     private final ModelPart ahoke0, ahoke1, ahoke2, ahoke3, ahoke4, boobL, boobR, clothB01;
     private final ModelPart equipBase;
+    private boolean hideEquip;
     private final ModelPart c2a1, c2a2, c2a3, c2b1, c2b2, c2b3, c2c1, c2c2, c2c3, c2c4, c2c1b, c2c2b, c2c3b, c2c4b, ca03, ca03a;
 
     public KongouModel(ModelPart root) {
@@ -97,8 +98,9 @@ public class KongouModel extends HumanoidShipModel {
 
     @Override
     public void setupAnim(ShipRenderState state) {
+        hideEquip = false;
         super.setupAnim(state);
-        equipBase.visible = !state.noFuel;
+        equipBase.visible = !state.noFuel && !hideEquip;
     }
 
     /** Original ModelBBKongou.applyNormalPose: idle sway of hair, ahoge and the cloth chain, walk swing. */
@@ -163,7 +165,9 @@ public class KongouModel extends HumanoidShipModel {
 
     @Override
     protected float sitPose(ShipRenderState state) {
-        return ((int) state.ageInTicks + state.poseSeed) % 512 > 256 ? kneel() : sit();
+        // Original: cross-legged, then hugging her knees, or leaning far back when bored.
+        int phase = (((int) state.ageInTicks + state.poseSeed) % 768) / 256;
+        return phase == 0 ? sit() : phase == 1 ? kneel() : leanBack();
     }
 
     /** Sitting cross-legged; original height is correct (the back cloth rests on the ground). */
@@ -228,6 +232,22 @@ public class KongouModel extends HumanoidShipModel {
         legRight2.xRot = 2.75F;
         legRight2.zRot = -0.02F;
         offset(legRight2, 0, 0, 0.37F);
-        return 1.69F; // hugging her knees: hips on the ground (each pose has its own contact point)
+        return 1.158F; // lowest point on the ground (tools/convert_pose.py; 1.69 sank the legs)
+    }
+
+    /** Original bored sit: leaning far back on her hands, legs out. */
+    private float leanBack() {
+        rot(head, -0.35F, 0F, head.zRot);
+        body.xRot = -1.6F;
+        rot(armLeft, 3.0F, 0F, 0.7F);
+        rot(armRight, 3.0F, 0F, -0.7F);
+        armLeft2.xRot = 0F;
+        armRight2.xRot = 0F;
+        rot(legLeft, -0.2F, 0F, -0.1F);
+        legLeft2.xRot = 0F;
+        rot(legRight, -0.2F, 0F, 0.1F);
+        legRight2.xRot = 0F;
+        hideEquip = true;
+        return 0.668F;
     }
 }
