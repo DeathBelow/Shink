@@ -2430,10 +2430,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         // Other monsters can't spawn on open water, so without limits abyssals would take
         // nearly the whole monster cap over the ocean.
-        if (random.nextInt(4) != 0) {
+        if (random.nextInt(100) >= com.deathbelow.shincolle.ShinColleConfig.get(com.deathbelow.shincolle.ShinColleConfig.SPAWN_CHANCE)) {
             return false;
         }
-        return level.getEntitiesOfClass(ShipEntity.class, new AABB(pos).inflate(64.0), ShipEntity::isWild).size() < 4;
+        return level.getEntitiesOfClass(ShipEntity.class, new AABB(pos).inflate(64.0), ShipEntity::isWild).size()
+                < com.deathbelow.shincolle.ShinColleConfig.get(com.deathbelow.shincolle.ShinColleConfig.SPAWN_MAX_NEARBY);
     }
 
     /**

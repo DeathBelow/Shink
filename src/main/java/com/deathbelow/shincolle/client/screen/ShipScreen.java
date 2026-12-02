@@ -244,8 +244,13 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         return Math.round(v * 100);
     }
 
-    private static int statY(int i) {
-        return 22 + i * 13;
+    /** Stats panel inside the frame: x 73..135, y 18..124. Rows are spread evenly and centered vertically. */
+    private static final int PANEL_TOP = 18, PANEL_H = 106, PANEL_TEXT_W = 57;
+
+    private int statY(int i) {
+        int n = Math.max(1, stats().size());
+        int step = Math.min(14, (PANEL_H - 12) / n);
+        return PANEL_TOP + (PANEL_H - ((n - 1) * step + 8)) / 2 + i * step;
     }
 
     @Override
@@ -259,7 +264,19 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         }
         List<Stat> list = stats();
         for (int i = 0; i < list.size(); i++) {
-            g.text(font, list.get(i).text(), STATS_X, statY(i), list.get(i).color(), false);
+            Component text = list.get(i).text();
+            int w = font.width(text);
+            if (w <= PANEL_TEXT_W) {
+                g.text(font, text, STATS_X, statY(i), list.get(i).color(), false);
+            } else {
+                // Long values (big XP numbers) shrink to fit instead of running over the frame.
+                float k = PANEL_TEXT_W / (float) w;
+                g.pose().pushMatrix();
+                g.pose().translate(STATS_X, statY(i) + (1 - k) * 4);
+                g.pose().scale(k, k);
+                g.text(font, text, 0, 0, list.get(i).color(), false);
+                g.pose().popMatrix();
+            }
         }
     }
 
