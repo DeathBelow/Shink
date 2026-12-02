@@ -36,7 +36,7 @@ Done so far: Akatsuki, Hibiki, Ikazuchi, Inazuma, Kongou; abyssal Destroyers I, 
 - [~] Ownership / taming — claim by right-click done; owner paper / change owner TODO
 - [ ] Stats: HP, firepower (light/heavy/air), armor, attack speed, move speed, range, crit, double/triple hit, dodge, AA, ASW, regen, knockback resist
 - [~] Leveling + XP — XP from kills, cap 150, HP/damage growth done; training book TODO
-- [ ] Morale / emotion system + emotes
+- [x] Morale / emotion system + emotes (emotion bubbles: heart, sweat, ?, !, ..., anger, note, tears)
 - [x] Ammo & grudge (fuel) consumption — every ship carries light ammo and heavy ammo, fuel burn, hand-loading, cargo auto-restock
 - [~] Equipment — 6 slots on the ship screen; 29 small-build items (single/twin cannons, AA guns, torpedoes, armor, radar/sonar,
       shells, compass, flare, searchlight) with HP, firepower, defense, fire rate, speed (floored at 50%), range, crit, accuracy,
@@ -49,10 +49,10 @@ Done so far: Akatsuki, Hibiki, Ikazuchi, Inazuma, Kongou; abyssal Destroyers I, 
 - [ ] Teams + formations with formation buffs (`GuiFormation`)
 - [~] Combat AI — light guns (instant hit) + heavy shells (arcing, splash, own reload), each toggleable; aircraft, submarines, guarding, waypoints TODO; friendly-fire / line-of-fire check TODO
 - [~] Custom pathfinding — walk on water surface done; air movement TODO
-- [ ] Marriage ring, repair (bucket, Repair Goddess), modernization kit, combat rations / food
+- [x] Marriage ring (needs 100% bond), repair (bucket, Repair Goddess), modernization kit, combat rations / food
 - [ ] Chunk loading by ships
 - [ ] Timekeeping voice lines (hourly)
-- [ ] Ship tank (store ship as item), spawn eggs, Kaitai Hammer (dismantle)
+- [x] Ship Capsule (store ship as item), spawn eggs, Kaitai Hammer (dismantle)
 
 ## 4. Blocks & machines
 - [~] Small Shipyard — Ships / Equipment mode buttons (once or repeat), original roll rules; Kongou moves to Large Shipyard later
@@ -71,10 +71,10 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [~] Worldgen: polymetal ore [x] / seabed gravel [x], chest loot TODO
 - [~] Hostile ship spawning — wild Destroyer I-class on oceans (hostile, unclaimable, drops loot); more abyssal types TODO
 - [ ] Player capability "Teitoku" (admiral data, teams)
-- [ ] Commands: change owner, emotes, get ship, kill, ship attrs, clear drop, ship info, stop AI, update owner UID
+- [~] Commands: /shincolle ship <targets> info|refill|heal|level|bond|owner|free, /shincolle clearwild
 - [ ] Player skills (`ShipSkillHandler`)
 - [ ] ~20 custom particles (lasers, lightning, emotions, text, team markers…)
-- [ ] Config options
+- [x] Config options (spawnAbyssals, fuelUse, buildTime, redeployCostsXp, bondMinutes)
 
 ## 7. Assets to reuse
 - Textures, 174 sound files + `sounds.json`
@@ -103,15 +103,20 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
    back to the ship's own speed.
 
 ## 10. Later polish (noted during testing)
-- [ ] Floating combat text over targets (Dodge / Critical / Double Hit), like the original
+- [x] Floating combat text over targets (Dodge / Critical / Double Hit), like the original
 - [ ] Summoner ships: Shimakaze summons Rensouhou-chan turrets that fight alongside her
 - [ ] Hostile boss variants with bigger scale levels (original hostile ships came in sizes 0-3, bigger = boss bar, stronger)
 - [x] Low / out of ammo and fuel warnings from the ship (to the owner), only when she has nothing left to restock from
 - [x] Combat AI: keeps ~60% of her range, backs off, circles the target; sitting ships fire as turrets
-- [ ] Rethink instant-hit 85% shots: make light shots real projectiles that can hit whatever is in the way (user idea)
+- [x] Light shots are real projectiles that can hit whatever is in the way
 - [ ] Stats panel text placement fine-tuning
 - [ ] Revisit ocean spawn rates once more abyssal types exist
 - [ ] Heavy shell still lands past the target (arc tuning); a skeleton caught in the blast seemed to ignore the hit
 - [ ] Heavy shell: port the original ModelAbyssMissile + texture (currently shows the heavy ammo icon)
-- [ ] Ship name in the screen: gray with shadow is hard to read
+- [x] Ship name in the screen: dark, no shadow
 - [ ] Sit poses: Kongou leans back more in the original; one leg clips underground in the knees-up pose
+
+- [x] Carriers (Wo, Akagi, Kaga) with fighters/bombers; 19 aircraft equipment items
+- [x] Submarines (Ka, Ro-500): submerged on water, torpedoes, anti-sub needed
+- [ ] Carrier/sub original sit and out-of-fuel poses (Akagi, Kaga, Ka, Ro-500 use generic poses)
+- [ ] Shimakaze + Rensouhou-chan summons

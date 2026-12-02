@@ -2,7 +2,7 @@ package com.deathbelow.shincolle;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Per-world config: saves/<world>/serverconfig/shincolle-server.toml */
+/** Per-world settings (synced to players): found in the world's serverconfig folder. */
 public final class ShinColleConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.BooleanValue SPAWN_ABYSSALS;
