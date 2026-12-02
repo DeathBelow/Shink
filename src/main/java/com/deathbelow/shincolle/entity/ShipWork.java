@@ -15,7 +15,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemStack;
@@ -149,7 +148,6 @@ public final class ShipWork {
         }
         level.destroyBlock(best, false, ship);
         drops.forEach(d -> ship.getCargo().addItem(d));
-        ship.swing(InteractionHand.MAIN_HAND);
         ship.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(best));
         tool.hurtAndBreak(1, level, ship, item -> { });
         return STATE_WORKING;
@@ -176,7 +174,6 @@ public final class ShipWork {
             return STATE_CARGO_FULL;
         }
         catchList.forEach(i -> ship.getCargo().addItem(i));
-        ship.swing(InteractionHand.MAIN_HAND);
         level.sendParticles(ParticleTypes.SPLASH, water.getX() + 0.5, water.getY() + 1.0, water.getZ() + 0.5, 12, 0.3, 0.1, 0.3, 0.1);
         level.playSound(null, water, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.5F, 1.0F);
         rod.hurtAndBreak(1, level, ship, item -> { });
@@ -232,7 +229,6 @@ public final class ShipWork {
         }
         if (did) {
             furnace.setChanged();
-            ship.swing(InteractionHand.MAIN_HAND);
             return STATE_WORKING;
         }
         return furnace.getItem(0).isEmpty() && ship.getCargo().countItem(input.getItem()) == 0 ? STATE_NO_MATERIALS : STATE_WORKING;
@@ -314,7 +310,6 @@ public final class ShipWork {
         }
         insert(chest, result);
         chest.setChanged();
-        ship.swing(InteractionHand.MAIN_HAND);
         level.playSound(null, ship.blockPosition(), SoundEvents.UI_STONECUTTER_TAKE_RESULT, SoundSource.NEUTRAL, 0.4F, 1.3F);
         return STATE_WORKING;
     }

@@ -147,7 +147,7 @@ public abstract class ShipyardToolItem extends Item {
                 return null;
             }
             return Component.literal(t.getIntOr("CraftCount", 1) + " x ")
-                    .append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(key).getName());
+                    .append(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(key)).getHoverName());
         }
 
         public static int[] amounts(ItemStack stack) {
