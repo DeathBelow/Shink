@@ -1,0 +1,38 @@
+package com.deathbelow.shincolle;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** config/shincolle-common.toml */
+public final class ShinColleConfig {
+    public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.BooleanValue SPAWN_ABYSSALS;
+    public static final ModConfigSpec.DoubleValue FUEL_USE;
+    public static final ModConfigSpec.DoubleValue BUILD_TIME;
+    public static final ModConfigSpec.BooleanValue REDEPLOY_COSTS_XP;
+    public static final ModConfigSpec.IntValue BOND_MINUTES;
+
+    static {
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        SPAWN_ABYSSALS = b.comment("Wild abyssal ships spawn on the ocean.").define("spawnAbyssals", true);
+        FUEL_USE = b.comment("How fast ships burn grudge (1 = normal, 0 = never).").defineInRange("fuelUse", 1.0, 0.0, 10.0);
+        BUILD_TIME = b.comment("Shipyard build time multiplier (0.1 = ten times faster).").defineInRange("buildTime", 1.0, 0.01, 10.0);
+        REDEPLOY_COSTS_XP = b.comment("Redeploying a sunk ship from her shipwreck costs experience levels.").define("redeployCostsXp", true);
+        BOND_MINUTES = b.comment("Minutes near you for +1% bond.").defineInRange("bondMinutes", 2, 1, 60);
+        SPEC = b.build();
+    }
+
+    /** Safe before the config file has loaded (returns the default). */
+    public static double get(ModConfigSpec.DoubleValue v) {
+        return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    public static boolean get(ModConfigSpec.BooleanValue v) {
+        return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    public static int get(ModConfigSpec.IntValue v) {
+        return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    private ShinColleConfig() {}
+}

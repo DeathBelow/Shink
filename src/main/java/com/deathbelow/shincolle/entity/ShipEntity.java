@@ -294,6 +294,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     private int lastDodgeText = -100;
+    private double fuelDebt;
 
     /** Equipment evasion and defense. Damage that ignores armor (falling into the void, /kill...) ignores these too. */
     @Override
@@ -317,6 +318,15 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             return false;
         }
         boolean hurt = super.hurtServer(level, source, amount);
+        if (hurt && this.isTame() && this.isAlive()) {
+            if (source.getEntity() != null && source.getEntity() == this.getOwner()) {
+                emote(com.deathbelow.shincolle.ModParticles.ANGER, false);
+            } else if (this.getHealth() < this.getMaxHealth() * 0.25F) {
+                emote(com.deathbelow.shincolle.ModParticles.CRY, false);
+            } else if (this.getHealth() < this.getMaxHealth() * 0.5F) {
+                emote(com.deathbelow.shincolle.ModParticles.SWEAT, false);
+            }
+        }
         if (hurt && this.isTame()) {
             addMorale(-5);
         }
@@ -347,7 +357,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 // Grudge burns while she moves, and while she fights as a turret.
                 boolean turretFighting = getTarget() != null && getTarget().isAlive();
                 if ((!this.isInSittingPose() || turretFighting) && getFuel() > 0) {
-                    this.entityData.set(DATA_FUEL, getFuel() - 1);
+                    fuelDebt += com.deathbelow.shincolle.ShinColleConfig.get(com.deathbelow.shincolle.ShinColleConfig.FUEL_USE);
+                    int burn = (int) fuelDebt;
+                    fuelDebt -= burn;
+                    this.entityData.set(DATA_FUEL, Math.max(0, getFuel() - burn));
                 }
                 if (this.tickCount % 20 == 0) {
                     restockFromCargo();
@@ -360,9 +373,13 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 if (this.tickCount % 256 == 0 && this.isAlive()) {
                     updateMorale();
                 }
-                if (this.tickCount % 2400 == 0 && this.isAlive() && this.getOwner() != null
+                if (this.tickCount % (1200 * com.deathbelow.shincolle.ShinColleConfig.get(com.deathbelow.shincolle.ShinColleConfig.BOND_MINUTES)) == 0
+                        && this.isAlive() && this.getOwner() != null
                         && this.getOwner().distanceToSqr(this) < 16 * 16) {
                     addAffection(1); // time spent together
+                    if (this.random.nextInt(4) == 0) {
+                        emote(com.deathbelow.shincolle.ModParticles.HEART, false);
+                    }
                 }
                 if (getFormationId() != appliedFormation) {
                     appliedFormation = getFormationId();
@@ -495,6 +512,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             setShipLevel(level);
             this.setHealth(this.getMaxHealth());
             this.playSound(ModSounds.LEVEL_UP.get(), 1.0F, 1.0F);
+            emote(com.deathbelow.shincolle.ModParticles.NOTE, true);
             if (this.level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY(1.0), this.getZ(), 12, 0.4, 0.4, 0.4, 0.0);
             }
@@ -787,6 +805,28 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
     }
 
+    // ------------------------------------------------------------------ emotions
+
+    private int lastEmote = -100;
+
+    /** Show an emotion bubble over her head (at most one every 2 seconds unless forced). */
+    public void emote(java.util.function.Supplier<net.minecraft.core.particles.SimpleParticleType> type, boolean force) {
+        if (!(this.level() instanceof ServerLevel server) || (!force && this.tickCount - lastEmote < 40)) {
+            return;
+        }
+        lastEmote = this.tickCount;
+        server.sendParticles(type.get(), this.getX(), this.getY() + this.getBbHeight() + 0.45, this.getZ(), 1, 0, 0, 0, 0);
+    }
+
+    @Override
+    public void setTarget(LivingEntity target) {
+        LivingEntity before = this.getTarget();
+        super.setTarget(target);
+        if (target != null && before == null && this.getTarget() == target && this.isTame()) {
+            emote(com.deathbelow.shincolle.ModParticles.EXCLAIM, false);
+        }
+    }
+
     // ------------------------------------------------------------------ bond, marriage, modernization
 
     public static final int MAX_AFFECTION = 100, UNMARRIED_LEVEL_CAP = 100;
@@ -875,6 +915,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         ServerLevel server = (ServerLevel) this.level();
         server.sendParticles(ParticleTypes.HEART, this.getX(), this.getY(1.0) + 0.3, this.getZ(), 16, 0.6, 0.5, 0.6, 0.0);
+        emote(com.deathbelow.shincolle.ModParticles.HEART, true);
         this.playSound(ModSounds.LEVEL_UP.get(), 1.0F, 1.2F);
         player.sendSystemMessage(Component.translatable("message.shincolle.ring.married", getDisplayName()).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
         return InteractionResult.SUCCESS_SERVER;
@@ -910,6 +951,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (this.tickCount - kaitaiArmedTick > 60) {
             kaitaiArmedTick = this.tickCount;
             say(player, Component.translatable("message.shincolle.kaitai.confirm", getDisplayName()).withStyle(net.minecraft.ChatFormatting.RED));
+            emote(com.deathbelow.shincolle.ModParticles.SWEAT, true);
             return InteractionResult.SUCCESS_SERVER;
         }
         boolean large = this.getAttributeBaseValue(Attributes.MAX_HEALTH) >= 50;
@@ -1104,18 +1146,23 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (foodValue != 0 && this.isTame() && this.isOwnedBy(player) && !player.isShiftKeyDown()) {
             if (foodValue < 0) {
                 // Raw, rotten, poisonous or mysterious: she won't touch it.
+                emote(com.deathbelow.shincolle.ModParticles.ANGER, true);
                 if (this.level() instanceof ServerLevel server) {
                     server.sendParticles(ParticleTypes.ANGRY_VILLAGER, this.getX(), this.getY(1.0) + 0.2, this.getZ(), 1, 0, 0, 0, 0);
                 }
                 return InteractionResult.SUCCESS;
             }
             if (getMorale() >= MORALE_LEVELS[3]) {
+                emote(com.deathbelow.shincolle.ModParticles.QUESTION, false);
                 return InteractionResult.PASS; // already excited: not hungry
             }
             if (!this.level().isClientSide()) {
                 eat(foodValue);
                 if (foodValue >= 300) {
                     addAffection(1); // treats (and golden food) bring you closer
+                    emote(com.deathbelow.shincolle.ModParticles.HEART, true);
+                } else {
+                    emote(com.deathbelow.shincolle.ModParticles.NOTE, true);
                 }
                 if (!player.getAbilities().instabuild) {
                     ItemStack leftover = leftoverOf(held);
@@ -1602,6 +1649,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         warn(0, "ammo", usesLightGuns(), getAmmo(), SHOTS_PER_AMMO, ModItems.AMMO.get());
         warn(1, "heavy_ammo", usesHeavyGuns(), getHeavyAmmo(), SHOTS_PER_HEAVY_AMMO, ModItems.HEAVY_AMMO.get());
         warn(2, "fuel", true, getFuel(), 20 * 60, ModItems.GRUDGE.get());
+        if (getFuel() <= 0 && this.tickCount % 200 == 0) {
+            emote(com.deathbelow.shincolle.ModParticles.DOTS, false); // exhausted
+        }
     }
 
     private void warn(int slot, String key, boolean inUse, int amount, int lowMark, net.minecraft.world.item.Item restock) {
@@ -1617,6 +1667,14 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             }
         }
         warned[slot] = level;
+    }
+
+    /** Admin refill (/shincolle ship ... refill): plenty of ammo and fuel, full morale. */
+    public void refillSupplies() {
+        this.entityData.set(DATA_AMMO, Math.max(getAmmo(), START_SHOTS_LIGHT * 10));
+        this.entityData.set(DATA_HEAVY_AMMO, Math.max(getHeavyAmmo(), START_SHOTS_HEAVY * 10));
+        this.entityData.set(DATA_FUEL, Math.max(getFuel(), START_FUEL * 10));
+        this.entityData.set(DATA_MORALE, MORALE_MAX);
     }
 
     /** New ship joins your fleet with a starting supply. */
@@ -1735,7 +1793,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     /** Spawn rule for wild abyssals: on (or in the top block of) open water, not on peaceful. */
     public static boolean checkSeaSpawn(EntityType<? extends ShipEntity> type, ServerLevelAccessor level,
                                         EntitySpawnReason reason, BlockPos pos, RandomSource random) {
-        if (level.getDifficulty() == Difficulty.PEACEFUL) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL
+                || !com.deathbelow.shincolle.ShinColleConfig.get(com.deathbelow.shincolle.ShinColleConfig.SPAWN_ABYSSALS)) {
             return false;
         }
         boolean onSurface = level.getBlockState(pos).isAir() && level.getFluidState(pos.below()).is(FluidTags.WATER);

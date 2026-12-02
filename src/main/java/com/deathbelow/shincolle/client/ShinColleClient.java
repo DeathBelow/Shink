@@ -30,6 +30,7 @@ public final class ShinColleClient {
         modBus.addListener(ShinColleClient::registerLayers);
         modBus.addListener(ShinColleClient::registerRenderers);
         modBus.addListener(ShinColleClient::registerScreens);
+        modBus.addListener(ShinColleClient::registerParticles);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(EquipTooltip::onTooltip);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FleetMarkers::onClientTick);
     }
@@ -53,6 +54,22 @@ public final class ShinColleClient {
         event.registerLayerDefinition(ModModelLayers.AIRCRAFT_TAKOYAKI, com.deathbelow.shincolle.client.model.TakoyakiModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.AIRCRAFT_ZERO, com.deathbelow.shincolle.client.model.AirplaneZeroModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.AIRCRAFT_T, com.deathbelow.shincolle.client.model.AirplaneTModelLayer::create);
+    }
+
+    private static void registerParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        P(event, com.deathbelow.shincolle.ModParticles.HEART.get(), 8);
+        P(event, com.deathbelow.shincolle.ModParticles.SWEAT.get(), 8);
+        P(event, com.deathbelow.shincolle.ModParticles.QUESTION.get(), 8);
+        P(event, com.deathbelow.shincolle.ModParticles.EXCLAIM.get(), 8);
+        P(event, com.deathbelow.shincolle.ModParticles.DOTS.get(), 8);
+        P(event, com.deathbelow.shincolle.ModParticles.ANGER.get(), 8);
+        P(event, com.deathbelow.shincolle.ModParticles.NOTE.get(), 16);
+        P(event, com.deathbelow.shincolle.ModParticles.CRY.get(), 8);
+    }
+
+    private static void P(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event,
+                          net.minecraft.core.particles.SimpleParticleType type, int frames) {
+        event.registerSpriteSet(type, sprites -> new EmotionParticle.Provider(sprites, frames));
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {

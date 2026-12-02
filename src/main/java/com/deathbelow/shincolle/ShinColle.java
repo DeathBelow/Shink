@@ -20,12 +20,15 @@ public final class ShinColle {
         ModBlocks.BLOCKS.register(modBus);
         ModBlocks.BLOCK_ENTITIES.register(modBus);
         ModEntities.ENTITIES.register(modBus);
+        ModParticles.PARTICLES.register(modBus);
         modBus.addListener(ModEntities::onAttributes);
         modBus.addListener(ModEntities::onSpawnPlacements);
         modBus.addListener(RenameShipPayload::register);
         ModItems.ITEMS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         ModMenus.MENUS.register(modBus);
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, ShinColleConfig.SPEC);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ShinColleCommands::register);
         LOGGER.info("ShinColle Rewrite loaded");
     }
 }

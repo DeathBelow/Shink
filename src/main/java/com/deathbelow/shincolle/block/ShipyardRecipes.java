@@ -65,7 +65,8 @@ public final class ShipyardRecipes {
 
     public static int buildTicksLarge(int[] mats) {
         int total = mats[0] + mats[1] + mats[2] + mats[3];
-        return LARGE_BASE_TICKS + (int) Math.round(LARGE_TICKS_PER_EXTRA_MAT * (total - LARGE_MIN * 4));
+        return Math.max(20, (int) Math.round((LARGE_BASE_TICKS + LARGE_TICKS_PER_EXTRA_MAT * (total - LARGE_MIN * 4))
+                * com.deathbelow.shincolle.ShinColleConfig.get(com.deathbelow.shincolle.ShinColleConfig.BUILD_TIME)));
     }
 
     public static Item materialFor(int slot) {
@@ -89,7 +90,8 @@ public final class ShipyardRecipes {
 
     public static int buildTicks(int[] mats) {
         int total = mats[0] + mats[1] + mats[2] + mats[3];
-        return BASE_TICKS + TICKS_PER_EXTRA_MAT * (total - MIN_AMOUNT * 4);
+        return Math.max(20, (int) Math.round((BASE_TICKS + TICKS_PER_EXTRA_MAT * (total - MIN_AMOUNT * 4))
+                * com.deathbelow.shincolle.ShinColleConfig.get(com.deathbelow.shincolle.ShinColleConfig.BUILD_TIME)));
     }
 
     public static ItemStack rollShip(int[] mats, RandomSource random) {

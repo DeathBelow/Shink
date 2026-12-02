@@ -62,7 +62,8 @@ public class ShipwreckItem extends Item {
         if (data == null || player == null) {
             return InteractionResult.FAIL;
         }
-        int cost = levelCost(data.getIntOr("Level", 1));
+        int cost = com.deathbelow.shincolle.ShinColleConfig.get(com.deathbelow.shincolle.ShinColleConfig.REDEPLOY_COSTS_XP)
+                ? levelCost(data.getIntOr("Level", 1)) : 0;
         if (!player.getAbilities().instabuild && player.experienceLevel < cost) {
             player.sendSystemMessage(Component.translatable("message.shincolle.redeploy_cost", cost));
             return InteractionResult.FAIL;

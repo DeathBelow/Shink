@@ -90,7 +90,8 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         nameBox = new EditBox(font, leftPos + 8, topPos + 5, 58, 10, Component.translatable("gui.shincolle.name"));
         nameBox.setMaxLength(RenameShipPayload.MAX_LENGTH);
         nameBox.setBordered(false);
-        nameBox.setTextColor(0xFF404040);
+        nameBox.setTextColor(0xFF202020);
+        nameBox.setTextShadow(false); // dark text without a shadow reads cleanly on the gray title bar
         nameBox.setValue(ship.getDisplayName().getString());
         nameBox.setTooltip(Tooltip.create(Component.translatable("gui.shincolle.name.tip")));
         addRenderableWidget(nameBox);
