@@ -575,6 +575,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     @Override
     protected void registerGoals() {
+        this.goalSelector.addGoal(0, new ShipGoals.HoldForViewer(this));
         this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
         this.goalSelector.addGoal(2, new ShipGoals.Flee(this));
         this.goalSelector.addGoal(3, new ShipGoals.RangedAttack(this, false));
@@ -989,6 +990,31 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     /** Leave her fleet: no formation, no guard order; she follows you again. */
+    /** Players with her screen open: she stands still and faces them until they close it. */
+    private final java.util.Set<Player> viewers = new java.util.HashSet<>();
+
+    public void addViewer(Player player) {
+        if (!level().isClientSide()) {
+            viewers.add(player);
+        }
+    }
+
+    public void removeViewer(Player player) {
+        viewers.remove(player);
+    }
+
+    /** The nearest player who has her screen open, or null. */
+    public Player getViewer() {
+        viewers.removeIf(p -> !p.isAlive() || p.isRemoved() || p.level() != level());
+        Player best = null;
+        for (Player p : viewers) {
+            if (best == null || p.distanceToSqr(this) < best.distanceToSqr(this)) {
+                best = p;
+            }
+        }
+        return best;
+    }
+
     public void leaveFleet() {
         setFleet("", "");
         setFormation(0, -1);

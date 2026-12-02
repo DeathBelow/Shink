@@ -2,6 +2,7 @@ package com.deathbelow.shincolle.entity;
 
 import java.util.Comparator;
 import java.util.EnumSet;
+import net.minecraft.world.entity.player.Player;
 import java.util.List;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -96,6 +97,35 @@ public final class ShipGoals {
     }
 
     /** Below the Flee HP% setting: break off and retreat to the owner. */
+    /** While a player has her screen open she stops where she is and looks at them. */
+    public static class HoldForViewer extends Goal {
+        private final ShipEntity ship;
+
+        public HoldForViewer(ShipEntity ship) {
+            this.ship = ship;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return ship.getViewer() != null;
+        }
+
+        @Override
+        public void start() {
+            ship.getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            Player p = ship.getViewer();
+            if (p != null) {
+                ship.getNavigation().stop();
+                ship.getLookControl().setLookAt(p, 30.0F, 30.0F);
+            }
+        }
+    }
+
     public static class Flee extends Goal {
         private final ShipEntity ship;
         private int recalc;

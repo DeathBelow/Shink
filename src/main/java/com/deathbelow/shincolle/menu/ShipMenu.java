@@ -40,6 +40,7 @@ public class ShipMenu extends AbstractContainerMenu {
         cargo.startOpen(playerInv.player);
         SimpleContainer equip = ship.getEquipment();
         equip.startOpen(playerInv.player);
+        ship.addViewer(playerInv.player);
 
         for (int row = 0; row < 6; row++) {
             for (int col = 0; col < 3; col++) {
@@ -122,6 +123,7 @@ public class ShipMenu extends AbstractContainerMenu {
         super.removed(player);
         ship.getCargo().stopOpen(player);
         ship.getEquipment().stopOpen(player);
+        ship.removeViewer(player);
     }
 
     @Override
