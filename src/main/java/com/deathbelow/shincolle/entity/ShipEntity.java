@@ -388,6 +388,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         if (!this.level().isClientSide()) {
             stayOnWaterSurface();
+            if (this.level() instanceof ServerLevel sl) {
+                beamChargeEffects(sl);
+            }
             boolean camo = isSubmerged() && this.isAlive() && this.tickCount - lastAttackTick > 60;
             if (camo != isCamouflaged()) {
                 this.entityData.set(DATA_CAMO, camo);
@@ -801,6 +804,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             return;
         }
         lastAttackTick = this.tickCount;
+        if (hasBeamCannon()) {
+            beamAttack(server, target);
+            return;
+        }
         if (stats().carrier()) {
             if (launchAircraft(server, target, true) && usesSupplies()) {
                 this.entityData.set(DATA_HEAVY_AMMO, getHeavyAmmo() - 1);
@@ -1038,6 +1045,90 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.playSound(net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT, 0.6F, 1.4F);
         this.discard();
         return InteractionResult.SUCCESS_SERVER;
+    }
+
+    // ------------------------------------------------------------------ charged beam cannon
+
+    private boolean beamCharged;
+
+    /** Ships with a beam cannon (Kirishima): heavy attacks first charge up, the next one fires a piercing beam. */
+    public boolean hasBeamCannon() {
+        return false;
+    }
+
+    private void beamAttack(ServerLevel server, LivingEntity target) {
+        if (!beamCharged) {
+            beamCharged = true;
+            this.playSound(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, 1.2F, 1.4F);
+            emote(com.deathbelow.shincolle.ModParticles.EXCLAIM, true);
+            return;
+        }
+        beamCharged = false;
+        if (usesSupplies()) {
+            this.entityData.set(DATA_HEAVY_AMMO, getHeavyAmmo() - 1);
+            addMorale(-6);
+        }
+        Vec3 from = new Vec3(this.getX(), this.getY() + this.getBbHeight() * 0.6, this.getZ());
+        Vec3 to = new Vec3(target.getX(), target.getY(0.5), target.getZ());
+        Vec3 dir = to.subtract(from).normalize();
+        double length = Math.max(from.distanceTo(to) + 6, getAttackRange() + 4);
+        Vec3 end = from.add(dir.scale(length));
+        // Damage everything hostile along the beam (it passes through blocks, like the original).
+        float dmg = getHeavyDamage() * 2.5F;
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(from, end).inflate(1.5);
+        for (LivingEntity e : server.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && isBeamEnemy(e, target))) {
+            Vec3 p = e.position().add(0, e.getBbHeight() * 0.5, 0);
+            double t = Mth.clamp(p.subtract(from).dot(dir), 0, length);
+            if (from.add(dir.scale(t)).distanceTo(p) > 1.2 + e.getBbWidth() * 0.5) {
+                continue;
+            }
+            float d = dmg + specialDamageAgainst(e);
+            if (this.random.nextFloat() < getCritChance()) {
+                d *= 1.5F;
+                CombatText.show(server, e, CombatText.CRIT);
+            }
+            e.hurtServer(server, this.damageSources().indirectMagic(this, this), d);
+        }
+        // Beam: a thick white-pink line, a flash at both ends.
+        net.minecraft.core.particles.DustParticleOptions core = new net.minecraft.core.particles.DustParticleOptions(0xFFF4FA, 4.0F);
+        net.minecraft.core.particles.DustParticleOptions glow = new net.minecraft.core.particles.DustParticleOptions(0xFF7FB0, 2.0F);
+        for (double t = 0.5; t < length; t += 0.4) {
+            Vec3 p = from.add(dir.scale(t));
+            server.sendParticles(core, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0);
+            server.sendParticles(glow, p.x, p.y, p.z, 1, 0.25, 0.25, 0.25, 0);
+        }
+        server.sendParticles(ParticleTypes.FLASH, from.x, from.y, from.z, 1, 0, 0, 0, 0);
+        server.sendParticles(ParticleTypes.EXPLOSION, to.x, to.y, to.z, 3, 0.5, 0.5, 0.5, 0);
+        this.playSound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 1.6F);
+        this.playSound(net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, 1.0F, 2.0F);
+    }
+
+    /** Same side rules as heavy shell splash: the target, monsters, and the other side. */
+    private boolean isBeamEnemy(LivingEntity e, LivingEntity mainTarget) {
+        if (isFriendlyTo(e)) {
+            return false;
+        }
+        if (e == mainTarget || e instanceof net.minecraft.world.entity.monster.Enemy) {
+            return true;
+        }
+        if (isWild()) {
+            return e instanceof Player || (e instanceof ShipEntity s && s.isTame());
+        }
+        return (e instanceof ShipEntity s && s.isWild()) || (e instanceof Aircraft a && a.getHost() != null && a.getHost().isWild());
+    }
+
+    /** Crackling charge around her while the beam is ready. */
+    private void beamChargeEffects(ServerLevel server) {
+        if (!beamCharged || this.tickCount % 3 != 0) {
+            return;
+        }
+        double h = this.getBbHeight();
+        server.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY(0.5), this.getZ(), 6, 0.5, h * 0.4, 0.5, 0.1);
+        server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xFF6FA8, 1.0F),
+                this.getX(), this.getY(0.6), this.getZ(), 4, 0.6, h * 0.3, 0.6, 0);
+        if (getTarget() == null && this.tickCount % 600 == 0) {
+            beamCharged = false; // let it dissipate when the fight is long over
+        }
     }
 
     // ------------------------------------------------------------------ carriers

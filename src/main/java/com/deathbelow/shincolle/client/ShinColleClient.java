@@ -45,6 +45,7 @@ public final class ShinColleClient {
         event.registerLayerDefinition(ModModelLayers.DESTROYER_RO, com.deathbelow.shincolle.client.model.DestroyerRoModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.DESTROYER_HA, com.deathbelow.shincolle.client.model.DestroyerHaModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.DESTROYER_NI, com.deathbelow.shincolle.client.model.DestroyerNiModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.KIRISHIMA, com.deathbelow.shincolle.client.model.KirishimaModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.CARRIER_WO, com.deathbelow.shincolle.client.model.WoModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.CARRIER_AKAGI, com.deathbelow.shincolle.client.model.AkagiModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.CARRIER_KAGA, com.deathbelow.shincolle.client.model.KagaModelLayer::create);
@@ -101,6 +102,8 @@ public final class ShinColleClient {
                 new DestroyerHaModel(ctx.bakeLayer(ModModelLayers.DESTROYER_HA)), "destroyer_ha", 0.7F));
         event.registerEntityRenderer(ModEntities.DESTROYER_NI.get(), ctx -> new ShipRenderer<>(ctx,
                 new DestroyerNiModel(ctx.bakeLayer(ModModelLayers.DESTROYER_NI)), "destroyer_ni", 0.6F));
+        event.registerEntityRenderer(ModEntities.KIRISHIMA.get(), ctx -> new ShipRenderer<>(ctx,
+                new com.deathbelow.shincolle.client.model.HumanoidShipModel(ctx.bakeLayer(ModModelLayers.KIRISHIMA), 0.45F, 1.79F), "kirishima", 0.5F));
         event.registerEntityRenderer(ModEntities.CARRIER_WO.get(), ctx -> new ShipRenderer<>(ctx,
                 new com.deathbelow.shincolle.client.model.WoModel(ctx.bakeLayer(ModModelLayers.CARRIER_WO)), "carrier_wo", 0.5F));
         event.registerEntityRenderer(ModEntities.CARRIER_AKAGI.get(), ctx -> new ShipRenderer<>(ctx,

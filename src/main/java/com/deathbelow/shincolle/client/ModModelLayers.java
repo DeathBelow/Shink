@@ -14,6 +14,7 @@ public final class ModModelLayers {
     public static final ModelLayerLocation DESTROYER_RO = layer("destroyer_ro");
     public static final ModelLayerLocation DESTROYER_HA = layer("destroyer_ha");
     public static final ModelLayerLocation DESTROYER_NI = layer("destroyer_ni");
+    public static final ModelLayerLocation KIRISHIMA = layer("kirishima");
     public static final ModelLayerLocation CARRIER_WO = layer("carrier_wo");
     public static final ModelLayerLocation CARRIER_AKAGI = layer("carrier_akagi");
     public static final ModelLayerLocation CARRIER_KAGA = layer("carrier_kaga");

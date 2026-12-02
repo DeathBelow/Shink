@@ -55,6 +55,8 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> DESTROYER_NI_SPAWN_EGG = ITEMS.registerItem("destroyer_ni_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.DESTROYER_NI.get()));
 
+    public static final DeferredItem<SpawnEggItem> KIRISHIMA_SPAWN_EGG = ITEMS.registerItem("kirishima_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.KIRISHIMA.get()));
     public static final DeferredItem<SpawnEggItem> CARRIER_WO_SPAWN_EGG = ITEMS.registerItem("carrier_wo_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.CARRIER_WO.get()));
     public static final DeferredItem<SpawnEggItem> CARRIER_AKAGI_SPAWN_EGG = ITEMS.registerItem("carrier_akagi_spawn_egg",

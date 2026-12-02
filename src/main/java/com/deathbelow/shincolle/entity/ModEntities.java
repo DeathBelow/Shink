@@ -46,6 +46,10 @@ public final class ModEntities {
             ENTITIES.registerEntityType("destroyer_ni", Ships.DestroyerNi::new, MobCategory.MONSTER,
                     b -> b.sized(0.9F, 0.9F).eyeHeight(0.7F).clientTrackingRange(10));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Ships.Kirishima>> KIRISHIMA =
+            ENTITIES.registerEntityType("kirishima", Ships.Kirishima::new, MobCategory.CREATURE,
+                    b -> b.sized(0.7F, 1.85F).eyeHeight(1.6F).clientTrackingRange(10));
+
     // ---- Carriers ----
     public static final DeferredHolder<EntityType<?>, EntityType<Ships.CarrierWo>> CARRIER_WO =
             ENTITIES.registerEntityType("carrier_wo", Ships.CarrierWo::new, MobCategory.MONSTER,
@@ -100,6 +104,7 @@ public final class ModEntities {
         event.put(DESTROYER_RO.get(), ShipEntity.shipAttributes(26, 3.5, 0.28).build());
         event.put(DESTROYER_HA.get(), ShipEntity.shipAttributes(28, 3, 0.28).build());
         event.put(DESTROYER_NI.get(), ShipEntity.shipAttributes(32, 4, 0.28).build());
+        event.put(KIRISHIMA.get(), ShipEntity.shipAttributes(70, 10, 0.25).build());
         event.put(CARRIER_WO.get(), ShipEntity.shipAttributes(60, 5, 0.24).build());
         event.put(CARRIER_AKAGI.get(), ShipEntity.shipAttributes(64, 6, 0.25).build());
         event.put(CARRIER_KAGA.get(), ShipEntity.shipAttributes(72, 6, 0.23).build());

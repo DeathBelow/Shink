@@ -362,5 +362,7 @@
   "commands.shincolle.no_ship": "No ships selected.",
   "commands.shincolle.done": "Done (%s ships).",
   "commands.shincolle.info": "%s: Lv %s, HP %s/%s, fuel %ss, ammo %s/%s, morale %s, bond %s%%, married %s, owner %s, wild %s",
-  "commands.shincolle.cleared": "Removed %s wild ships."
+  "commands.shincolle.cleared": "Removed %s wild ships.",
+  "item.shincolle.kirishima_spawn_egg": "Kirishima Spawn Egg",
+  "entity.shincolle.kirishima": "Kirishima"
 }

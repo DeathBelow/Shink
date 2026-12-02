@@ -50,6 +50,7 @@ public final class ShipyardRecipes {
     // Large Shipyard roster (battleships and up).
     private static final List<Candidate> LARGE_SHIPS = List.of(
             new Candidate(ModItems.KONGOU_SPAWN_EGG, 1200, AMMO),
+            new Candidate(ModItems.KIRISHIMA_SPAWN_EGG, 1400, AMMO),
             new Candidate(ModItems.CARRIER_WO_SPAWN_EGG, 1000, POLYMETAL),
             new Candidate(ModItems.CARRIER_AKAGI_SPAWN_EGG, 1500, POLYMETAL),
             new Candidate(ModItems.CARRIER_KAGA_SPAWN_EGG, 1600, POLYMETAL));
