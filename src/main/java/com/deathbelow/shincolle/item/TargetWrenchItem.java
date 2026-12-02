@@ -70,7 +70,7 @@ public class TargetWrenchItem extends Item {
         }
         if (player.isShiftKeyDown()) {
             player.setData(ModAttachments.IGNORED_TARGETS, List.of());
-            player.sendSystemMessage(Component.translatable("message.shincolle.wrench.cleared"), true);
+            Msg.bar(player, Component.translatable("message.shincolle.wrench.cleared"));
             return InteractionResult.SUCCESS_SERVER;
         }
         List<String> list = ignored(player);
@@ -79,7 +79,7 @@ public class TargetWrenchItem extends Item {
         } else {
             player.sendSystemMessage(Component.translatable("message.shincolle.wrench.list").withStyle(ChatFormatting.GOLD));
             for (String id : list) {
-                Component name = EntityType.byString(id).map(EntityType::getDescription).orElse(Component.literal(id));
+                Component name = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(net.minecraft.resources.Identifier.tryParse(id)).map(EntityType::getDescription).orElse(Component.literal(id));
                 player.sendSystemMessage(Component.literal(" - ").append(name));
             }
         }
@@ -105,12 +105,12 @@ public class TargetWrenchItem extends Item {
             BlockPos from = new BlockPos(tag.getIntOr("LinkX", 0), tag.getIntOr("LinkY", 0), tag.getIntOr("LinkZ", 0));
             stack.remove(DataComponents.CUSTOM_DATA);
             if (from.equals(pos)) {
-                player.sendSystemMessage(Component.translatable("message.shincolle.wrench.link_cancel"), true);
+                Msg.bar(player, Component.translatable("message.shincolle.wrench.link_cancel"));
                 return InteractionResult.SUCCESS_SERVER;
             }
             if (level.getBlockState(from).getBlock() instanceof Linkable link) {
                 Component msg = link.linkTo(level, from, pos);
-                player.sendSystemMessage(msg != null ? msg : Component.translatable("message.shincolle.wrench.link_fail"), true);
+                Msg.bar(player, msg != null ? msg : Component.translatable("message.shincolle.wrench.link_fail"));
             }
             return InteractionResult.SUCCESS_SERVER;
         }
@@ -119,7 +119,7 @@ public class TargetWrenchItem extends Item {
             tag.putInt("LinkY", pos.getY());
             tag.putInt("LinkZ", pos.getZ());
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-            player.sendSystemMessage(Component.translatable("message.shincolle.wrench.link_start"), true);
+            Msg.bar(player, Component.translatable("message.shincolle.wrench.link_start"));
             return InteractionResult.SUCCESS_SERVER;
         }
         return InteractionResult.PASS;

@@ -44,18 +44,18 @@ public abstract class ShipyardToolItem extends Item {
         protected InteractionResult onShipyard(Level level, Player player, ItemStack stack, BlockEntity yard) {
             int cost = yard instanceof LargeShipyardBlockEntity ? 4 : 1;
             if (!player.getAbilities().instabuild && stack.getCount() < cost) {
-                player.sendSystemMessage(Component.translatable("message.shincolle.instant.need", cost), true);
+                Msg.bar(player, Component.translatable("message.shincolle.instant.need", cost));
                 return InteractionResult.FAIL;
             }
             boolean done = yard instanceof LargeShipyardBlockEntity l ? l.finishInstantly() : ((SmallShipyardBlockEntity) yard).finishInstantly();
             if (!done) {
-                player.sendSystemMessage(Component.translatable("message.shincolle.instant.idle"), true);
+                Msg.bar(player, Component.translatable("message.shincolle.instant.idle"));
                 return InteractionResult.FAIL;
             }
             if (!player.getAbilities().instabuild) {
                 stack.shrink(cost);
             }
-            player.sendSystemMessage(Component.translatable("message.shincolle.instant.done"), true);
+            Msg.bar(player, Component.translatable("message.shincolle.instant.done"));
             return InteractionResult.SUCCESS_SERVER;
         }
     }
@@ -84,7 +84,7 @@ public abstract class ShipyardToolItem extends Item {
         @Override
         protected InteractionResult onShipyard(Level level, Player player, ItemStack stack, BlockEntity yard) {
             if (!(yard instanceof LargeShipyardBlockEntity large)) {
-                player.sendSystemMessage(Component.translatable("message.shincolle.recipe.large_only"), true);
+                Msg.bar(player, Component.translatable("message.shincolle.recipe.large_only"));
                 return InteractionResult.FAIL;
             }
             if (player.isShiftKeyDown()) {
@@ -93,18 +93,18 @@ public abstract class ShipyardToolItem extends Item {
                     t.putInt("Mat" + i, large.getAmount(i));
                 }
                 stack.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
-                player.sendSystemMessage(Component.translatable("message.shincolle.recipe.saved"), true);
+                Msg.bar(player, Component.translatable("message.shincolle.recipe.saved"));
                 return InteractionResult.SUCCESS_SERVER;
             }
             int[] a = amounts(stack);
             if (a == null) {
-                player.sendSystemMessage(Component.translatable("message.shincolle.recipe.empty"), true);
+                Msg.bar(player, Component.translatable("message.shincolle.recipe.empty"));
                 return InteractionResult.FAIL;
             }
             for (int i = 0; i < 4; i++) {
                 large.setAmount(i, a[i]);
             }
-            player.sendSystemMessage(Component.translatable("message.shincolle.recipe.applied"), true);
+            Msg.bar(player, Component.translatable("message.shincolle.recipe.applied"));
             return InteractionResult.SUCCESS_SERVER;
         }
     }

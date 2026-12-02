@@ -85,7 +85,7 @@ public class ShipTankItem extends Item {
                 return InteractionResult.PASS;
             }
             if ((have != Fluids.EMPTY && have != here) || amount(stack) >= capacity) {
-                player.sendSystemMessage(Component.translatable("message.shincolle.tank.full"), true);
+                Msg.bar(player, Component.translatable("message.shincolle.tank.full"));
                 return InteractionResult.FAIL;
             }
             if (pickup.pickupBlock(player, level, pos, state).isEmpty()) {

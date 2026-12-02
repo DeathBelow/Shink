@@ -172,6 +172,6 @@ public class AdmiralScreen extends Screen {
     }
 
     public static void open(int allowed, int startTab) {
-        Minecraft.getInstance().setScreen(new AdmiralScreen(allowed, startTab));
+        Minecraft.getInstance().gui.setScreen(new AdmiralScreen(allowed, startTab));
     }
 }

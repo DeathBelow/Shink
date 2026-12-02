@@ -44,20 +44,20 @@ public class OwnerPaperItem extends Item {
         CompoundTag tag = data(stack);
         if (player.isShiftKeyDown()) {
             stack.remove(DataComponents.CUSTOM_DATA);
-            player.sendSystemMessage(Component.translatable("message.shincolle.owner_paper.cleared"), true);
+            Msg.bar(player, Component.translatable("message.shincolle.owner_paper.cleared"));
             return InteractionResult.SUCCESS_SERVER;
         }
         String me = player.getUUID().toString();
         if (tag.getStringOr("From", "").isEmpty()) {
             tag.putString("From", me);
             tag.putString("FromName", player.getName().getString());
-            player.sendSystemMessage(Component.translatable("message.shincolle.owner_paper.from"), true);
+            Msg.bar(player, Component.translatable("message.shincolle.owner_paper.from"));
         } else if (!tag.getStringOr("From", "").equals(me) && tag.getStringOr("To", "").isEmpty()) {
             tag.putString("To", me);
             tag.putString("ToName", player.getName().getString());
-            player.sendSystemMessage(Component.translatable("message.shincolle.owner_paper.to", tag.getStringOr("FromName", "?")), true);
+            Msg.bar(player, Component.translatable("message.shincolle.owner_paper.to", tag.getStringOr("FromName", "?")));
         } else {
-            player.sendSystemMessage(Component.translatable("message.shincolle.owner_paper.done"), true);
+            Msg.bar(player, Component.translatable("message.shincolle.owner_paper.done"));
             return InteractionResult.FAIL;
         }
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
