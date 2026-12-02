@@ -36,6 +36,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, "textures/gui/ship_inventory.png");
+    private static final Identifier MORALE_ICONS = Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, "textures/gui/morale_icons.png");
     private static final int TEXT = 0xFF404040;
     private static final int RED = 0xFFC02020;
     private static final int OPT_X = 174, OPT_Y = 133, OPT_W = 63;
@@ -158,6 +159,16 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         int size = (int) (48.0F / Math.max(1.0F, ship.getBbHeight()));
         InventoryScreen.extractEntityInInventoryFollowsMouse(g, leftPos + 166, topPos + 16, leftPos + 250, topPos + 124,
                 size, 0.0625F, mouseX, mouseY, ship);
+        // Morale face in the corner of the portrait, like the original (pink excited ... gray exhausted).
+        int mood = ship.getMoraleLevel();
+        g.blit(RenderPipelines.GUI_TEXTURED, MORALE_ICONS, leftPos + 239, topPos + 18, mood * 11.0F, 0.0F, 11, 11, 64, 16);
+        int rx = mouseX - leftPos, ry = mouseY - topPos;
+        if (rx >= 238 && rx < 251 && ry >= 17 && ry < 30) {
+            g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.shincolle.morale." + mood)
+                    .append("\n").append(Component.translatable("gui.shincolle.morale.effect." + mood))
+                    .append("\n").append(Component.translatable("gui.shincolle.stat.morale.tip")), 190), mouseX, mouseY);
+            return;
+        }
         statTooltip(g, mouseX, mouseY);
     }
 
@@ -176,10 +187,6 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
                     ship.getFuel() > 0 ? TEXT : RED));
             list.add(new Stat("ammo", Component.translatable("gui.shincolle.ammo", ship.getAmmo()), ship.getAmmo() > 0 ? TEXT : RED));
             list.add(new Stat("heavy_ammo", Component.translatable("gui.shincolle.heavy_ammo", ship.getHeavyAmmo()), ship.getHeavyAmmo() > 0 ? TEXT : RED));
-            int mood = ship.getMoraleLevel();
-            int[] moodColor = {RED, 0xFFD07020, TEXT, 0xFF208020, 0xFFB08000};
-            list.add(new Stat("morale", Component.translatable("gui.shincolle.morale",
-                    Component.translatable("gui.shincolle.morale." + mood)), moodColor[mood]));
             list.add(new Stat("kills", Component.translatable("gui.shincolle.kills", ship.getKills()), TEXT));
             list.add(new Stat("level", Component.translatable("gui.shincolle.level", level), TEXT));
             list.add(new Stat("xp", level >= ShipEntity.MAX_LEVEL ? Component.translatable("gui.shincolle.xp_max")

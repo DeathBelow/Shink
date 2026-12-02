@@ -237,12 +237,16 @@
   "item.shincolle.combat_ration_ice_cream": "Combat Ration (Ice Cream)",
   "item.shincolle.combat_ration_ice_cream_grudge": "Combat Ration (Ice Cream, Grudge Flavour)",
   "item.shincolle.repair_goddess": "The Grudge of Abyssal Goddess",
-  "gui.shincolle.morale": "MOOD %s",
   "gui.shincolle.morale.0": "Exhausted",
   "gui.shincolle.morale.1": "Tired",
   "gui.shincolle.morale.2": "Normal",
   "gui.shincolle.morale.3": "Happy",
   "gui.shincolle.morale.4": "Excited",
-  "gui.shincolle.stat.morale.tip": "Morale. Excited/Happy: more damage, faster firing and moving, better evasion. Tired/Exhausted: worse. Fighting, getting hit and long trips lower it; resting out of combat brings it back toward normal; kills raise it a little. Feed her Combat Rations or any food (right-click) to cheer her up; she eats rations from her cargo when tired.",
-  "message.shincolle.goddess": "The Grudge of Abyssal Goddess saved %s from sinking!"
+  "gui.shincolle.stat.morale.tip": "Fighting, getting hit and long trips lower morale; resting out of combat brings it back toward normal; kills raise it a little. Feed her Combat Rations or any food (right-click); she eats rations from her cargo when tired.",
+  "message.shincolle.goddess": "The Grudge of Abyssal Goddess saved %s from sinking!",
+  "gui.shincolle.morale.effect.0": "-25% damage, -20% fire rate, slower, worse evasion",
+  "gui.shincolle.morale.effect.1": "-10% damage and fire rate, a bit slower",
+  "gui.shincolle.morale.effect.2": "No effect",
+  "gui.shincolle.morale.effect.3": "+10% damage and fire rate, a bit faster, better evasion and crits",
+  "gui.shincolle.morale.effect.4": "+25% damage, +20% fire rate, faster, better evasion and crits"
 }
