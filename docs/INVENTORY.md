@@ -72,7 +72,7 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [~] Hostile ship spawning — wild Destroyer I-class on oceans (hostile, unclaimable, drops loot); more abyssal types TODO
 - [ ] Player capability "Teitoku" (admiral data, teams)
 - [~] Commands: /shincolle ship <targets> info|refill|heal|level|bond|owner|free, /shincolle clearwild
-- [ ] Player skills (`ShipSkillHandler`)
+- [cut] Player skills / Metamorph (playing as a ship) — not wanted
 - [ ] ~20 custom particles (lasers, lightning, emotions, text, team markers…)
 - [x] Config options (spawnAbyssals, fuelUse, buildTime, redeployCostsXp, bondMinutes)
 
@@ -127,4 +127,4 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [x] Marriage Ring powers (Conduit Power in water; 6 marriages: Dolphin's Grace; 12: Fire Resistance)
 - [x] Abyssal loot in shipwreck, buried treasure and big ocean ruin chests
 - [ ] Waypoint -> Crane stops on patrol routes
-- [ ] Admiral data for ships in unloaded chunks; chunk loading; player skills / metamorph; Hime mounts; hourly voice lines
+- [ ] Admiral data for ships in unloaded chunks; chunk loading; Hime mounts; hourly voice lines
