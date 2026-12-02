@@ -76,5 +76,14 @@ public final class ShinColleClient {
         event.registerEntityRenderer(ModEntities.DESTROYER_NI.get(), ctx -> new ShipRenderer<>(ctx,
                 new DestroyerNiModel(ctx.bakeLayer(ModModelLayers.DESTROYER_NI)), "destroyer_ni", 0.6F));
         event.registerEntityRenderer(ModEntities.HEAVY_SHELL.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIGHT_SHELL.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        registerTextRenderer(event);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void registerTextRenderer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        // Combat text is a text display that rises and fades; it reuses the vanilla text display renderer.
+        event.registerEntityRenderer(ModEntities.COMBAT_TEXT.get(),
+                (net.minecraft.client.renderer.entity.EntityRendererProvider) net.minecraft.client.renderer.entity.DisplayRenderer.TextDisplayRenderer::new);
     }
 }

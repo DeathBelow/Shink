@@ -285,5 +285,12 @@
   "tooltip.shincolle.scepter.guard": "Guarding at %s, %s, %s",
   "gui.shincolle.fleet.leave": "Leave fleet",
   "tooltip.shincolle.scepter.name": "Fleet name: %s",
-  "message.shincolle.ship.busy": "%s is busy with %s"
+  "message.shincolle.ship.busy": "%s is busy with %s",
+  "combat.shincolle.crit": "Critical!",
+  "combat.shincolle.dodge": "Dodge!",
+  "combat.shincolle.miss": "Miss",
+  "combat.shincolle.double": "Double Hit!",
+  "combat.shincolle.triple": "Triple Hit!",
+  "entity.shincolle.light_shell": "Shell",
+  "entity.shincolle.combat_text": "Combat Text"
 }

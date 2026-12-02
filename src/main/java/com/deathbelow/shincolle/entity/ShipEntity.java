@@ -270,6 +270,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (!source.is(DamageTypeTags.BYPASSES_ARMOR) && amount > 0) {
             if (getDodge() > 0 && this.random.nextFloat() < getDodge()) {
                 level.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY(0.5), this.getZ(), 4, 0.3, 0.2, 0.3, 0.02);
+                if (this.invulnerableTime <= 10) {
+                    CombatText.show(level, this, CombatText.DODGE);
+                }
                 return false;
             }
             amount *= 1.0F - getDefense();
@@ -303,7 +306,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (!this.level().isClientSide()) {
             stayOnWaterSurface();
             if (this.isTame() && !this.isWild()) {
-                if (!this.isInSittingPose() && getFuel() > 0) {
+                // Grudge burns while she moves, and while she fights as a turret.
+                boolean turretFighting = getTarget() != null && getTarget().isAlive();
+                if ((!this.isInSittingPose() || turretFighting) && getFuel() > 0) {
                     this.entityData.set(DATA_FUEL, getFuel() - 1);
                 }
                 if (this.tickCount % 20 == 0) {
@@ -633,34 +638,24 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 this.getX() + look.x * 0.6, this.getEyeY() - 0.2, this.getZ() + look.z * 0.6,
                 stats().heavyGuns() ? 10 : 5, 0.1, 0.1, 0.1, 0.02);
 
-        double tx = target.getX();
-        double ty = target.getY(0.5);
-        double tz = target.getZ();
         int shots = rollShots();
-        for (int i = 1; i < shots; i++) {
-            this.playSound(fire, 0.8F, 1.0F + i * 0.1F); // the extra barrels
+        if (shots > 1) {
+            CombatText.show(server, this, shots == 3 ? CombatText.TRIPLE : CombatText.DOUBLE);
         }
-        if (this.random.nextFloat() < getHitChance()) {
-            float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * damageMultiplier();
-            damage += specialDamageAgainst(target);
-            damage *= shots;
-            if (shots > 1) {
-                server.sendParticles(ParticleTypes.EXPLOSION, tx, ty, tz, shots - 1, 0.6, 0.4, 0.6, 0.0);
+        float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * damageMultiplier();
+        java.util.Map<LivingEntity, Float> salvo = shots > 1 ? new java.util.HashMap<>() : null;
+        for (int i = 0; i < shots; i++) {
+            if (i > 0) {
+                this.playSound(fire, 0.8F, 1.0F + i * 0.1F); // the extra barrels
             }
-            boolean crit = this.random.nextFloat() < getCritChance();
-            if (crit) {
-                damage *= 1.5F;
-                server.sendParticles(ParticleTypes.CRIT, tx, ty, tz, 12, 0.3, 0.3, 0.3, 0.2);
-            }
-            target.hurtServer(server, this.damageSources().mobAttack(this), damage);
-            server.sendParticles(ParticleTypes.EXPLOSION, tx, ty, tz, 1, 0.0, 0.0, 0.0, 0.0);
-        } else {
-            // Near miss: the shell lands beside the target.
-            tx += (this.random.nextDouble() - 0.5) * 3.0;
-            tz += (this.random.nextDouble() - 0.5) * 3.0;
-            server.sendParticles(ParticleTypes.POOF, tx, target.getY(), tz, 8, 0.3, 0.2, 0.3, 0.02);
+            LightShell shell = new LightShell(ModEntities.LIGHT_SHELL.get(), server);
+            shell.setOwner(this);
+            shell.setSalvo(salvo);
+            shell.setPos(this.getX() + look.x * 0.5, this.getEyeY() - 0.15, this.getZ() + look.z * 0.5);
+            boolean hit = this.random.nextFloat() < getHitChance();
+            shell.fireAt(target, damage, hit, stats().heavyGuns(), (i - (shots - 1) / 2.0) * 0.25);
+            server.addFreshEntity(shell);
         }
-        target.playSound(ModSounds.EXPLODE.get(), 0.6F, 0.9F + this.random.nextFloat() * 0.2F);
     }
 
     /**
@@ -671,13 +666,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (!(this.level() instanceof ServerLevel server) || isPassive() || !canFight() || !canUseHeavy()) {
             return;
         }
-        if (usesSupplies()) {
-            this.entityData.set(DATA_HEAVY_AMMO, getHeavyAmmo() - 1);
-            addMorale(-6);
-        }
         boolean torpedo = canLaunchTorpedoAt(target);
         int shots = rollShots();
         java.util.Map<LivingEntity, Float> salvo = shots > 1 ? new java.util.HashMap<>() : null;
+        java.util.List<HeavyShell> ready = new java.util.ArrayList<>();
         for (int i = 0; i < shots; i++) {
             HeavyShell shell = new HeavyShell(ModEntities.HEAVY_SHELL.get(), server);
             shell.setOwner(this);
@@ -688,12 +680,28 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             } else {
                 shell.setPos(this.getX(), this.getY() + this.getBbHeight() * 0.8, this.getZ());
                 shell.launchAt(target, getHeavyDamage(), i);
+                // A roof or wall in the arc's way: try a flat shot; if that's blocked too, hold this shell.
+                if (!shell.pathClear()) {
+                    shell.launchFlat(target, getHeavyDamage());
+                    if (!shell.pathClear()) {
+                        continue;
+                    }
+                }
                 if (hasCluster) {
                     shell.makeCluster();
                 }
             }
-            server.addFreshEntity(shell);
+            ready.add(shell);
         }
+        if (ready.isEmpty()) {
+            return; // nothing could get through: no ammo spent
+        }
+        if (usesSupplies()) {
+            this.entityData.set(DATA_HEAVY_AMMO, getHeavyAmmo() - 1);
+            addMorale(-6);
+        }
+        shots = ready.size();
+        ready.forEach(server::addFreshEntity);
         if (torpedo) {
             this.playSound(net.minecraft.sounds.SoundEvents.PLAYER_SPLASH, 0.8F, 1.2F);
             server.sendParticles(ParticleTypes.SPLASH, this.getX(), this.getY(), this.getZ(), 12, 0.3, 0.1, 0.3, 0.1);

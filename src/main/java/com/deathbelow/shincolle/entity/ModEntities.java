@@ -51,6 +51,13 @@ public final class ModEntities {
             ENTITIES.registerEntityType("heavy_shell", HeavyShell::new, MobCategory.MISC,
                     b -> b.sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<LightShell>> LIGHT_SHELL =
+            ENTITIES.registerEntityType("light_shell", LightShell::new, MobCategory.MISC,
+                    b -> b.sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20));
+    public static final DeferredHolder<EntityType<?>, EntityType<CombatText>> COMBAT_TEXT =
+            ENTITIES.registerEntityType("combat_text", CombatText::new, MobCategory.MISC,
+                    b -> b.sized(0.0F, 0.0F).clientTrackingRange(6).updateInterval(200).noSave());
+
     public static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(AKATSUKI.get(), ShipEntity.shipAttributes(30, 4, 0.30).build());
         event.put(KONGOU.get(), ShipEntity.shipAttributes(70, 10, 0.25).build());

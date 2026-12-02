@@ -129,6 +129,23 @@ public class HeavyShell extends Projectile implements ItemSupplier {
         }
     }
 
+    /** Nearly flat shot, for when something overhead blocks the normal arc. */
+    public void launchFlat(LivingEntity target, float damage) {
+        launchAt(target, damage, 0.0, 0.03);
+    }
+
+    /** True if no block lies on the flight path up to just before the aim point. */
+    public boolean pathClear() {
+        for (int n = 1; n < flightTicks - 1; n++) {
+            Vec3 a = positionAt(n - 1), b = positionAt(n);
+            if (this.level().clip(new net.minecraft.world.level.ClipContext(a, b, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Aim at the target's predicted position; the arc rises about a quarter of the distance. */
     public void launchAt(LivingEntity target, float damage) {
         launchAt(target, damage, 0.0, 0.25);
@@ -249,6 +266,7 @@ public class HeavyShell extends Projectile implements ItemSupplier {
                 if (ship.getRandom().nextFloat() < ship.getCritChance()) {
                     dmg *= 1.5F;
                     server.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY(0.5), e.getZ(), 12, 0.3, 0.3, 0.3, 0.2);
+                    CombatText.show(server, e, CombatText.CRIT);
                 }
                 // Shells of one salvo land within a few ticks, inside the target's hurt cooldown, where the game
                 // only applies damage above the last hit. Hitting with the running total makes every shell count.
