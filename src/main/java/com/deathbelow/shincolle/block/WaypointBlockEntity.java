@@ -29,6 +29,21 @@ public class WaypointBlockEntity extends BlockEntity {
         }
     }
 
+    /** A furnace or chest the ships stationed here work with (cooking, crafting). */
+    private BlockPos work;
+
+    public BlockPos getWork() {
+        return work;
+    }
+
+    public void setWork(BlockPos work) {
+        this.work = work;
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
     public WaypointBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.WAYPOINT_BE.get(), pos, state);
     }
@@ -53,6 +68,11 @@ public class WaypointBlockEntity extends BlockEntity {
             out.putInt("CraneY", crane.getY());
             out.putInt("CraneZ", crane.getZ());
         }
+        if (work != null) {
+            out.putInt("WorkX", work.getX());
+            out.putInt("WorkY", work.getY());
+            out.putInt("WorkZ", work.getZ());
+        }
         if (next != null) {
             out.putInt("NextX", next.getX());
             out.putInt("NextY", next.getY());
@@ -65,6 +85,8 @@ public class WaypointBlockEntity extends BlockEntity {
         super.loadAdditional(in);
         crane = in.getInt("CraneY").isPresent()
                 ? new BlockPos(in.getIntOr("CraneX", 0), in.getIntOr("CraneY", 0), in.getIntOr("CraneZ", 0)) : null;
+        work = in.getInt("WorkY").isPresent()
+                ? new BlockPos(in.getIntOr("WorkX", 0), in.getIntOr("WorkY", 0), in.getIntOr("WorkZ", 0)) : null;
         next = in.getInt("NextY").isPresent()
                 ? new BlockPos(in.getIntOr("NextX", 0), in.getIntOr("NextY", 0), in.getIntOr("NextZ", 0)) : null;
     }

@@ -103,6 +103,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Boolean> DATA_CAMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     /** Wild abyssals: size 0 normal, 1 large, 2 boss, 3 huge boss (original scale levels). */
     private static final EntityDataAccessor<Integer> DATA_SIZE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    /** Work task (ShipWork.TASK_*) and what's happening with it (ShipWork.STATE_*), for the Work tab. */
+    private static final EntityDataAccessor<Integer> DATA_TASK = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_TASK_STATE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     /** Carriers: aircraft ready on deck (fighters, bombers). */
     private static final EntityDataAccessor<Integer> DATA_AIR_F = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_AIR_B = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
@@ -149,6 +152,32 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     public static final int CARGO_SIZE = 18;
     private final SimpleContainer cargo = new SimpleContainer(CARGO_SIZE);
+    /** Work tab: slot 0 her tool (pickaxe, rod, item to cook, Recipe Paper), slot 1 the furnace fuel to use. */
+    private final SimpleContainer work = new SimpleContainer(2);
+    /** Ticks until her next work step (server only). */
+    public int workTimer;
+
+    public SimpleContainer getWork() {
+        return work;
+    }
+
+    public int getTask() {
+        return this.entityData.get(DATA_TASK);
+    }
+
+    public void cycleTask() {
+        this.entityData.set(DATA_TASK, (getTask() + 1) % ShipWork.TASKS);
+        this.entityData.set(DATA_TASK_STATE, 0);
+        this.workTimer = 20;
+    }
+
+    public int getTaskState() {
+        return this.entityData.get(DATA_TASK_STATE);
+    }
+
+    public void setTaskState(int state) {
+        this.entityData.set(DATA_TASK_STATE, state);
+    }
 
     // Equipment: 6 slots; bonuses are summed whenever a slot changes.
     public static final int EQUIP_SLOTS = 6;
@@ -551,6 +580,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_AIR_F, 0);
         builder.define(DATA_CAMO, false);
         builder.define(DATA_SIZE, 0);
+        builder.define(DATA_TASK, 0);
+        builder.define(DATA_TASK_STATE, 0);
         builder.define(DATA_AFFECTION, 0);
         builder.define(DATA_MARRIED, false);
         builder.define(DATA_BONUS, 0);
@@ -697,6 +728,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putInt("ShipFollowMax", getFollowMax());
         ContainerHelper.saveAllItems(out.child("ShipCargo"), cargo.getItems());
         ContainerHelper.saveAllItems(out.child("ShipEquip"), equipment.getItems());
+        ContainerHelper.saveAllItems(out.child("ShipWork"), work.getItems());
+        out.putInt("ShipTask", getTask());
     }
 
     @Override
@@ -754,6 +787,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_FUEL, fuel);
         in.child("ShipCargo").ifPresent(c -> ContainerHelper.loadAllItems(c, cargo.getItems()));
         in.child("ShipEquip").ifPresent(c -> ContainerHelper.loadAllItems(c, equipment.getItems()));
+        in.child("ShipWork").ifPresent(c -> ContainerHelper.loadAllItems(c, work.getItems()));
+        this.entityData.set(DATA_TASK, Math.floorMod(in.getIntOr("ShipTask", 0), ShipWork.TASKS));
         updateEquipment();
     }
 
@@ -1088,6 +1123,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         Containers.dropContents(server, this, cargo);
         Containers.dropContents(server, this, equipment);
+        Containers.dropContents(server, this, work);
         held.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
         server.sendParticles(ParticleTypes.POOF, this.getX(), this.getY(0.5), this.getZ(), 20, 0.4, 0.6, 0.4, 0.05);
         this.playSound(net.minecraft.sounds.SoundEvents.ANVIL_DESTROY, 0.8F, 1.2F);
@@ -1405,6 +1441,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         // Pumps Station: faster with level and with more pumps (every 40 ticks at Lv 1, 10 at Lv 150).
+        ShipWork.tick(this, level);
         if (pumps > 0 && this.isTame() && this.tickCount % Math.max(5, (40 - getShipLevel() / 5) / pumps) == 0) {
             pump(level);
         }
@@ -2429,6 +2466,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             } else {
                 Containers.dropContents(level, this, cargo);
                 Containers.dropContents(level, this, equipment);
+                Containers.dropContents(level, this, work);
                 cargo.clearContent();
                 equipment.clearContent();
                 dropBossLoot(level);

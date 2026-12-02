@@ -74,6 +74,11 @@ public final class EquipTooltip {
                 event.getToolTip().add(Component.translatable("tooltip.shincolle.recipe_paper.amounts", a[0], a[1], a[2], a[3])
                         .withStyle(ChatFormatting.YELLOW));
             }
+            event.getToolTip().add(Component.translatable("tooltip.shincolle.recipe_paper.craft").withStyle(ChatFormatting.GRAY));
+            Component craft = com.deathbelow.shincolle.item.ShipyardToolItem.RecipePaper.craftResult(st);
+            if (craft != null) {
+                event.getToolTip().add(Component.translatable("tooltip.shincolle.recipe_paper.crafts", craft).withStyle(ChatFormatting.YELLOW));
+            }
             return;
         }
         if (st.getItem() instanceof com.deathbelow.shincolle.item.ShipTankItem tank) {

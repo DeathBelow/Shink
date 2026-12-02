@@ -45,7 +45,8 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     private enum Tab {
         STATUS(new ItemStack(Items.BOOK)),
         COMBAT(new ItemStack(Items.IRON_SWORD)),
-        BEHAVIOR(new ItemStack(Items.COMPASS));
+        BEHAVIOR(new ItemStack(Items.COMPASS)),
+        WORK(new ItemStack(Items.IRON_PICKAXE));
 
         final ItemStack icon;
 
@@ -64,6 +65,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     private final List<AbstractWidget> statusWidgets = new ArrayList<>();
     private final List<AbstractWidget> combatWidgets = new ArrayList<>();
     private final List<AbstractWidget> behaviorWidgets = new ArrayList<>();
+    private final List<AbstractWidget> workWidgets = new ArrayList<>();
     private EditBox nameBox;
 
     public ShipScreen(ShipMenu menu, Inventory playerInv, Component title) {
@@ -78,6 +80,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         statusWidgets.clear();
         combatWidgets.clear();
         behaviorWidgets.clear();
+        workWidgets.clear();
         ShipEntity ship = menu.getShip();
 
         // Left-edge tabs.
@@ -119,6 +122,9 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
                 ShipEntity.FOLLOW_MIN_LIMIT + 1, ShipEntity.FOLLOW_MAX_LIMIT, 1, ship::getFollowMax, "gui.shincolle.follow_max", "")));
         behaviorWidgets.add(addRenderableWidget(new CheckRow(x, y + 54, ShipMenu.BUTTON_PICKUP, "gui.shincolle.pickup", ship::isPickupEnabled)));
 
+        // Work
+        workWidgets.add(addRenderableWidget(new TaskButton(x, y)));
+
         selectTab(tab);
     }
 
@@ -127,6 +133,8 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         statusWidgets.forEach(w -> w.visible = t == Tab.STATUS);
         combatWidgets.forEach(w -> w.visible = t == Tab.COMBAT);
         behaviorWidgets.forEach(w -> w.visible = t == Tab.BEHAVIOR);
+        workWidgets.forEach(w -> w.visible = t == Tab.WORK);
+        menu.workSlotsActive = t == Tab.WORK;
     }
 
     private void click(int id) {
@@ -164,6 +172,14 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         // Morale face in the corner of the portrait, like the original (pink excited ... gray exhausted).
         int mood = ship.getMoraleLevel();
         g.blit(RenderPipelines.GUI_TEXTURED, MORALE_ICONS, leftPos + 239, topPos + 18, mood * 11.0F, 0.0F, 11, 11, 64, 16);
+        if (tab == Tab.WORK) {
+            for (int i = 0; i < 2; i++) {
+                int sx = leftPos + ShipMenu.WORK_X + i * 22 - 1, sy = topPos + ShipMenu.WORK_Y - 1;
+                g.fill(sx, sy, sx + 18, sy + 18, 0xFF373737);
+                g.fill(sx + 1, sy + 1, sx + 18, sy + 18, 0xFFFFFFFF);
+                g.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xFF8B8B8B);
+            }
+        }
         int rx = mouseX - leftPos, ry = mouseY - topPos;
         if (rx >= 238 && rx < 251 && ry >= 17 && ry < 30) {
             g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.shincolle.morale." + mood)
@@ -234,6 +250,13 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        if (tab == Tab.WORK && menu.getShip().getTask() != com.deathbelow.shincolle.entity.ShipWork.TASK_NONE) {
+            int st = menu.getShip().getTaskState();
+            int color = st == com.deathbelow.shincolle.entity.ShipWork.STATE_WORKING ? 0xFF207020
+                    : st == com.deathbelow.shincolle.entity.ShipWork.STATE_IDLE ? TEXT : RED;
+            g.text(font, Component.translatable("gui.shincolle.work.state." + com.deathbelow.shincolle.entity.ShipWork.STATE_KEYS[st]),
+                    OPT_X, ShipMenu.WORK_Y + 22, color, false);
+        }
         List<Stat> list = stats();
         for (int i = 0; i < list.size(); i++) {
             g.text(font, list.get(i).text(), STATS_X, statY(i), list.get(i).color(), false);
@@ -241,6 +264,21 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     }
 
     private void statTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        // Work slots and status line: what goes there / what's going on.
+        if (tab == Tab.WORK) {
+            int task = menu.getShip().getTask();
+            if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.container == menu.getShip().getWork()) {
+                String key = task == 0 ? "gui.shincolle.work.slot.none"
+                        : "gui.shincolle.work.slot." + com.deathbelow.shincolle.entity.ShipWork.TASK_KEYS[task] + "." + hoveredSlot.getContainerSlot();
+                g.setTooltipForNextFrame(font, font.split(Component.translatable(key), 170), mouseX, mouseY);
+                return;
+            }
+            int wx = mouseX - leftPos, wy = mouseY - topPos;
+            if (wx >= OPT_X && wx < OPT_X + OPT_W && wy >= ShipMenu.WORK_Y + 20 && wy < ShipMenu.WORK_Y + 32) {
+                g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.shincolle.work.state.tip"), 170), mouseX, mouseY);
+                return;
+            }
+        }
         // Empty equipment slot: say what goes there.
         if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.container == menu.getShip().getEquipment()) {
             g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.shincolle.equip_slot.tip"), 170), mouseX, mouseY);
@@ -423,6 +461,34 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
         @Override
         public void onClick(MouseButtonEvent event, boolean doubleClick) {
             click(id);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
+    }
+
+    /** Work task: click to cycle through None / Mining / Fishing / Cooking / Crafting. */
+    private class TaskButton extends AbstractWidget {
+        TaskButton(int x, int y) {
+            super(x, y, OPT_W, 12, Component.translatable("gui.shincolle.work.task", ""));
+            setTooltip(Tooltip.create(Component.translatable("gui.shincolle.work.task.tip")));
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float pt) {
+            int task = menu.getShip().getTask();
+            Component label = Component.translatable("gui.shincolle.work.task",
+                    Component.translatable("gui.shincolle.work.task." + com.deathbelow.shincolle.entity.ShipWork.TASK_KEYS[task]));
+            g.fill(getX(), getY(), getX() + width, getY() + height, isHovered() ? 0xFF7A7A9A : 0xFF6E6E6E);
+            g.fill(getX(), getY(), getX() + width, getY() + 1, 0xFFA0A0A0);
+            g.centeredText(font, label, getX() + width / 2, getY() + 2, 0xFFFFFFFF);
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            click(ShipMenu.BUTTON_TASK);
         }
 
         @Override

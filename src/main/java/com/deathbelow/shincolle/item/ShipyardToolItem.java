@@ -63,10 +63,91 @@ public abstract class ShipyardToolItem extends Item {
     /**
      * Recipe Paper (Large Shipyard): sneak + right-click to copy the shipyard's material amounts onto the paper,
      * right-click to set the shipyard to the paper's amounts.
+     * Sneak + right-click any other chest: learn the crafting recipe laid out in its first 9 slots (3 x 3), for a ship's
+     * crafting work.
      */
     public static class RecipePaper extends ShipyardToolItem {
         public RecipePaper(Properties properties) {
             super(properties);
+        }
+
+        @Override
+        public InteractionResult useOn(UseOnContext ctx) {
+            Level level = ctx.getLevel();
+            BlockEntity be = level.getBlockEntity(ctx.getClickedPos());
+            Player player = ctx.getPlayer();
+            if (player == null || !player.isShiftKeyDown() || be instanceof SmallShipyardBlockEntity || be instanceof LargeShipyardBlockEntity
+                    || !(be instanceof net.minecraft.world.Container chest) || chest.getContainerSize() < 9) {
+                return super.useOn(ctx);
+            }
+            if (level.isClientSide()) {
+                return InteractionResult.SUCCESS;
+            }
+            java.util.List<ItemStack> grid = new java.util.ArrayList<>();
+            for (int i = 0; i < 9; i++) {
+                grid.add(chest.getItem(i).copyWithCount(1));
+            }
+            if (grid.stream().allMatch(ItemStack::isEmpty)) {
+                Msg.bar(player, Component.translatable("message.shincolle.recipe.craft_empty"));
+                return InteractionResult.FAIL;
+            }
+            net.minecraft.world.item.crafting.CraftingInput input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid);
+            var recipe = ((net.minecraft.server.level.ServerLevel) level).recipeAccess()
+                    .getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
+            if (recipe.isEmpty()) {
+                Msg.bar(player, Component.translatable("message.shincolle.recipe.craft_invalid"));
+                return InteractionResult.FAIL;
+            }
+            ItemStack result = recipe.get().value().assemble(input);
+            ItemStack paper = ctx.getItemInHand();
+            CustomData d = paper.get(DataComponents.CUSTOM_DATA);
+            CompoundTag t = d == null ? new CompoundTag() : d.copyTag();
+            for (int i = 0; i < 9; i++) {
+                ItemStack g = grid.get(i);
+                t.putString("Craft" + i, g.isEmpty() ? "" : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(g.getItem()).toString());
+            }
+            t.putString("CraftResult", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(result.getItem()).toString());
+            t.putInt("CraftCount", result.getCount());
+            paper.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
+            Msg.bar(player, Component.translatable("message.shincolle.recipe.craft_saved", result.getCount(), result.getHoverName()));
+            return InteractionResult.SUCCESS_SERVER;
+        }
+
+        /** The learned 3 x 3 crafting grid (one item per cell), or null. */
+        public static java.util.List<ItemStack> craftGrid(ItemStack stack) {
+            if (!(stack.getItem() instanceof RecipePaper)) {
+                return null;
+            }
+            CustomData d = stack.get(DataComponents.CUSTOM_DATA);
+            if (d == null) {
+                return null;
+            }
+            CompoundTag t = d.copyTag();
+            if (t.getString("Craft0").isEmpty()) {
+                return null;
+            }
+            java.util.List<ItemStack> grid = new java.util.ArrayList<>();
+            for (int i = 0; i < 9; i++) {
+                String id = t.getStringOr("Craft" + i, "");
+                net.minecraft.resources.Identifier key = id.isEmpty() ? null : net.minecraft.resources.Identifier.tryParse(id);
+                grid.add(key == null ? ItemStack.EMPTY : new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(key)));
+            }
+            return grid;
+        }
+
+        /** "4 x Torch" for tooltips, or null. */
+        public static Component craftResult(ItemStack stack) {
+            CustomData d = stack.get(DataComponents.CUSTOM_DATA);
+            if (d == null || d.copyTag().getString("CraftResult").isEmpty()) {
+                return null;
+            }
+            CompoundTag t = d.copyTag();
+            net.minecraft.resources.Identifier key = net.minecraft.resources.Identifier.tryParse(t.getStringOr("CraftResult", ""));
+            if (key == null) {
+                return null;
+            }
+            return Component.literal(t.getIntOr("CraftCount", 1) + " x ")
+                    .append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(key).getName());
         }
 
         public static int[] amounts(ItemStack stack) {
@@ -88,7 +169,8 @@ public abstract class ShipyardToolItem extends Item {
                 return InteractionResult.FAIL;
             }
             if (player.isShiftKeyDown()) {
-                CompoundTag t = new CompoundTag();
+                CustomData old = stack.get(DataComponents.CUSTOM_DATA);
+                CompoundTag t = old == null ? new CompoundTag() : old.copyTag();
                 for (int i = 0; i < 4; i++) {
                     t.putInt("Mat" + i, large.getAmount(i));
                 }

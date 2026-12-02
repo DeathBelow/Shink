@@ -26,6 +26,10 @@ public class ShipMenu extends AbstractContainerMenu {
     public static final int BUTTON_HEAVY = 6;
     public static final int BUTTON_TURRET = 7;
     public static final int BUTTON_LEAVE_FLEET = 8;
+    public static final int BUTTON_TASK = 9;
+    /** Work slots show only on the Work tab (the client screen flips this; the server keeps them on). */
+    public boolean workSlotsActive = true;
+    public static final int WORK_X = 179, WORK_Y = 151;
     /** Slider values are sent as SETTING * 1000 + value. */
     public static final int SETTING_FOLLOW_MIN = 1, SETTING_FOLLOW_MAX = 2, SETTING_FLEE = 3;
 
@@ -58,6 +62,16 @@ public class ShipMenu extends AbstractContainerMenu {
                 @Override
                 public int getMaxStackSize() {
                     return 1;
+                }
+            });
+        }
+        SimpleContainer work = ship.getWork();
+        work.startOpen(playerInv.player);
+        for (int i = 0; i < 2; i++) {
+            addSlot(new Slot(work, i, WORK_X + i * 22, WORK_Y) {
+                @Override
+                public boolean isActive() {
+                    return workSlotsActive;
                 }
             });
         }
@@ -109,6 +123,7 @@ public class ShipMenu extends AbstractContainerMenu {
             case BUTTON_HEAVY -> ship.setUseHeavyGuns(!ship.usesHeavyGuns());
             case BUTTON_TURRET -> ship.setTurretMode(!ship.isTurretMode());
             case BUTTON_LEAVE_FLEET -> ship.leaveFleet();
+            case BUTTON_TASK -> ship.cycleTask();
             default -> { return false; }
         }
         return true;
@@ -124,6 +139,7 @@ public class ShipMenu extends AbstractContainerMenu {
         super.removed(player);
         ship.getCargo().stopOpen(player);
         ship.getEquipment().stopOpen(player);
+        ship.getWork().stopOpen(player);
         ship.removeViewer(player);
     }
 
@@ -136,14 +152,14 @@ public class ShipMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         ItemStack copy = stack.copy();
         int total = this.slots.size();
-        int shipSlots = cargoSize + ShipEntity.EQUIP_SLOTS;
+        int shipSlots = cargoSize + ShipEntity.EQUIP_SLOTS + 2; // cargo, equipment, work
         if (index < shipSlots) {
             if (!moveItemStackTo(stack, shipSlots, total, true)) {
                 return ItemStack.EMPTY;
             }
         } else {
             // Equipment goes onto the ship first, everything else (and spare equipment) into the cargo.
-            boolean moved = stack.getItem() instanceof EquipmentItem && moveItemStackTo(stack, cargoSize, shipSlots, false);
+            boolean moved = stack.getItem() instanceof EquipmentItem && moveItemStackTo(stack, cargoSize, cargoSize + ShipEntity.EQUIP_SLOTS, false);
             if (!moved && !moveItemStackTo(stack, 0, cargoSize, false)) {
                 return ItemStack.EMPTY;
             }

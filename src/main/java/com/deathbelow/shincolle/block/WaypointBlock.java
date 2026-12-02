@@ -61,6 +61,10 @@ public class WaypointBlock extends BaseEntityBlock implements TargetWrenchItem.L
             return Component.translatable("message.shincolle.waypoint.crane");
         }
         if (!(level.getBlockEntity(target) instanceof WaypointBlockEntity)) {
+            if (level.getBlockEntity(target) instanceof net.minecraft.world.Container) {
+                wp.setWork(target);
+                return Component.translatable("message.shincolle.waypoint.work", level.getBlockState(target).getBlock().getName());
+            }
             return null;
         }
         wp.setNext(target);
@@ -68,6 +72,7 @@ public class WaypointBlock extends BaseEntityBlock implements TargetWrenchItem.L
     }
 
     private static final DustParticleOptions RED = new DustParticleOptions(0xE02020, 0.8F);
+    private static final DustParticleOptions GREEN = new DustParticleOptions(0x30D040, 0.8F);
     private static final DustParticleOptions YELLOW = new DustParticleOptions(0xF0D020, 0.8F);
 
     @Override
@@ -79,6 +84,12 @@ public class WaypointBlock extends BaseEntityBlock implements TargetWrenchItem.L
             BlockPos n = c.getCrane();
             double t = random.nextDouble();
             level.addParticle(YELLOW, pos.getX() + 0.5 + (n.getX() - pos.getX()) * t, pos.getY() + 0.6 + (n.getY() - pos.getY()) * t,
+                    pos.getZ() + 0.5 + (n.getZ() - pos.getZ()) * t, 0, 0, 0);
+        }
+        if (level.getBlockEntity(pos) instanceof WaypointBlockEntity w && w.getWork() != null && random.nextInt(2) == 0) {
+            BlockPos n = w.getWork();
+            double t = random.nextDouble();
+            level.addParticle(GREEN, pos.getX() + 0.5 + (n.getX() - pos.getX()) * t, pos.getY() + 0.6 + (n.getY() - pos.getY()) * t,
                     pos.getZ() + 0.5 + (n.getZ() - pos.getZ()) * t, 0, 0, 0);
         }
         if (level.getBlockEntity(pos) instanceof WaypointBlockEntity wp && wp.getNext() != null) {
