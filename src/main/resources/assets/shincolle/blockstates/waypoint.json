@@ -1,7 +1,20 @@
 {
   "variants": {
-    "": {
-      "model": "shincolle:block/waypoint"
+    "facing=north": {
+      "model": "shincolle:block/waypoint",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "shincolle:block/waypoint",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "shincolle:block/waypoint",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "shincolle:block/waypoint",
+      "y": 270
     }
   }
 }

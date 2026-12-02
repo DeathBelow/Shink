@@ -76,9 +76,10 @@ public class ShipCapsuleItem extends Item {
         ship.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         level.addFreshEntity(ship);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL, ship.getX(), ship.getY(0.5), ship.getZ(), 30, 0.3, 0.6, 0.3, 0.2);
-        // Back to an empty capsule.
+        // Back to an empty capsule (also in creative: the ship is out, so the capsule is empty).
         ItemStack empty = new ItemStack(ModItems.SHIP_CAPSULE.get());
-        if (player != null && player.getAbilities().instabuild) {
+        if (player != null && stack.getCount() == 1) {
+            player.setItemInHand(ctx.getHand(), empty);
             return InteractionResult.SUCCESS_SERVER;
         }
         stack.shrink(1);

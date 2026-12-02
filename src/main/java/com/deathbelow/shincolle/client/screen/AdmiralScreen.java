@@ -20,7 +20,7 @@ import net.minecraft.world.entity.player.Player;
  */
 public class AdmiralScreen extends Screen {
     public static final int GUIDE = 1, RADAR = 2, SHIPS = 4;
-    private static final int W = 280, H = 200, GUIDE_PAGES = 12;
+    private static final int W = 320, H = 200, GUIDE_PAGES = 12, SHIP_ROWS = 11;
     private static final int RADAR_RANGE = 96;
     private static final int BG = 0xF01A1F2E, FRAME = 0xFF7A8BB0, TEXT = 0xFFE8ECF5, DIM = 0xFF9AA6C0, ACCENT = 0xFFFFD060;
 
@@ -36,25 +36,44 @@ public class AdmiralScreen extends Screen {
         this.tab = startTab;
     }
 
+    private final java.util.Map<Integer, Button> tabButtons = new java.util.HashMap<>();
+    private Button prev, next;
+
     @Override
     protected void init() {
         left = (width - W) / 2;
         top = (height - H) / 2;
-        int x = left + 6;
-        for (int t : new int[] {GUIDE, RADAR, SHIPS}) {
-            if ((allowed & t) != 0) {
-                final int tt = t;
-                addRenderableWidget(Button.builder(Component.translatable("gui.shincolle.admiral.tab." + t), b -> {
-                    tab = tt;
-                    scroll = 0;
-                }).bounds(x, top - 20, 64, 18).build());
-                x += 66;
+        tabButtons.clear();
+        if (Integer.bitCount(allowed) > 1) {
+            int x = left + 6;
+            for (int t : new int[] {GUIDE, RADAR, SHIPS}) {
+                if ((allowed & t) != 0) {
+                    final int tt = t;
+                    tabButtons.put(t, addRenderableWidget(Button.builder(Component.translatable("gui.shincolle.admiral.tab." + t), b -> {
+                        tab = tt;
+                        scroll = 0;
+                        setFocused(null);
+                    }).bounds(x, top - 20, 64, 18).build()));
+                    x += 66;
+                }
             }
         }
-        addRenderableWidget(Button.builder(Component.literal("<"), b -> page = Math.max(0, page - 1))
-                .bounds(left + W - 52, top + H - 22, 20, 16).build());
-        addRenderableWidget(Button.builder(Component.literal(">"), b -> page = Math.min(GUIDE_PAGES - 1, page + 1))
-                .bounds(left + W - 28, top + H - 22, 20, 16).build());
+        prev = addRenderableWidget(Button.builder(Component.literal("<"), b -> {
+            if (tab == GUIDE) {
+                page = Math.max(0, page - 1);
+            } else {
+                scroll -= SHIP_ROWS;
+            }
+            setFocused(null);
+        }).bounds(left + W - 52, top + H - 22, 20, 16).build());
+        next = addRenderableWidget(Button.builder(Component.literal(">"), b -> {
+            if (tab == GUIDE) {
+                page = Math.min(GUIDE_PAGES - 1, page + 1);
+            } else {
+                scroll += SHIP_ROWS;
+            }
+            setFocused(null);
+        }).bounds(left + W - 28, top + H - 22, 20, 16).build());
     }
 
     @Override
@@ -66,6 +85,9 @@ public class AdmiralScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float pt) {
         g.fill(left, top, left + W, top + H, BG);
         g.outline(left, top, W, H, FRAME);
+        // The open tab is shown pressed (greyed); the page arrows only where there are pages.
+        tabButtons.forEach((t, b) -> b.active = t != tab);
+        prev.visible = next.visible = tab != RADAR;
         super.extractRenderState(g, mouseX, mouseY, pt);
         switch (tab) {
             case GUIDE -> guide(g);
@@ -133,6 +155,9 @@ public class AdmiralScreen extends Screen {
 
     // ---- ship list ----
 
+    // Ship table columns (x offsets inside the panel).
+    private static final int C_NAME = 8, C_LV = 104, C_HP = 132, C_FUEL = 184, C_DIST = 214, C_FLEET = 246;
+
     private void ships(GuiGraphicsExtractor g) {
         Player me = Minecraft.getInstance().player;
         if (me == null) {
@@ -140,22 +165,52 @@ public class AdmiralScreen extends Screen {
         }
         List<ShipEntity> list = nearbyShips(me, true);
         g.text(font, Component.translatable("gui.shincolle.admiral.ships.title", list.size()), left + 10, top + 8, ACCENT, true);
-        int y = top + 24, rows = (H - 34) / 20;
-        scroll = Mth.clamp(scroll, 0, Math.max(0, list.size() - rows));
-        for (int i = scroll; i < list.size() && i < scroll + rows; i++) {
+        int hy = top + 24;
+        header(g, "name", C_NAME, hy);
+        header(g, "level", C_LV, hy);
+        header(g, "hp", C_HP, hy);
+        header(g, "fuel", C_FUEL, hy);
+        header(g, "dist", C_DIST, hy);
+        header(g, "fleet", C_FLEET, hy);
+        g.fill(left + 4, hy + 10, left + W - 4, hy + 11, FRAME);
+        scroll = Mth.clamp(scroll, 0, Math.max(0, list.size() - SHIP_ROWS));
+        int y = hy + 14;
+        for (int i = scroll; i < list.size() && i < scroll + SHIP_ROWS; i++) {
             ShipEntity s = list.get(i);
-            int dist = (int) Math.sqrt(s.distanceToSqr(me));
-            g.text(font, s.getDisplayName(), left + 10, y, TEXT, false);
-            g.text(font, Component.translatable("gui.shincolle.admiral.ships.row", s.getShipLevel(), Math.round(s.getHealth()),
-                    Math.round(s.getMaxHealth()), s.getFuel() / 20 / 60, dist), left + 10, y + 9, DIM, false);
-            if (s.inFleet()) {
-                g.text(font, s.getFleetName(), left + W - 10 - font.width(s.getFleetName()), y, 0xFF8FB0FF, false);
+            if ((i & 1) == 0) {
+                g.fill(left + 4, y - 2, left + W - 4, y + 10, 0x30FFFFFF);
             }
-            y += 20;
+            int hpColor = s.getHealth() < s.getMaxHealth() * 0.3F ? 0xFFFF9040 : TEXT;
+            int fuelMin = s.getFuel() / 20 / 60;
+            cell(g, s.getDisplayName().getString(), C_NAME, C_LV - C_NAME - 4, y, TEXT);
+            cell(g, String.valueOf(s.getShipLevel()), C_LV, 26, y, TEXT);
+            cell(g, Math.round(s.getHealth()) + "/" + Math.round(s.getMaxHealth()), C_HP, 50, y, hpColor);
+            cell(g, fuelMin + "m", C_FUEL, 28, y, fuelMin < 1 ? 0xFFFF6060 : TEXT);
+            cell(g, (int) Math.sqrt(s.distanceToSqr(me)) + "", C_DIST, 30, y, DIM);
+            cell(g, s.inFleet() ? s.getFleetName() : "-", C_FLEET, W - C_FLEET - 8, y, s.inFleet() ? 0xFF8FB0FF : DIM);
+            y += 12;
         }
         if (list.isEmpty()) {
             g.text(font, Component.translatable("gui.shincolle.admiral.ships.none"), left + 10, y, DIM, false);
+        } else if (list.size() > SHIP_ROWS) {
+            g.text(font, (scroll + 1) + "-" + Math.min(list.size(), scroll + SHIP_ROWS) + " / " + list.size(), left + 10, top + H - 18, DIM, false);
         }
+    }
+
+    private void header(GuiGraphicsExtractor g, String key, int x, int y) {
+        g.text(font, Component.translatable("gui.shincolle.admiral.col." + key), left + x, y, ACCENT, false);
+    }
+
+    /** Text cut to fit its column. */
+    private void cell(GuiGraphicsExtractor g, String text, int x, int width, int y, int color) {
+        String t = text;
+        if (font.width(t) > width) {
+            while (t.length() > 1 && font.width(t + "..") > width) {
+                t = t.substring(0, t.length() - 1);
+            }
+            t += "..";
+        }
+        g.text(font, t, left + x, y, color, false);
     }
 
     private static List<ShipEntity> nearbyShips(Player me, boolean ownOnly) {
