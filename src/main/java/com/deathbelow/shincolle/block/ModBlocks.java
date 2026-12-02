@@ -64,8 +64,7 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> VOL_BLOCK = BLOCKS.registerSimpleBlock("vol_block",
             p -> p.mapColor(MapColor.COLOR_ORANGE).strength(3.0F).requiresCorrectToolForDrops().lightLevel(state -> 15));
     public static final DeferredBlock<Block> GRUDGE_XP_BLOCK = BLOCKS.registerSimpleBlock("grudge_xp_block",
-            p -> p.mapColor(MapColor.COLOR_GREEN).strength(1.0F).sound(SoundType.SAND).lightLevel(state -> 15).noOcclusion()
-                    .isViewBlocking((s, l, pos) -> false).isSuffocating((s, l, pos) -> false));
+            p -> p.mapColor(MapColor.COLOR_GREEN).strength(1.0F).sound(SoundType.SAND).lightLevel(state -> 15).noOcclusion());
     public static final DeferredBlock<Block> HEAVY_GRUDGE_DECO = BLOCKS.registerSimpleBlock("heavy_grudge_deco",
             p -> p.mapColor(MapColor.COLOR_BLACK).strength(3.0F).requiresCorrectToolForDrops().sound(SoundType.METAL).lightLevel(state -> 15));
     /** Frame: a see-through climbable frame (like scaffolding, but you climb inside it like vines). */
