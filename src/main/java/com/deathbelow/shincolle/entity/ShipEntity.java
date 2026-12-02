@@ -94,6 +94,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Integer> DATA_KILLS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_AMMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_HEAVY_AMMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    /** Carriers: aircraft ready on deck (fighters, bombers). */
+    private static final EntityDataAccessor<Integer> DATA_AIR_F = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_AIR_B = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_USE_LIGHT = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_USE_HEAVY = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_TURRET = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
@@ -165,6 +168,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     /** Gun mounts: chance that one trigger pull fires two (twin mounts) or three (triple/quad turrets) shots. */
     private float doubleShot, tripleShot;
     private boolean hasTorpedoes, hasCluster;
+    private int extraFighters, extraBombers;
     private float regenBonus;
 
     protected ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
@@ -191,8 +195,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         float dbl = 0, tpl = 0;
         boolean torp = false, cluster = false;
         float regen = 0;
+        int ef = 0, eb = 0;
         for (ItemStack stack : equipment.getItems()) {
             if (stack.getItem() instanceof EquipmentItem item) {
+                ef += Equipment.extraFighters(item.equipment());
+                eb += Equipment.extraBombers(item.equipment());
                 sum = sum.plus(item.equipment().stats());
                 dbl += Equipment.doubleShotChance(item.equipment());
                 tpl += Equipment.tripleShotChance(item.equipment());
@@ -207,6 +214,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.hasTorpedoes = torp;
         this.hasCluster = cluster;
         this.regenBonus = regen;
+        this.extraFighters = ef;
+        this.extraBombers = eb;
         if (this.level().isClientSide()) {
             return;
         }
@@ -308,6 +317,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         super.tick();
         if (!this.level().isClientSide()) {
             stayOnWaterSurface();
+            if (stats().carrier() && this.tickCount % 80 == 0 && this.isAlive()) {
+                restockAircraft();
+            }
             if (this.isTame() && !this.isWild()) {
                 // Grudge burns while she moves, and while she fights as a turret.
                 boolean turretFighting = getTarget() != null && getTarget().isAlive();
@@ -408,6 +420,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_KILLS, 0);
         builder.define(DATA_AMMO, 0);
         builder.define(DATA_HEAVY_AMMO, 0);
+        builder.define(DATA_AIR_F, 0);
+        builder.define(DATA_AIR_B, 0);
         builder.define(DATA_USE_LIGHT, true);
         builder.define(DATA_USE_HEAVY, true);
         builder.define(DATA_TURRET, true);
@@ -493,6 +507,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putBoolean("ShipWild", isWild());
         out.putInt("ShipAmmo", getAmmo());
         out.putInt("ShipHeavyAmmo", getHeavyAmmo());
+        out.putInt("ShipAirF", getFightersReady());
+        out.putInt("ShipAirB", getBombersReady());
         out.putBoolean("ShipUseLight", usesLightGuns());
         out.putBoolean("ShipUseHeavy", usesHeavyGuns());
         out.putBoolean("ShipTurret", isTurretMode());
@@ -543,6 +559,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             }
         }
         this.entityData.set(DATA_HEAVY_AMMO, heavy);
+        this.entityData.set(DATA_AIR_F, in.getIntOr("ShipAirF", 4));
+        this.entityData.set(DATA_AIR_B, in.getIntOr("ShipAirB", 2));
         this.entityData.set(DATA_USE_LIGHT, in.getBooleanOr("ShipUseLight", true));
         this.entityData.set(DATA_USE_HEAVY, in.getBooleanOr("ShipUseHeavy", true));
         this.entityData.set(DATA_TURRET, in.getBooleanOr("ShipTurret", true));
@@ -608,6 +626,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.Mob.class, true,
                 (target, level) -> this.isTame() && !this.isWild() && !this.isPassive() && this.isOnsight()
                         && target instanceof net.minecraft.world.entity.monster.Enemy && !(target instanceof ShipEntity)));
+        // Enemy aircraft on sight (owned ships: abyssal planes; wild ships: the player's planes).
+        this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Aircraft.class, true,
+                (target, level) -> !this.isPassive() && (this.isWild() || this.isOnsight()) && !this.isFriendlyTo(target)));
         // Wild ships: hunt players and owned ships.
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, true,
                 (target, level) -> this.isWild()));
@@ -627,6 +648,13 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     public void performRangedAttack(LivingEntity target, float power) {
         // The ranged goal remembers its target, so also refuse to fire here when combat is off.
         if (!(this.level() instanceof ServerLevel server) || isPassive() || !canFight() || !canUseLight()) {
+            return;
+        }
+        if (stats().carrier()) {
+            if (launchAircraft(server, target, false) && usesSupplies()) {
+                this.entityData.set(DATA_AMMO, getAmmo() - 1);
+                addMorale(-4);
+            }
             return;
         }
         if (usesSupplies()) {
@@ -667,6 +695,13 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
      */
     public void performHeavyAttack(LivingEntity target) {
         if (!(this.level() instanceof ServerLevel server) || isPassive() || !canFight() || !canUseHeavy()) {
+            return;
+        }
+        if (stats().carrier()) {
+            if (launchAircraft(server, target, true) && usesSupplies()) {
+                this.entityData.set(DATA_HEAVY_AMMO, getHeavyAmmo() - 1);
+                addMorale(-6);
+            }
             return;
         }
         boolean torpedo = canLaunchTorpedoAt(target);
@@ -715,6 +750,62 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
     }
 
+    // ------------------------------------------------------------------ carriers
+
+    public int getFightersReady() { return this.entityData.get(DATA_AIR_F); }
+    public int getBombersReady() { return this.entityData.get(DATA_AIR_B); }
+
+    /** Original: 8 + level/5 light and 4 + level/10 heavy planes; here fewer but each one counts more. */
+    public int maxFighters() { return stats().carrier() ? 3 + getShipLevel() / 10 + extraFighters : 0; }
+    public int maxBombers() { return stats().carrier() ? 2 + getShipLevel() / 20 + extraBombers : 0; }
+
+    /** The plane models this carrier flies. Abyssal carriers: abyssal fighter and "takoyaki" bomber. */
+    protected EntityType<? extends Aircraft> fighterType() { return ModEntities.AIRCRAFT_ABYSS.get(); }
+    protected EntityType<? extends Aircraft> bomberType() { return ModEntities.AIRCRAFT_TAKOYAKI.get(); }
+
+    /** Launch one plane at the target; false if none is ready. */
+    private boolean launchAircraft(ServerLevel server, LivingEntity target, boolean bomber) {
+        int ready = bomber ? getBombersReady() : getFightersReady();
+        if (ready <= 0) {
+            return false;
+        }
+        Aircraft plane = (bomber ? bomberType() : fighterType()).create(server, EntitySpawnReason.MOB_SUMMONED);
+        if (plane == null) {
+            return false;
+        }
+        float dmg = bomber ? getHeavyDamage() : (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * damageMultiplier() * 0.8F;
+        plane.launch(this, target, dmg);
+        server.addFreshEntity(plane);
+        this.entityData.set(bomber ? DATA_AIR_B : DATA_AIR_F, ready - 1);
+        this.playSound(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8F, 0.8F + this.random.nextFloat() * 0.2F);
+        return true;
+    }
+
+    /** A plane is back on deck. */
+    public void landAircraft(boolean bomber) {
+        if (bomber) {
+            this.entityData.set(DATA_AIR_B, Math.min(maxBombers(), getBombersReady() + 1));
+        } else {
+            this.entityData.set(DATA_AIR_F, Math.min(maxFighters(), getFightersReady() + 1));
+        }
+    }
+
+    /** Lost planes are replaced over time. */
+    private void restockAircraft() {
+        if (getFightersReady() < maxFighters()) {
+            this.entityData.set(DATA_AIR_F, getFightersReady() + 1);
+        }
+        if (getBombersReady() < maxBombers()) {
+            this.entityData.set(DATA_AIR_B, getBombersReady() + 1);
+        }
+        if (getFightersReady() > maxFighters()) {
+            this.entityData.set(DATA_AIR_F, maxFighters());
+        }
+        if (getBombersReady() > maxBombers()) {
+            this.entityData.set(DATA_AIR_B, maxBombers());
+        }
+    }
+
     /** One trigger pull: 1 shot, or 2/3 from twin/triple mounts. */
     private int rollShots() {
         float r = this.random.nextFloat();
@@ -755,6 +846,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     public boolean isFriendlyTo(net.minecraft.world.entity.Entity e) {
         if (e == this) {
             return true;
+        }
+        if (e instanceof Aircraft plane) {
+            ShipEntity h = plane.getHost();
+            return h != null && (h == this || isFriendlyTo(h));
         }
         if (this.isWild()) {
             return e instanceof ShipEntity s && s.isWild();

@@ -39,7 +39,16 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
         HEAVY_TWIN_CANNON("equip_cannon_twin", 1600, 2, true),
         HEAVY_RADAR("equip_radar", 2000, 0, true),
         HEAVY_TURBINE("equip_turbine", 3200, 0, true),
-        TRIPLE_CANNON("equip_cannon_triple", 4400, 2, true);
+        TRIPLE_CANNON("equip_cannon_triple", 4400, 2, true),
+        // Carrier aircraft (Large Shipyard; only carriers can fit them)
+        TORPEDO_BOMBER("equip_airplane0", 1800, 3, true),
+        FIGHTER("equip_airplane1", 1500, 3, true),
+        DIVE_BOMBER("equip_airplane2", 2200, 3, true),
+        RECON("equip_airplane3", 2600, 0, true);
+
+        public boolean aircraft() {
+            return this == TORPEDO_BOMBER || this == FIGHTER || this == DIVE_BOMBER || this == RECON;
+        }
 
         public final String texture;
         public final int mean;
@@ -114,6 +123,15 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
             case "torpedo_bulge_l" -> 0.30F;
             default -> 0F;
         };
+    }
+
+    /** Carrier capacity: fighters add 2 fighters in the air, bombers 1 bomber. */
+    public static int extraFighters(Equipment e) {
+        return e.kind == Kind.FIGHTER ? 2 : 0;
+    }
+
+    public static int extraBombers(Equipment e) {
+        return e.kind == Kind.TORPEDO_BOMBER || e.kind == Kind.DIVE_BOMBER ? 1 : 0;
     }
 
     /** Torpedoes turn heavy attacks on the water into torpedo runs. */
@@ -204,5 +222,25 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
             new Equipment("shell_type1_ap", Kind.HEAVY_SHELL, 1000,           s(0, 4F, 0, 0, 0, -.04F, 2, .06F, .04F, 0, 0, 0, 0, 0)),
             new Equipment("shell_type3", Kind.HEAVY_SHELL, 2000,              s(0, 2F, 0, 0, 0, -.04F, 4, 0, .10F, 0, 6F, 0, 0, 0)),
             new Equipment("shell_cluster_bomb", Kind.HEAVY_SHELL, 4000,       s(0, 0, 8F, 0, -.3F, -.01F, -2, 0, 0, 0, 0, 0, 0, 0)),
-            new Equipment("shell_depleted_uranium", Kind.HEAVY_SHELL, 4500,   s(0, 6F, 0, 0, 0, -.06F, 3, .09F, .06F, 0, 0, 0, 0, 0)));
+            new Equipment("shell_depleted_uranium", Kind.HEAVY_SHELL, 4500,   s(0, 6F, 0, 0, 0, -.06F, 3, .09F, .06F, 0, 0, 0, 0, 0)),
+            // carrier aircraft: fighters strengthen the light wing (and anti-air), bombers the heavy wing
+            new Equipment("torpedo_bomber_mk1", Kind.TORPEDO_BOMBER, 1200,     s(0, 0, 3F, 0, 0, 0, 1, 0, 0, 0, 0, 2F, 0, 0)),
+            new Equipment("torpedo_bomber_mk2", Kind.TORPEDO_BOMBER, 1800,     s(0, 0, 4.5F, 0, 0, 0, 1, 0, .02F, 0, 0, 3F, 0, 0)),
+            new Equipment("torpedo_bomber_mk3", Kind.TORPEDO_BOMBER, 2400,     s(0, 0, 6F, 0, 0, 0, 2, 0, .03F, 0, 0, 4F, 0, 0)),
+            new Equipment("avenger", Kind.TORPEDO_BOMBER, 3200,                s(0, 0, 8F, 0, .05F, 0, 2, .03F, .04F, 0, 0, 5F, 0, 0)),
+            new Equipment("avenger_kai", Kind.TORPEDO_BOMBER, 4000,            s(0, 0, 10F, 0, .1F, 0, 3, .05F, .05F, 0, 0, 6F, 0, 0)),
+            new Equipment("fighter_mk1", Kind.FIGHTER, 1000,                   s(0, 1.5F, 0, 0, 0, 0, 1, 0, 0, 0, 2F, 0, 0, 0)),
+            new Equipment("fighter_mk2", Kind.FIGHTER, 1500,                   s(0, 2F, 0, 0, .05F, 0, 1, 0, .02F, 0, 3F, 0, 0, 0)),
+            new Equipment("fighter_mk3", Kind.FIGHTER, 2000,                   s(0, 2.5F, 0, 0, .05F, 0, 2, 0, .03F, .02F, 4F, 0, 0, 0)),
+            new Equipment("flying_fish_fighter", Kind.FIGHTER, 2600,           s(0, 3F, 0, 0, .1F, 0, 2, .03F, .03F, .03F, 5F, 0, 0, 0)),
+            new Equipment("hellcat", Kind.FIGHTER, 3200,                       s(0, 3.5F, 0, 0, .1F, 0, 2, .04F, .04F, .04F, 6F, 0, 0, 0)),
+            new Equipment("hellcat_kai", Kind.FIGHTER, 3800,                   s(0, 4F, 0, 0, .15F, 0, 3, .05F, .05F, .05F, 7F, 0, 0, 0)),
+            new Equipment("bearcat", Kind.FIGHTER, 4200,                       s(0, 4.5F, 0, 0, .2F, 0, 3, .06F, .06F, .06F, 8F, 0, 0, 0)),
+            new Equipment("dive_bomber_mk1", Kind.DIVE_BOMBER, 1400,           s(0, 0, 3.5F, 0, 0, 0, 1, .03F, 0, 0, 0, 0, 0, 0)),
+            new Equipment("dive_bomber_mk2", Kind.DIVE_BOMBER, 2000,           s(0, 0, 5F, 0, 0, 0, 1, .05F, .02F, 0, 0, 0, 0, 0)),
+            new Equipment("flying_fish_dive_bomber", Kind.DIVE_BOMBER, 2800,   s(0, 0, 7F, 0, .05F, 0, 2, .07F, .03F, 0, 1F, 0, 0, 0)),
+            new Equipment("hell_diver", Kind.DIVE_BOMBER, 3400,                s(0, 0, 8.5F, 0, .05F, 0, 2, .08F, .04F, 0, 1F, 0, 0, 0)),
+            new Equipment("hell_diver_kai", Kind.DIVE_BOMBER, 4000,            s(0, 0, 10F, 0, .1F, 0, 3, .1F, .05F, 0, 2F, 0, 0, 0)),
+            new Equipment("recon_plane", Kind.RECON, 2000,                     s(0, 0, 0, 0, 0, 0, 6, .04F, .10F, .03F, 0, 0, 0, .05F)),
+            new Equipment("flying_fish_recon_plane", Kind.RECON, 3200,         s(0, 0, 0, 0, 0, 0, 8, .06F, .15F, .05F, 0, 0, 0, .1F)));
 }

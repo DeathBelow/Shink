@@ -51,7 +51,8 @@ public class ShipMenu extends AbstractContainerMenu {
             addSlot(new Slot(equip, i, 144, 18 + i * 18) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return stack.getItem() instanceof EquipmentItem;
+                    return stack.getItem() instanceof EquipmentItem e
+                            && (!e.equipment().kind().aircraft() || ship.stats().carrier());
                 }
 
                 @Override

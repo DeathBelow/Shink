@@ -44,6 +44,13 @@ public final class ShinColleClient {
         event.registerLayerDefinition(ModModelLayers.DESTROYER_RO, com.deathbelow.shincolle.client.model.DestroyerRoModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.DESTROYER_HA, com.deathbelow.shincolle.client.model.DestroyerHaModelLayer::create);
         event.registerLayerDefinition(ModModelLayers.DESTROYER_NI, com.deathbelow.shincolle.client.model.DestroyerNiModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.CARRIER_WO, com.deathbelow.shincolle.client.model.WoModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.CARRIER_AKAGI, com.deathbelow.shincolle.client.model.AkagiModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.CARRIER_KAGA, com.deathbelow.shincolle.client.model.KagaModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.AIRCRAFT_ABYSS, com.deathbelow.shincolle.client.model.AbyssPlaneModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.AIRCRAFT_TAKOYAKI, com.deathbelow.shincolle.client.model.TakoyakiModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.AIRCRAFT_ZERO, com.deathbelow.shincolle.client.model.AirplaneZeroModelLayer::create);
+        event.registerLayerDefinition(ModModelLayers.AIRCRAFT_T, com.deathbelow.shincolle.client.model.AirplaneTModelLayer::create);
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
@@ -75,6 +82,20 @@ public final class ShinColleClient {
                 new DestroyerHaModel(ctx.bakeLayer(ModModelLayers.DESTROYER_HA)), "destroyer_ha", 0.7F));
         event.registerEntityRenderer(ModEntities.DESTROYER_NI.get(), ctx -> new ShipRenderer<>(ctx,
                 new DestroyerNiModel(ctx.bakeLayer(ModModelLayers.DESTROYER_NI)), "destroyer_ni", 0.6F));
+        event.registerEntityRenderer(ModEntities.CARRIER_WO.get(), ctx -> new ShipRenderer<>(ctx,
+                new com.deathbelow.shincolle.client.model.WoModel(ctx.bakeLayer(ModModelLayers.CARRIER_WO)), "carrier_wo", 0.5F));
+        event.registerEntityRenderer(ModEntities.CARRIER_AKAGI.get(), ctx -> new ShipRenderer<>(ctx,
+                new com.deathbelow.shincolle.client.model.CarrierModel(ctx.bakeLayer(ModModelLayers.CARRIER_AKAGI)), "carrier_akagi", 0.5F));
+        event.registerEntityRenderer(ModEntities.CARRIER_KAGA.get(), ctx -> new ShipRenderer<>(ctx,
+                new com.deathbelow.shincolle.client.model.CarrierModel(ctx.bakeLayer(ModModelLayers.CARRIER_KAGA)), "carrier_kaga", 0.5F));
+        event.registerEntityRenderer(ModEntities.AIRCRAFT_ABYSS.get(), ctx -> new com.deathbelow.shincolle.client.renderer.AircraftRenderer(ctx,
+                new com.deathbelow.shincolle.client.model.AircraftModel(ctx.bakeLayer(ModModelLayers.AIRCRAFT_ABYSS), 0.5F, 2.5F), "aircraft_abyss"));
+        event.registerEntityRenderer(ModEntities.AIRCRAFT_TAKOYAKI.get(), ctx -> new com.deathbelow.shincolle.client.renderer.AircraftRenderer(ctx,
+                new com.deathbelow.shincolle.client.model.AircraftModel(ctx.bakeLayer(ModModelLayers.AIRCRAFT_TAKOYAKI), 0.45F, 2.7F), "aircraft_takoyaki"));
+        event.registerEntityRenderer(ModEntities.AIRCRAFT_ZERO.get(), ctx -> new com.deathbelow.shincolle.client.renderer.AircraftRenderer(ctx,
+                new com.deathbelow.shincolle.client.model.AircraftModel(ctx.bakeLayer(ModModelLayers.AIRCRAFT_ZERO), 0.4F, 3.22F), "aircraft_zero"));
+        event.registerEntityRenderer(ModEntities.AIRCRAFT_T.get(), ctx -> new com.deathbelow.shincolle.client.renderer.AircraftRenderer(ctx,
+                new com.deathbelow.shincolle.client.model.AircraftModel(ctx.bakeLayer(ModModelLayers.AIRCRAFT_T), 0.4F, 3.22F), "aircraft_t"));
         event.registerEntityRenderer(ModEntities.HEAVY_SHELL.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.LIGHT_SHELL.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         registerTextRenderer(event);

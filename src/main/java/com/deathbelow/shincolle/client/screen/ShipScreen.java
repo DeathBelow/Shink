@@ -206,6 +206,10 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
             list.add(new Stat("dodge", Component.translatable("gui.shincolle.dodge", pct(ship.getDodge())), TEXT));
             list.add(new Stat("anti_air", Component.translatable("gui.shincolle.anti_air", String.format("%.1f", ship.equipStats().antiAir())), TEXT));
             list.add(new Stat("anti_sub", Component.translatable("gui.shincolle.anti_sub", String.format("%.1f", ship.equipStats().antiSub())), TEXT));
+            if (ship.stats().carrier()) {
+                list.add(new Stat("air", Component.translatable("gui.shincolle.air", ship.getFightersReady(), ship.maxFighters(),
+                        ship.getBombersReady(), ship.maxBombers()), TEXT));
+            }
             if (ship.getFormationId() > 0) {
                 list.add(new Stat("formation", Component.translatable("formation.shincolle." + ship.formation().key()), 0xFF305080));
             }

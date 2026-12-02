@@ -14,6 +14,13 @@ public final class ModModelLayers {
     public static final ModelLayerLocation DESTROYER_RO = layer("destroyer_ro");
     public static final ModelLayerLocation DESTROYER_HA = layer("destroyer_ha");
     public static final ModelLayerLocation DESTROYER_NI = layer("destroyer_ni");
+    public static final ModelLayerLocation CARRIER_WO = layer("carrier_wo");
+    public static final ModelLayerLocation CARRIER_AKAGI = layer("carrier_akagi");
+    public static final ModelLayerLocation CARRIER_KAGA = layer("carrier_kaga");
+    public static final ModelLayerLocation AIRCRAFT_ABYSS = layer("aircraft_abyss");
+    public static final ModelLayerLocation AIRCRAFT_TAKOYAKI = layer("aircraft_takoyaki");
+    public static final ModelLayerLocation AIRCRAFT_ZERO = layer("aircraft_zero");
+    public static final ModelLayerLocation AIRCRAFT_T = layer("aircraft_t");
 
     private static ModelLayerLocation layer(String name) {
         return new ModelLayerLocation(Identifier.fromNamespaceAndPath(ShinColle.MOD_ID, name), "main");

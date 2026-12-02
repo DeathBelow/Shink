@@ -129,6 +129,17 @@ public class HeavyShell extends Projectile implements ItemSupplier {
         }
     }
 
+    /** A bomb released by an aircraft: falls from where it is, carrying some of the plane's speed. */
+    public void launchDrop(Vec3 vel, float damage, LivingEntity target) {
+        this.damage = damage;
+        this.mainTarget = target;
+        this.flightTicks = MAX_LIFE;
+        Vec3 from = this.position();
+        this.entityData.set(DATA_GRAVITY, 0.05F);
+        this.entityData.set(DATA_START, new Vector3f((float) from.x, (float) from.y, (float) from.z));
+        this.entityData.set(DATA_VEL, new Vector3f((float) vel.x, (float) Math.min(vel.y, 0), (float) vel.z));
+    }
+
     /** Nearly flat shot, for when something overhead blocks the normal arc. */
     public void launchFlat(LivingEntity target, float damage) {
         launchAt(target, damage, 0.0, 0.03);

@@ -124,4 +124,58 @@ public final class Ships {
     }
 
     private Ships() {}
+
+    /** Wo-class standard carrier (abyssal): attacks with aircraft only. */
+    public static class CarrierWo extends ShipEntity {
+        private static final ShipStats STATS = new ShipStats(40, 22F, false, false, true);
+
+        public CarrierWo(EntityType<? extends CarrierWo> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public ShipStats stats() {
+            return STATS;
+        }
+    }
+
+    /** Akagi: flies Zero fighters and Type 97 torpedo bombers. */
+    public static class Akagi extends ShipEntity {
+        private static final ShipStats STATS = new ShipStats(40, 24F, false, true, true);
+
+        public Akagi(EntityType<? extends Akagi> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public ShipStats stats() {
+            return STATS;
+        }
+
+        @Override
+        protected EntityType<? extends Aircraft> fighterType() { return ModEntities.AIRCRAFT_ZERO.get(); }
+
+        @Override
+        protected EntityType<? extends Aircraft> bomberType() { return ModEntities.AIRCRAFT_T.get(); }
+    }
+
+    /** Kaga: like Akagi, a little tougher and slower. */
+    public static class Kaga extends ShipEntity {
+        private static final ShipStats STATS = new ShipStats(44, 24F, false, true, true);
+
+        public Kaga(EntityType<? extends Kaga> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public ShipStats stats() {
+            return STATS;
+        }
+
+        @Override
+        protected EntityType<? extends Aircraft> fighterType() { return ModEntities.AIRCRAFT_ZERO.get(); }
+
+        @Override
+        protected EntityType<? extends Aircraft> bomberType() { return ModEntities.AIRCRAFT_T.get(); }
+    }
 }

@@ -83,6 +83,15 @@ public final class EquipTooltip {
             if (tpl > 0) {
                 add.add(Component.translatable("tooltip.shincolle.equip.triple_shot", tpl).withStyle(ChatFormatting.AQUA));
             }
+            if (eq.kind().aircraft()) {
+                add.add(Component.translatable("tooltip.shincolle.equip.carrier_only").withStyle(ChatFormatting.GOLD));
+            }
+            if (Equipment.extraFighters(eq) > 0) {
+                add.add(Component.translatable("tooltip.shincolle.equip.fighters", Equipment.extraFighters(eq)).withStyle(ChatFormatting.AQUA));
+            }
+            if (Equipment.extraBombers(eq) > 0) {
+                add.add(Component.translatable("tooltip.shincolle.equip.bombers", Equipment.extraBombers(eq)).withStyle(ChatFormatting.AQUA));
+            }
             int regen = Math.round(Equipment.regenBonus(eq) * 100);
             if (regen > 0) {
                 add.add(Component.translatable("tooltip.shincolle.equip.regen", regen).withStyle(ChatFormatting.GREEN));

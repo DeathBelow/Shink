@@ -46,6 +46,31 @@ public final class ModEntities {
             ENTITIES.registerEntityType("destroyer_ni", Ships.DestroyerNi::new, MobCategory.MONSTER,
                     b -> b.sized(0.9F, 0.9F).eyeHeight(0.7F).clientTrackingRange(10));
 
+    // ---- Carriers ----
+    public static final DeferredHolder<EntityType<?>, EntityType<Ships.CarrierWo>> CARRIER_WO =
+            ENTITIES.registerEntityType("carrier_wo", Ships.CarrierWo::new, MobCategory.MONSTER,
+                    b -> b.sized(0.7F, 1.9F).eyeHeight(1.6F).clientTrackingRange(10));
+    public static final DeferredHolder<EntityType<?>, EntityType<Ships.Akagi>> CARRIER_AKAGI =
+            ENTITIES.registerEntityType("carrier_akagi", Ships.Akagi::new, MobCategory.CREATURE,
+                    b -> b.sized(0.7F, 1.85F).eyeHeight(1.6F).clientTrackingRange(10));
+    public static final DeferredHolder<EntityType<?>, EntityType<Ships.Kaga>> CARRIER_KAGA =
+            ENTITIES.registerEntityType("carrier_kaga", Ships.Kaga::new, MobCategory.CREATURE,
+                    b -> b.sized(0.7F, 1.85F).eyeHeight(1.6F).clientTrackingRange(10));
+
+    // ---- Aircraft ----
+    public static final DeferredHolder<EntityType<?>, EntityType<Aircraft>> AIRCRAFT_ABYSS =
+            ENTITIES.registerEntityType("aircraft_abyss", Aircraft::fighter, MobCategory.MISC,
+                    b -> b.sized(0.6F, 0.4F).clientTrackingRange(8).updateInterval(1).noSave());
+    public static final DeferredHolder<EntityType<?>, EntityType<Aircraft>> AIRCRAFT_TAKOYAKI =
+            ENTITIES.registerEntityType("aircraft_takoyaki", Aircraft::bomber, MobCategory.MISC,
+                    b -> b.sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave());
+    public static final DeferredHolder<EntityType<?>, EntityType<Aircraft>> AIRCRAFT_ZERO =
+            ENTITIES.registerEntityType("aircraft_zero", Aircraft::fighter, MobCategory.MISC,
+                    b -> b.sized(0.7F, 0.4F).clientTrackingRange(8).updateInterval(1).noSave());
+    public static final DeferredHolder<EntityType<?>, EntityType<Aircraft>> AIRCRAFT_T =
+            ENTITIES.registerEntityType("aircraft_t", Aircraft::bomber, MobCategory.MISC,
+                    b -> b.sized(0.7F, 0.4F).clientTrackingRange(8).updateInterval(1).noSave());
+
     // ---- Projectiles ----
     public static final DeferredHolder<EntityType<?>, EntityType<HeavyShell>> HEAVY_SHELL =
             ENTITIES.registerEntityType("heavy_shell", HeavyShell::new, MobCategory.MISC,
@@ -68,6 +93,13 @@ public final class ModEntities {
         event.put(DESTROYER_RO.get(), ShipEntity.shipAttributes(26, 3.5, 0.28).build());
         event.put(DESTROYER_HA.get(), ShipEntity.shipAttributes(28, 3, 0.28).build());
         event.put(DESTROYER_NI.get(), ShipEntity.shipAttributes(32, 4, 0.28).build());
+        event.put(CARRIER_WO.get(), ShipEntity.shipAttributes(60, 5, 0.24).build());
+        event.put(CARRIER_AKAGI.get(), ShipEntity.shipAttributes(64, 6, 0.25).build());
+        event.put(CARRIER_KAGA.get(), ShipEntity.shipAttributes(72, 6, 0.23).build());
+        event.put(AIRCRAFT_ABYSS.get(), Aircraft.attributes(8).build());
+        event.put(AIRCRAFT_TAKOYAKI.get(), Aircraft.attributes(12).build());
+        event.put(AIRCRAFT_ZERO.get(), Aircraft.attributes(8).build());
+        event.put(AIRCRAFT_T.get(), Aircraft.attributes(12).build());
     }
 
     public static void onSpawnPlacements(RegisterSpawnPlacementsEvent event) {
@@ -78,6 +110,8 @@ public final class ModEntities {
         event.register(DESTROYER_HA.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING,
                 ShipEntity::checkSeaSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(DESTROYER_NI.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING,
+                ShipEntity::checkSeaSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(CARRIER_WO.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING,
                 ShipEntity::checkSeaSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 

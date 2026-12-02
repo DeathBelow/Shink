@@ -55,6 +55,13 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> DESTROYER_NI_SPAWN_EGG = ITEMS.registerItem("destroyer_ni_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.DESTROYER_NI.get()));
 
+    public static final DeferredItem<SpawnEggItem> CARRIER_WO_SPAWN_EGG = ITEMS.registerItem("carrier_wo_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.CARRIER_WO.get()));
+    public static final DeferredItem<SpawnEggItem> CARRIER_AKAGI_SPAWN_EGG = ITEMS.registerItem("carrier_akagi_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.CARRIER_AKAGI.get()));
+    public static final DeferredItem<SpawnEggItem> CARRIER_KAGA_SPAWN_EGG = ITEMS.registerItem("carrier_kaga_spawn_egg",
+            SpawnEggItem::new, p -> p.spawnEgg(ModEntities.CARRIER_KAGA.get()));
+
     /** Repair Bucket: right-click a ship (or keep it in her cargo) to repair her. */
     public static final DeferredItem<Item> REPAIR_BUCKET = ITEMS.registerItem("repair_bucket", Item::new, p -> p.stacksTo(16));
 
