@@ -115,7 +115,9 @@ public class LightShell extends Projectile {
             return;
         }
         this.setPos(next);
-        if (age > life || this.isInWater()) {
+        // Shots stop at the water surface, except from submarines and ships with anti-sub gear (they hit submerged targets).
+        boolean underwaterShot = this.getOwner() instanceof ShipEntity s && (s.isSubmarine() || s.equipStats().antiSub() > 0);
+        if (age > life || (this.isInWater() && !underwaterShot)) {
             if (this.isInWater() && this.level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.3, getZ(), 10, 0.2, 0.1, 0.2, 0.1);
             }

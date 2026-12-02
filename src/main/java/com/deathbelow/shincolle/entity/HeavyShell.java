@@ -105,19 +105,22 @@ public class HeavyShell extends Projectile implements ItemSupplier {
         this.mainTarget = target;
         this.entityData.set(DATA_TORPEDO, true);
         Vec3 from = this.position();
-        double dx = target.getX() - from.x, dz = target.getZ() - from.z;
-        double d = Math.max(0.5, Math.sqrt(dx * dx + dz * dz));
-        int t = (int) Math.ceil(d / TORPEDO_SPEED);
+        // Aim at the target's body if it's under water (it runs down to it), else just under its waterline.
+        double ty = target.isUnderWater() ? target.getY(0.5) : target.getY() - 0.2;
+        Vec3 aim = new Vec3(target.getX(), ty, target.getZ());
+        int t = (int) Math.ceil(aim.distanceTo(from) / TORPEDO_SPEED);
         Vec3 move = target.getDeltaMovement();
-        dx += move.x * t;
-        dz += move.z * t;
-        double angle = Math.atan2(dz, dx) + (index - (count - 1) / 2.0) * 0.08; // fan
-        d = Math.sqrt(dx * dx + dz * dz);
-        Vec3 vel = new Vec3(Math.cos(angle) * TORPEDO_SPEED, 0, Math.sin(angle) * TORPEDO_SPEED);
-        this.flightTicks = (int) Math.ceil(d / TORPEDO_SPEED) + 6;
+        aim = aim.add(move.x * t, target.isUnderWater() ? move.y * t : 0, move.z * t);
+        Vec3 d = aim.subtract(from);
+        double horiz = Math.sqrt(d.x * d.x + d.z * d.z);
+        double angle = Math.atan2(d.z, d.x) + (index - (count - 1) / 2.0) * 0.08; // fan
+        double len = Math.max(0.5, d.length());
+        double hs = TORPEDO_SPEED * horiz / len, vs = TORPEDO_SPEED * d.y / len;
+        Vec3 vel = new Vec3(Math.cos(angle) * hs, vs, Math.sin(angle) * hs);
+        this.flightTicks = (int) Math.ceil(len / TORPEDO_SPEED) + 6;
         this.entityData.set(DATA_GRAVITY, 0.0F);
         this.entityData.set(DATA_START, new Vector3f((float) from.x, (float) from.y, (float) from.z));
-        this.entityData.set(DATA_VEL, new Vector3f((float) vel.x, 0.0F, (float) vel.z));
+        this.entityData.set(DATA_VEL, new Vector3f((float) vel.x, (float) vel.y, (float) vel.z));
     }
 
     /** Shell number {@code index} of a salvo: each flies its own arc (higher/lower, left/right) and lands a little apart. */
@@ -274,6 +277,11 @@ public class HeavyShell extends Projectile implements ItemSupplier {
             dropBomblet(server);
         }
         // Reached the aim point (targets on the water have no block to hit), fell into the sea, or flew too long.
+        // Torpedoes run only in water: one that breaks the surface (or hits the shore) goes off.
+        if (isTorpedo() && age > 2 && !this.isInWater()) {
+            burst();
+            return;
+        }
         if (age >= flightTicks || (this.isInWater() && !isTorpedo()) || age > MAX_LIFE) {
             burst();
         }
