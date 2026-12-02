@@ -19,5 +19,9 @@ public final class ModAttachments {
                     .copyOnDeath()
                     .build());
 
+    /** How many ships this player has married (Marriage Ring powers grow with it). */
+    public static final Supplier<AttachmentType<Integer>> MARRIAGES = ATTACHMENTS.register("marriages",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT.fieldOf("count")).copyOnDeath().build());
+
     private ModAttachments() {}
 }

@@ -354,7 +354,7 @@
   "message.shincolle.modern.done": "%s: %s improved.",
   "message.shincolle.kaitai.confirm": "Again to dismantle %s!",
   "message.shincolle.kaitai.done": "%s was dismantled.",
-  "tooltip.shincolle.marriage_ring": "Right-click a ship with 100% bond",
+  "tooltip.shincolle.marriage_ring": "Give to a ship with 100% bond. Carried and switched on (right-click): breathe and dig under water; 6 marriages: swim fast; 12: fire immunity",
   "tooltip.shincolle.modernization_kit": "Right-click a ship: +1 random stat point",
   "tooltip.shincolle.kaitai_hammer": "Sneak + right-click your ship twice: dismantle her for materials",
   "tooltip.shincolle.ship_capsule": "Right-click your ship to pack her up; right-click a block to deploy her",
@@ -475,5 +475,7 @@
   "gui.shincolle.admiral.col.fleet": "Fleet",
   "message.shincolle.vol_core.empty": "Vol Core: no grudge",
   "message.shincolle.vol_core.rest": "Vol Core: healing ships (%s min left)",
-  "message.shincolle.vol_core.burn": "Vol Core: no water, burning (%s min left)"
+  "message.shincolle.vol_core.burn": "Vol Core: no water, burning (%s min left)",
+  "message.shincolle.ring.on": "Ring on (%s married)",
+  "message.shincolle.ring.off": "Ring off"
 }

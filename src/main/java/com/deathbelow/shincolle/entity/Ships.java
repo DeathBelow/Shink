@@ -17,6 +17,11 @@ public final class Ships {
         public ShipStats stats() {
             return STATS;
         }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.HASTE, true, 80, 30, 0);
+        }
     }
 
     public static class Kongou extends ShipEntity {
@@ -29,6 +34,11 @@ public final class Ships {
         @Override
         public ShipStats stats() {
             return STATS;
+        }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.HEALTH_BOOST, false, 140, 120, 0);
         }
     }
 
@@ -43,6 +53,11 @@ public final class Ships {
         public ShipStats stats() {
             return STATS;
         }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.SPEED, true, 80, 45, 0);
+        }
     }
 
     public static class Hibiki extends ShipEntity {
@@ -55,6 +70,11 @@ public final class Ships {
         @Override
         public ShipStats stats() {
             return STATS;
+        }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.JUMP_BOOST, true, 80, 45, 1);
         }
     }
 
@@ -69,6 +89,11 @@ public final class Ships {
         public ShipStats stats() {
             return STATS;
         }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.STRENGTH, true, 80, 50, 0);
+        }
     }
 
     public static class Inazuma extends ShipEntity {
@@ -81,6 +106,11 @@ public final class Ships {
         @Override
         public ShipStats stats() {
             return STATS;
+        }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.SPEED, true, 80, 45, 0);
         }
     }
 
@@ -95,6 +125,11 @@ public final class Ships {
         public ShipStats stats() {
             return STATS;
         }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.HASTE, true, 80, 30, 0);
+        }
     }
 
     public static class DestroyerHa extends ShipEntity {
@@ -108,6 +143,11 @@ public final class Ships {
         public ShipStats stats() {
             return STATS;
         }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.JUMP_BOOST, true, 80, 45, 1);
+        }
     }
 
     public static class DestroyerNi extends ShipEntity {
@@ -120,6 +160,11 @@ public final class Ships {
         @Override
         public ShipStats stats() {
             return STATS;
+        }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.STRENGTH, true, 80, 50, 0);
         }
     }
 
@@ -137,6 +182,11 @@ public final class Ships {
         public ShipStats stats() {
             return STATS;
         }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.STRENGTH, false, 30, 80, 0);
+        }
     }
 
     /** Akagi: flies Zero fighters and Type 97 torpedo bombers. */
@@ -150,6 +200,11 @@ public final class Ships {
         @Override
         public ShipStats stats() {
             return STATS;
+        }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.JUMP_BOOST, false, 50, 85, 0);
         }
 
         @Override
@@ -173,6 +228,11 @@ public final class Ships {
         }
 
         @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.JUMP_BOOST, false, 50, 85, 0);
+        }
+
+        @Override
         protected EntityType<? extends Aircraft> fighterType() { return ModEntities.AIRCRAFT_ZERO.get(); }
 
         @Override
@@ -190,6 +250,11 @@ public final class Ships {
         @Override
         public ShipStats stats() {
             return STATS;
+        }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.INVISIBILITY, true, 40, 0, 0);
         }
 
         @Override
@@ -212,6 +277,11 @@ public final class Ships {
         }
 
         @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.INVISIBILITY, true, 40, 0, 0);
+        }
+
+        @Override
         public boolean isSubmarine() {
             return true;
         }
@@ -228,6 +298,20 @@ public final class Ships {
         @Override
         public ShipStats stats() {
             return STATS;
+        }
+
+        @Override
+        public MarriageBuff marriageBuff() {
+            return new MarriageBuff(net.minecraft.world.effect.MobEffects.NIGHT_VISION, false, 100, 0, 0);
+        }
+
+        /** Original Kirishima: her hits can blind (chance grows with her level). */
+        @Override
+        protected void onHitEffects(net.minecraft.world.entity.LivingEntity victim) {
+            super.onHitEffects(victim);
+            if (this.getRandom().nextInt(100) < Math.min(getShipLevel(), 100)) {
+                victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 50 + getShipLevel(), 0));
+            }
         }
     }
 }

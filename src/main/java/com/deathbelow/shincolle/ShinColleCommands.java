@@ -20,7 +20,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 /**
  * Admin commands (permission level 2):
  * <pre>
- * /shincolle ship &lt;targets&gt; info | refill | heal | level &lt;n&gt; | bond &lt;n&gt; | owner &lt;player&gt; | free
+ * /shincolle ship &lt;targets&gt; info | refill | heal | level &lt;n&gt; | size &lt;0-3&gt; | bond &lt;n&gt; | owner &lt;player&gt; | free
  * /shincolle clearwild [radius]
  * </pre>
  */
@@ -37,6 +37,8 @@ public final class ShinColleCommands {
                                 .then(Commands.literal("heal").executes(c -> each(c, s -> s.setHealth(s.getMaxHealth()))))
                                 .then(Commands.literal("level").then(Commands.argument("level", IntegerArgumentType.integer(1, ShipEntity.MAX_LEVEL))
                                         .executes(c -> each(c, s -> s.setShipLevel(IntegerArgumentType.getInteger(c, "level"))))))
+                                .then(Commands.literal("size").then(Commands.argument("size", IntegerArgumentType.integer(0, 3))
+                                        .executes(c -> each(c, s -> s.setSize(IntegerArgumentType.getInteger(c, "size"))))))
                                 .then(Commands.literal("bond").then(Commands.argument("bond", IntegerArgumentType.integer(0, ShipEntity.MAX_AFFECTION))
                                         .executes(c -> each(c, s -> s.addAffection(IntegerArgumentType.getInteger(c, "bond") - s.getAffection())))))
                                 .then(Commands.literal("owner").then(Commands.argument("player", EntityArgument.player())

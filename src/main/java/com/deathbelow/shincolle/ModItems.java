@@ -78,7 +78,8 @@ public final class ModItems {
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.SUBMARINE_RO500.get()));
 
     /** Marriage Ring: give it to a ship with full bond. */
-    public static final DeferredItem<Item> MARRIAGE_RING = ITEMS.registerItem("marriage_ring", Item::new, p -> p.stacksTo(1));
+    public static final DeferredItem<com.deathbelow.shincolle.item.MarriageRingItem> MARRIAGE_RING = ITEMS.registerItem("marriage_ring",
+            com.deathbelow.shincolle.item.MarriageRingItem::new, p -> p.stacksTo(1));
     /** Modernization Kit: one random stat point for a ship. */
     public static final DeferredItem<Item> MODERNIZATION_KIT = ITEMS.registerItem("modernization_kit", Item::new, p -> p.stacksTo(16));
     /** Kaitai Hammer: dismantle a ship for materials. */

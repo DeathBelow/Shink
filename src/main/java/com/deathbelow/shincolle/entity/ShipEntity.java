@@ -101,6 +101,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Integer> DATA_BONUS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     /** Submarine camouflage: on the water and not firing for a few seconds, she's hard to see and to notice. */
     private static final EntityDataAccessor<Boolean> DATA_CAMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Wild abyssals: size 0 normal, 1 large, 2 boss, 3 huge boss (original scale levels). */
+    private static final EntityDataAccessor<Integer> DATA_SIZE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     /** Carriers: aircraft ready on deck (fighters, bombers). */
     private static final EntityDataAccessor<Integer> DATA_AIR_F = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_AIR_B = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
@@ -176,6 +178,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private float doubleShot, tripleShot;
     private boolean hasTorpedoes, hasCluster;
     private int extraFighters, extraBombers;
+    private boolean hasFlare, hasSearchlight;
+    private static final float SEARCHLIGHT_ACCURACY = 0.15F;
     private float regenBonus;
 
     protected ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
@@ -221,6 +225,15 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.tripleShot = Math.min(tpl, 0.5F);
         this.hasTorpedoes = torp;
         this.hasCluster = cluster;
+        boolean flare = false, light = false;
+        for (ItemStack stack : equipment.getItems()) {
+            if (stack.getItem() instanceof EquipmentItem item) {
+                flare |= item.equipment().kind() == Equipment.Kind.FLARE;
+                light |= item.equipment().kind() == Equipment.Kind.SEARCHLIGHT;
+            }
+        }
+        this.hasFlare = flare;
+        this.hasSearchlight = light;
         this.regenBonus = regen;
         this.extraFighters = ef;
         this.extraBombers = eb;
@@ -266,7 +279,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     }
 
     public float getHitChance() {
-        return Mth.clamp(HIT_CHANCE + equipStats.accuracy() + formation().accuracy(), 0.05F, 1.0F);
+        float night = hasSearchlight && getTarget() != null && inTheDark(getTarget()) ? SEARCHLIGHT_ACCURACY : 0F;
+        return Mth.clamp(HIT_CHANCE + equipStats.accuracy() + formation().accuracy() + night, 0.05F, 1.0F);
     }
 
     public float getCritChance() {
@@ -410,6 +424,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 if (this.tickCount % 10 == 0) {
                     followPatrol();
                 }
+                if (this.tickCount % 128 == 0 && isMarried() && hasFuel() && this.isAlive()) {
+                    marriageAura();
+                }
                 if (this.tickCount % 20 == 0) {
                     restockFromCargo();
                     checkSupplyWarnings();
@@ -514,6 +531,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_HEAVY_AMMO, 0);
         builder.define(DATA_AIR_F, 0);
         builder.define(DATA_CAMO, false);
+        builder.define(DATA_SIZE, 0);
         builder.define(DATA_AFFECTION, 0);
         builder.define(DATA_MARRIED, false);
         builder.define(DATA_BONUS, 0);
@@ -600,11 +618,16 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     /** All ship damage goes through here: her kills are hers, not her owner's. */
     public boolean dealDamage(ServerLevel level, LivingEntity victim, DamageSource source, float amount) {
         noOwnerCredit = true;
+        boolean hurt;
         try {
-            return victim.hurtServer(level, source, amount);
+            hurt = victim.hurtServer(level, source, amount);
         } finally {
             noOwnerCredit = false;
         }
+        if (hurt && victim.isAlive()) {
+            onHitEffects(victim);
+        }
+        return hurt;
     }
 
     @Override
@@ -628,6 +651,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         out.putInt("ShipHeavyAmmo", getHeavyAmmo());
         out.putInt("ShipAirF", getFightersReady());
         out.putInt("ShipAffection", getAffection());
+        out.putInt("ShipSize", getSize());
         out.putBoolean("ShipMarried", isMarried());
         out.putInt("ShipBonus", this.entityData.get(DATA_BONUS));
         out.putInt("ShipAirB", getBombersReady());
@@ -683,6 +707,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_HEAVY_AMMO, heavy);
         this.entityData.set(DATA_AIR_F, in.getIntOr("ShipAirF", 4));
         this.entityData.set(DATA_AFFECTION, in.getIntOr("ShipAffection", 0));
+        if (in.getIntOr("ShipSize", 0) > 0) {
+            setSize(in.getIntOr("ShipSize", 0));
+        }
         this.entityData.set(DATA_MARRIED, in.getBooleanOr("ShipMarried", false));
         this.entityData.set(DATA_BONUS, in.getIntOr("ShipBonus", 0));
         updateEquipment();
@@ -782,6 +809,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             return;
         }
         lastAttackTick = this.tickCount;
+        if (friendInLineOfFire(target)) {
+            return; // hold fire: a friend is in the way (no ammo spent)
+        }
         if (stats().carrier()) {
             if (launchAircraft(server, target, false) && usesSupplies()) {
                 this.entityData.set(DATA_AMMO, getAmmo() - 1);
@@ -982,6 +1012,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             return InteractionResult.FAIL;
         }
         this.entityData.set(DATA_MARRIED, true);
+        player.setData(com.deathbelow.shincolle.ModAttachments.MARRIAGES, player.getData(com.deathbelow.shincolle.ModAttachments.MARRIAGES) + 1);
         for (int i = 0; i < 3; i++) {
             addRandomBonus();
         }
@@ -1235,6 +1266,141 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return this.getOwner() instanceof Player p
                 && p.getData(com.deathbelow.shincolle.ModAttachments.IGNORED_TARGETS)
                         .contains(EntityType.getKey(target.getType()).toString());
+    }
+
+    // ------------------------------------------------------------------ married aura, on-hit effects, night combat
+
+    /** What a married ship gives: an effect to her owner (within 32 blocks) or to your ships within 16 blocks. */
+    public record MarriageBuff(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, boolean toOwner,
+                               int duration, int levelsPerAmplifier, int extraAmplifier) {}
+
+    /** Original married effects per ship; null for none. */
+    public MarriageBuff marriageBuff() {
+        return null;
+    }
+
+    private void marriageAura() {
+        MarriageBuff b = marriageBuff();
+        if (b == null) {
+            return;
+        }
+        int lv = getShipLevel();
+        int amp = (b.levelsPerAmplifier() > 0 ? lv / b.levelsPerAmplifier() : 0) + b.extraAmplifier();
+        int dur = Math.max(160, b.duration() + lv); // longer than the 128-tick refresh, so it never flickers off
+        if (b.toOwner()) {
+            if (this.getOwner() instanceof Player p && p.distanceToSqr(this) < 32 * 32) {
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(b.effect(), dur, amp, true, false));
+            }
+        } else {
+            for (ShipEntity s : this.level().getEntitiesOfClass(ShipEntity.class, this.getBoundingBox().inflate(16),
+                    s -> s.isAlive() && s.isTame() && this.getOwner() != null && s.isOwnedBy(this.getOwner()))) {
+                s.addEffect(new net.minecraft.world.effect.MobEffectInstance(b.effect(), dur, amp, true, false));
+            }
+        }
+    }
+
+    /** After her attack hurts something: ship specials (Kirishima blinds) and flares (light the target up at night). */
+    protected void onHitEffects(LivingEntity victim) {
+        if (hasFlare && inTheDark(victim)) {
+            victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100, 0));
+        }
+    }
+
+    protected static boolean inTheDark(LivingEntity e) {
+        return e.level().getMaxLocalRawBrightness(e.blockPosition()) < 8;
+    }
+
+    /** Light guns don't fire through her own side. */
+    private boolean friendInLineOfFire(LivingEntity target) {
+        Vec3 from = this.getEyePosition();
+        Vec3 to = target.getBoundingBox().getCenter();
+        Vec3 d = to.subtract(from);
+        double len = d.length();
+        if (len < 1.0) {
+            return false;
+        }
+        Vec3 dir = d.scale(1.0 / len);
+        for (LivingEntity e : this.level().getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(from, to).inflate(1.0),
+                e -> e != this && e != target && e.isAlive() && isFriendlyTo(e))) {
+            Vec3 p = e.getBoundingBox().getCenter();
+            double t = p.subtract(from).dot(dir);
+            if (t > 0.5 && t < len - 0.5 && from.add(dir.scale(t)).distanceTo(p) < e.getBbWidth() * 0.5 + 0.3) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ boss sizes
+
+    private net.minecraft.server.level.ServerBossEvent bossBar;
+
+    public int getSize() {
+        return this.entityData.get(DATA_SIZE);
+    }
+
+    private static final Identifier SIZE_ID = Identifier.fromNamespaceAndPath(com.deathbelow.shincolle.ShinColle.MOD_ID, "boss_size");
+
+    /** Bigger abyssals: 2x/3x/4x the size, much more HP, harder hits; sizes 2 and 3 get a boss bar. */
+    public void setSize(int size) {
+        size = Mth.clamp(size, 0, 3);
+        this.entityData.set(DATA_SIZE, size);
+        setEquipModifierById(Attributes.SCALE, SIZE_ID, size);
+        AttributeInstance hp = this.getAttribute(Attributes.MAX_HEALTH);
+        if (hp != null) {
+            hp.addOrReplacePermanentModifier(new AttributeModifier(SIZE_ID, size * 2.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        AttributeInstance dmg = this.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (dmg != null) {
+            dmg.addOrReplacePermanentModifier(new AttributeModifier(SIZE_ID, size * 0.75, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        this.setHealth(this.getMaxHealth());
+        if (size >= 2 && bossBar == null && !this.level().isClientSide()) {
+            bossBar = new net.minecraft.server.level.ServerBossEvent(this.getUUID(), this.getDisplayName(),
+                    size == 3 ? net.minecraft.world.BossEvent.BossBarColor.RED : net.minecraft.world.BossEvent.BossBarColor.PURPLE,
+                    net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10);
+        }
+    }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        if (bossBar != null) {
+            bossBar.addPlayer(player);
+        }
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        if (bossBar != null) {
+            bossBar.removePlayer(player);
+        }
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        if (bossBar != null) {
+            bossBar.setProgress(this.getHealth() / this.getMaxHealth());
+        }
+    }
+
+    /** Bigger abyssals drop more, and bosses can drop their own spawn egg (like the boss Shimakaze). */
+    private void dropBossLoot(ServerLevel level) {
+        int size = getSize();
+        if (size <= 0) {
+            return;
+        }
+        net.minecraft.world.item.Item[] mats = {ModItems.GRUDGE.get(), ModItems.ABYSS_METAL.get(), ModItems.AMMO.get(), ModItems.POLYMETAL.get()};
+        for (net.minecraft.world.item.Item m : mats) {
+            this.spawnAtLocation(level, new ItemStack(m, size * (4 + this.random.nextInt(5))));
+        }
+        float eggChance = size == 1 ? 0.1F : size == 2 ? 0.5F : 1.0F;
+        if (this.random.nextFloat() < eggChance) {
+            net.minecraft.world.item.SpawnEggItem.byId(this.getType())
+                    .ifPresent(egg -> this.spawnAtLocation(level, new ItemStack(egg)));
+        }
     }
 
     // ------------------------------------------------------------------ carriers
@@ -2041,13 +2207,16 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.CHUNK_GENERATION
                 || reason == EntitySpawnReason.SPAWNER || reason == EntitySpawnReason.STRUCTURE) {
             setWild(true);
+            // Rarely a bigger one: large 5%, boss 0.8%, huge boss 0.2%.
+            float r = this.random.nextFloat();
+            setSize(r < 0.002F ? 3 : r < 0.01F ? 2 : r < 0.06F ? 1 : 0);
         }
         return super.finalizeSpawn(level, difficulty, reason, data);
     }
 
     @Override
     public boolean removeWhenFarAway(double distanceSqr) {
-        return isWild();
+        return isWild() && getSize() < 2; // bosses stay
     }
 
     @Override
@@ -2111,6 +2280,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 Containers.dropContents(level, this, equipment);
                 cargo.clearContent();
                 equipment.clearContent();
+                dropBossLoot(level);
             }
         }
         super.die(source);
