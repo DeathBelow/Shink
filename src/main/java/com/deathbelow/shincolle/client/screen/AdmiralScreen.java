@@ -20,7 +20,7 @@ import net.minecraft.world.entity.player.Player;
  */
 public class AdmiralScreen extends Screen {
     public static final int GUIDE = 1, RADAR = 2, SHIPS = 4;
-    private static final int W = 320, H = 200, GUIDE_PAGES = 12, SHIP_ROWS = 11;
+    private static final int W = 360, H = 200, GUIDE_PAGES = 12, SHIP_ROWS = 11;
     private static final int RADAR_RANGE = 96;
     private static final int BG = 0xF01A1F2E, FRAME = 0xFF7A8BB0, TEXT = 0xFFE8ECF5, DIM = 0xFF9AA6C0, ACCENT = 0xFFFFD060;
 
@@ -156,38 +156,75 @@ public class AdmiralScreen extends Screen {
     // ---- ship list ----
 
     // Ship table columns (x offsets inside the panel).
-    private static final int C_NAME = 8, C_LV = 104, C_HP = 132, C_FUEL = 184, C_DIST = 214, C_FLEET = 246;
+    private static final int C_NAME = 8, C_LV = 92, C_HP = 116, C_WHERE = 166, C_STATUS = 236, C_FLEET = 290;
+
+    /** One row of the ship table: a ship nearby (live) or one remembered from the ship list. */
+    private record Row(String name, int level, int hp, int maxHp, String where, String status, int statusColor, String fleet) {}
+
+    private List<Row> rows(Player me) {
+        List<Row> rows = new ArrayList<>();
+        java.util.Set<String> loaded = new java.util.HashSet<>();
+        for (ShipEntity s : nearbyShips(me, true)) {
+            loaded.add(s.getUUID().toString());
+            rows.add(new Row(s.getDisplayName().getString(), s.getShipLevel(), Math.round(s.getHealth()), Math.round(s.getMaxHealth()),
+                    s.getBlockX() + ", " + s.getBlockZ(), (int) Math.sqrt(s.distanceToSqr(me)) + "m", TEXT,
+                    s.inFleet() ? s.getFleetName() : "-"));
+        }
+        String here = me.level().dimension().identifier().toString();
+        long now = me.level().getGameTime();
+        List<java.util.Map.Entry<String, com.deathbelow.shincolle.ShipRecord>> rest = new ArrayList<>(
+                me.getData(com.deathbelow.shincolle.ModAttachments.SHIPS).entrySet());
+        rest.sort(Comparator.comparing(e -> e.getValue().name()));
+        for (var e : rest) {
+            if (loaded.contains(e.getKey())) {
+                continue;
+            }
+            var r = e.getValue();
+            String where = r.x() + ", " + r.z() + (r.dim().equals(here) ? "" : " (" + r.dim().replace("minecraft:", "") + ")");
+            String status;
+            int color;
+            switch (r.status()) {
+                case "sunk" -> { status = Component.translatable("gui.shincolle.admiral.status.sunk").getString(); color = 0xFFFF6060; }
+                case "capsule" -> { status = Component.translatable("gui.shincolle.admiral.status.capsule").getString(); color = 0xFFC0A0FF; }
+                default -> {
+                    long min = Math.max(0, now - r.seen()) / 1200;
+                    status = Component.translatable("gui.shincolle.admiral.status.away", min).getString();
+                    color = DIM;
+                }
+            }
+            rows.add(new Row(r.name(), r.level(), r.hp(), r.maxHp(), where, status, color, r.fleet().isEmpty() ? "-" : r.fleet()));
+        }
+        return rows;
+    }
 
     private void ships(GuiGraphicsExtractor g) {
         Player me = Minecraft.getInstance().player;
         if (me == null) {
             return;
         }
-        List<ShipEntity> list = nearbyShips(me, true);
+        List<Row> list = rows(me);
         g.text(font, Component.translatable("gui.shincolle.admiral.ships.title", list.size()), left + 10, top + 8, ACCENT, true);
         int hy = top + 24;
         header(g, "name", C_NAME, hy);
         header(g, "level", C_LV, hy);
         header(g, "hp", C_HP, hy);
-        header(g, "fuel", C_FUEL, hy);
-        header(g, "dist", C_DIST, hy);
+        header(g, "where", C_WHERE, hy);
+        header(g, "status", C_STATUS, hy);
         header(g, "fleet", C_FLEET, hy);
         g.fill(left + 4, hy + 10, left + W - 4, hy + 11, FRAME);
         scroll = Mth.clamp(scroll, 0, Math.max(0, list.size() - SHIP_ROWS));
         int y = hy + 14;
         for (int i = scroll; i < list.size() && i < scroll + SHIP_ROWS; i++) {
-            ShipEntity s = list.get(i);
+            Row r = list.get(i);
             if ((i & 1) == 0) {
                 g.fill(left + 4, y - 2, left + W - 4, y + 10, 0x30FFFFFF);
             }
-            int hpColor = s.getHealth() < s.getMaxHealth() * 0.3F ? 0xFFFF9040 : TEXT;
-            int fuelMin = s.getFuel() / 20 / 60;
-            cell(g, s.getDisplayName().getString(), C_NAME, C_LV - C_NAME - 4, y, TEXT);
-            cell(g, String.valueOf(s.getShipLevel()), C_LV, 26, y, TEXT);
-            cell(g, Math.round(s.getHealth()) + "/" + Math.round(s.getMaxHealth()), C_HP, 50, y, hpColor);
-            cell(g, fuelMin + "m", C_FUEL, 28, y, fuelMin < 1 ? 0xFFFF6060 : TEXT);
-            cell(g, (int) Math.sqrt(s.distanceToSqr(me)) + "", C_DIST, 30, y, DIM);
-            cell(g, s.inFleet() ? s.getFleetName() : "-", C_FLEET, W - C_FLEET - 8, y, s.inFleet() ? 0xFF8FB0FF : DIM);
+            cell(g, r.name(), C_NAME, C_LV - C_NAME - 4, y, TEXT);
+            cell(g, String.valueOf(r.level()), C_LV, C_HP - C_LV - 4, y, TEXT);
+            cell(g, r.hp() + "/" + r.maxHp(), C_HP, C_WHERE - C_HP - 4, y, r.hp() < r.maxHp() * 0.3F ? 0xFFFF9040 : TEXT);
+            cell(g, r.where(), C_WHERE, C_STATUS - C_WHERE - 4, y, DIM);
+            cell(g, r.status(), C_STATUS, C_FLEET - C_STATUS - 4, y, r.statusColor());
+            cell(g, r.fleet(), C_FLEET, W - C_FLEET - 8, y, "-".equals(r.fleet()) ? DIM : 0xFF8FB0FF);
             y += 12;
         }
         if (list.isEmpty()) {

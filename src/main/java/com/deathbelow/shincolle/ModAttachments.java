@@ -23,5 +23,13 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Integer>> MARRIAGES = ATTACHMENTS.register("marriages",
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT.fieldOf("count")).copyOnDeath().build());
 
+    /** The admiral's ship list: every ship they own, with her last known place, kept even when she's unloaded. */
+    public static final Supplier<AttachmentType<java.util.Map<String, ShipRecord>>> SHIPS = ATTACHMENTS.register("ships",
+            () -> AttachmentType.<java.util.Map<String, ShipRecord>>builder(() -> java.util.Map.of())
+                    .serialize(ShipRecord.MAP_CODEC.fieldOf("ships"))
+                    .sync(net.minecraft.network.codec.ByteBufCodecs.fromCodec(ShipRecord.MAP_CODEC))
+                    .copyOnDeath()
+                    .build());
+
     private ModAttachments() {}
 }

@@ -426,9 +426,9 @@
   "gui.shincolle.admiral.radar.hurt": "Badly hurt",
   "gui.shincolle.admiral.radar.enemy": "Other ships",
   "gui.shincolle.admiral.radar.north": "N",
-  "gui.shincolle.admiral.ships.title": "Your ships nearby (%s)",
+  "gui.shincolle.admiral.ships.title": "Your ships (%s)",
   "gui.shincolle.admiral.ships.row": "Lv %s   HP %s/%s   fuel %s min   %s m",
-  "gui.shincolle.admiral.ships.none": "None of your ships are loaded near you.",
+  "gui.shincolle.admiral.ships.none": "No ships yet.",
   "guide.shincolle.0.title": "Welcome, Admiral",
   "guide.shincolle.0.text": "Ships are built at the Vent (Small Shipyard) and the Large Shipyard from grudge, abyssium, ammo and polymetal. Right-click a new ship to claim her. Sneak + right-click toggles sitting; right-click opens her screen. This book explains the rest; use the arrows to turn pages.",
   "guide.shincolle.1.title": "Supplies",
@@ -478,5 +478,10 @@
   "message.shincolle.vol_core.burn": "Vol Core: no water, burning (%s min left)",
   "message.shincolle.ring.on": "Ring on (%s married)",
   "message.shincolle.ring.off": "Ring off",
-  "message.shincolle.waypoint.crane": "Ships stop here for the crane"
+  "message.shincolle.waypoint.crane": "Ships stop here for the crane",
+  "gui.shincolle.admiral.col.where": "Where",
+  "gui.shincolle.admiral.col.status": "Status",
+  "gui.shincolle.admiral.status.sunk": "sunk",
+  "gui.shincolle.admiral.status.capsule": "in capsule",
+  "gui.shincolle.admiral.status.away": "%s min ago"
 }

@@ -424,6 +424,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 if (this.tickCount % 10 == 0) {
                     followPatrol();
                 }
+                if (this.tickCount % 100 == 0 && this.isAlive()) {
+                    recordForOwner("");
+                }
                 if (this.tickCount % 128 == 0 && isMarried() && hasFuel() && this.isAlive()) {
                     marriageAura();
                 }
@@ -1073,6 +1076,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         server.sendParticles(ParticleTypes.POOF, this.getX(), this.getY(0.5), this.getZ(), 20, 0.4, 0.6, 0.4, 0.05);
         this.playSound(net.minecraft.sounds.SoundEvents.ANVIL_DESTROY, 0.8F, 1.2F);
         say(player, Component.translatable("message.shincolle.kaitai.done", getDisplayName()));
+        recordForOwner("removed");
         this.discard();
         return InteractionResult.SUCCESS_SERVER;
     }
@@ -1091,6 +1095,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.saveWithoutId(out);
         net.minecraft.nbt.CompoundTag tag = out.buildResult(); // keeps her UUID: she's the same ship (fleets still know her)
         ItemStack filled = com.deathbelow.shincolle.item.ShipCapsuleItem.fill(this, tag);
+        recordForOwner("capsule");
         if (!player.getAbilities().instabuild) {
             held.shrink(1);
         }
@@ -1207,8 +1212,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             return InteractionResult.FAIL;
         }
         leaveFleet();
+        recordForOwner("removed");
         this.setOrderedToSit(true);
         this.tame(newOwner);
+        recordForOwner("");
         held.shrink(1);
         Component msg = Component.translatable("message.shincolle.owner_paper.given", getDisplayName(), newOwner.getDisplayName());
         player.sendSystemMessage(msg);
@@ -1401,6 +1408,29 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             net.minecraft.world.item.SpawnEggItem.byId(this.getType())
                     .ifPresent(egg -> this.spawnAtLocation(level, new ItemStack(egg)));
         }
+    }
+
+    // ------------------------------------------------------------------ the admiral's ship list
+
+    /** Update (or with status "removed", delete) her entry in her owner's ship list. Owner must be online. */
+    public void recordForOwner(String status) {
+        if (!(this.getOwner() instanceof ServerPlayer owner)) {
+            return;
+        }
+        java.util.Map<String, com.deathbelow.shincolle.ShipRecord> map =
+                new java.util.HashMap<>(owner.getData(com.deathbelow.shincolle.ModAttachments.SHIPS));
+        String key = this.getUUID().toString();
+        if ("removed".equals(status)) {
+            if (map.remove(key) == null) {
+                return;
+            }
+        } else {
+            map.put(key, new com.deathbelow.shincolle.ShipRecord(getDisplayName().getString(),
+                    EntityType.getKey(getType()).toString(), getShipLevel(), Math.round(getHealth()), Math.round(getMaxHealth()),
+                    getBlockX(), getBlockY(), getBlockZ(), this.level().dimension().identifier().toString(),
+                    this.level().getGameTime(), status, getFleetName()));
+        }
+        owner.setData(com.deathbelow.shincolle.ModAttachments.SHIPS, java.util.Map.copyOf(map));
     }
 
     // ------------------------------------------------------------------ carriers
@@ -2289,6 +2319,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 // Owned ship: she sinks into a Shipwreck that keeps everything (cargo and equipment included)
                 // and can be redeployed. Death costs her one level, like the original.
                 dropShipwreck(level);
+                recordForOwner("sunk");
                 cargo.clearContent();
                 equipment.clearContent();
             } else {
