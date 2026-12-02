@@ -12,6 +12,10 @@ on:
         description: 'Also print full NeoForge source files matching the pattern (true/false)'
         required: false
         default: 'false'
+      method:
+        description: 'If set, print the bytecode (javap -c) of methods with this name instead of signatures'
+        required: false
+        default: ''
 
 jobs:
   lookup:
@@ -31,11 +35,16 @@ jobs:
         env:
           PATTERN: ${{ inputs.pattern }}
           NEO: ${{ inputs.neo_sources }}
+          METHOD: ${{ inputs.method }}
         run: |
           jar=$(ls build/moddev/artifacts/minecraft-patched-*.jar)
           classes=$(unzip -Z1 "$jar" | grep -E '\.class$' | grep -E "$PATTERN" | grep -v '\$[0-9]' | sed 's/\.class$//; s|/|.|g' | head -150)
           echo "=== matched $(echo "$classes" | grep -c .) classes ==="
-          for c in $classes; do echo "######## $c"; javap -protected -cp "$jar" "$c"; done
+          if [ -n "$METHOD" ]; then
+            for c in $classes; do echo "######## $c"; javap -c -p -cp "$jar" "$c" | awk -v m="$METHOD" '/^  [a-z].*\(/{p=index($0," "m"(")>0} p'; done
+          else
+            for c in $classes; do echo "######## $c"; javap -protected -cp "$jar" "$c"; done
+          fi
           for r in $(unzip -Z1 "$jar" | grep -E '\.json$' | grep -E "$PATTERN" | head -5); do
             echo "######## RESOURCE $r"; unzip -p "$jar" "$r"; echo
           done
