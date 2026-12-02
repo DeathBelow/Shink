@@ -98,9 +98,9 @@ public class CraneBlockEntity extends BlockEntity {
         for (int k = 0; k < ships.size() && !moved; k++) {
             ship = ships.get((be.turn + k) % ships.size());
             moved = switch (be.mode) {
-                case LOAD -> move(chest, ship.getCargo(), null, 0);
+                case LOAD -> move(chest, ship.getCargo(), null, 0, batch(ship));
                 case SUPPLY -> supply(chest, ship);
-                default -> move(ship.getCargo(), chest, null, 0);
+                default -> move(ship.getCargo(), chest, null, 0, batch(ship));
             };
             if (moved) {
                 be.served.put(ship.getUUID(), level.getGameTime());
@@ -124,24 +124,30 @@ public class CraneBlockEntity extends BlockEntity {
     /** Resupply only what she's missing (ammo, heavy ammo, grudge up to a small stock). */
     private static boolean supply(Container chest, ShipEntity ship) {
         Item[] items = {ModItems.AMMO.get(), ModItems.HEAVY_AMMO.get(), ModItems.GRUDGE.get()};
-        int[] keep = {KEEP_AMMO, KEEP_HEAVY, KEEP_GRUDGE};
+        int m = ship.hasDrum() ? 2 : 1; // a Drum Canister carries twice the stock
+        int[] keep = {KEEP_AMMO * m, KEEP_HEAVY * m, KEEP_GRUDGE * m};
         for (int k = 0; k < items.length; k++) {
             int have = ship.getCargo().countItem(items[k]);
-            if (have < keep[k] && move(chest, ship.getCargo(), List.of(items[k]), keep[k] - have)) {
+            if (have < keep[k] && move(chest, ship.getCargo(), List.of(items[k]), keep[k] - have, batch(ship))) {
                 return true;
             }
         }
         return false;
     }
 
-    /** Moves up to 16 items (and at most {@code max}, if above 0) from one container to the other. */
-    private static boolean move(Container from, Container to, List<Item> only, int max) {
+    /** Items per turn: 16, or 64 with a Drum Canister. */
+    private static int batch(ShipEntity ship) {
+        return ship.hasDrum() ? 64 : 16;
+    }
+
+    /** Moves up to {@code batch} items (and at most {@code max}, if above 0) from one container to the other. */
+    private static boolean move(Container from, Container to, List<Item> only, int max, int batch) {
         for (int i = 0; i < from.getContainerSize(); i++) {
             ItemStack s = from.getItem(i);
             if (s.isEmpty() || (only != null && !only.contains(s.getItem()))) {
                 continue;
             }
-            ItemStack part = s.copyWithCount(Math.min(max > 0 ? Math.min(16, max) : 16, s.getCount()));
+            ItemStack part = s.copyWithCount(Math.min(max > 0 ? Math.min(batch, max) : batch, s.getCount()));
             int left = insert(to, part);
             int moved = part.getCount() - left;
             if (moved > 0) {

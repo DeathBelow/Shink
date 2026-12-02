@@ -52,7 +52,7 @@ public class ShipMenu extends AbstractContainerMenu {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.getItem() instanceof EquipmentItem e
-                            && (!e.equipment().kind().aircraft() || ship.stats().carrier());
+                            && (!e.equipment().kind().carrierOnly() || ship.stats().carrier());
                 }
 
                 @Override

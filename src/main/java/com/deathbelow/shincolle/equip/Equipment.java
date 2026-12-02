@@ -30,6 +30,8 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
         TORPEDO("equip_torpedo", 160, 2, false),
         RADAR("equip_radar", 200, 0, false),
         TWIN_CANNON("equip_cannon_twin", 320, 2, false),
+        DRUM("equip_drum", 100, 1, false),
+        PUMP("equip_pump", 180, 1, false),
         // Large Shipyard (large build)
         HEAVY_ARMOR("equip_armor", 500, 1, true),
         HEAVY_GUN("equip_machinegun", 800, 2, true),
@@ -44,7 +46,14 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
         TORPEDO_BOMBER("equip_airplane0", 1800, 3, true),
         FIGHTER("equip_airplane1", 1500, 3, true),
         DIVE_BOMBER("equip_airplane2", 2200, 3, true),
-        RECON("equip_airplane3", 2600, 0, true);
+        RECON("equip_airplane3", 2600, 0, true),
+        // Flight-deck catapults (Large Shipyard; carriers only): more planes in the air
+        CATAPULT("equip_catapult", 2400, 1, true);
+
+        /** Only carriers can fit these. */
+        public boolean carrierOnly() {
+            return aircraft() || this == CATAPULT;
+        }
 
         public boolean aircraft() {
             return this == TORPEDO_BOMBER || this == FIGHTER || this == DIVE_BOMBER || this == RECON;
@@ -127,11 +136,19 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
 
     /** Carrier capacity: fighters add 2 fighters in the air, bombers 1 bomber. */
     public static int extraFighters(Equipment e) {
-        return e.kind == Kind.FIGHTER ? 2 : 0;
+        return switch (e.id) {
+            case "catapult_f_mk2", "catapult_h" -> 1;
+            case "catapult_c", "catapult_electromagnetic" -> 2;
+            default -> e.kind == Kind.FIGHTER ? 2 : 0;
+        };
     }
 
     public static int extraBombers(Equipment e) {
-        return e.kind == Kind.TORPEDO_BOMBER || e.kind == Kind.DIVE_BOMBER ? 1 : 0;
+        return switch (e.id) {
+            case "catapult_h", "catapult_c" -> 1;
+            case "catapult_electromagnetic" -> 2;
+            default -> e.kind == Kind.TORPEDO_BOMBER || e.kind == Kind.DIVE_BOMBER ? 1 : 0;
+        };
     }
 
     /** Torpedoes turn heavy attacks on the water into torpedo runs. */
@@ -183,6 +200,9 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
             new Equipment("abyssal_compass", Kind.COMPASS, 128,          s(0,     0,     0,     0,     0,     -.01F, 2,     0,     .05F,  0,     0,     0,     0,     .5F)),
             new Equipment("abyssal_flare", Kind.FLARE, 128,              s(0,     .5F,   0,     0,     0,     -.02F, 2,     .04F,  .05F,  0,     0,     .5F,   0,     0)),
             new Equipment("abyssal_searchlight", Kind.SEARCHLIGHT, 128,  s(0,     0,     0,     -.06F, 0,     -.02F, 2,     .06F,  .10F,  -.10F, 0,     1F,    0,     0)),
+            // logistics: the drum hauls more at a crane, the pumps fill buckets and Ship Tanks from the sea
+            new Equipment("drum_canister", Kind.DRUM, 96,                s(0,     0,     0,     0,     0,     -.04F, 0,     0,     0,     0,     0,     0,     0,     0)),
+            new Equipment("pumps_station", Kind.PUMP, 192,               s(0,     0,     0,     0,     0,     -.06F, 0,     0,     0,     0,     0,     0,     0,     0)),
             // ---- Large Shipyard ----
             // heavy twin cannons
             new Equipment("cannon_14in_twin", Kind.HEAVY_TWIN_CANNON, 1000,   s(0, 4.5F, 0, 0, .2F, -.18F, 2, 0, 0, 0, 0, 0, 0, 0)),
@@ -242,5 +262,10 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
             new Equipment("hell_diver", Kind.DIVE_BOMBER, 3400,                s(0, 0, 8.5F, 0, .05F, 0, 2, .08F, .04F, 0, 1F, 0, 0, 0)),
             new Equipment("hell_diver_kai", Kind.DIVE_BOMBER, 4000,            s(0, 0, 10F, 0, .1F, 0, 3, .1F, .05F, 0, 2F, 0, 0, 0)),
             new Equipment("recon_plane", Kind.RECON, 2000,                     s(0, 0, 0, 0, 0, 0, 6, .04F, .10F, .03F, 0, 0, 0, .05F)),
-            new Equipment("flying_fish_recon_plane", Kind.RECON, 3200,         s(0, 0, 0, 0, 0, 0, 8, .06F, .15F, .05F, 0, 0, 0, .1F)));
+            new Equipment("flying_fish_recon_plane", Kind.RECON, 3200,         s(0, 0, 0, 0, 0, 0, 8, .06F, .15F, .05F, 0, 0, 0, .1F)),
+            // catapults (planes in the air: see extraFighters / extraBombers)
+            new Equipment("catapult_f_mk2", Kind.CATAPULT, 1200,               s(0, 0, 0, 0, 0, -.02F, 0, 0, 0, 0, 0, 0, 0, 0)),
+            new Equipment("catapult_h", Kind.CATAPULT, 2200,                   s(0, 0, 0, 0, 0, -.03F, 0, 0, 0, 0, 0, 0, 0, 0)),
+            new Equipment("catapult_c", Kind.CATAPULT, 3200,                   s(0, 0, 0, 0, 0, -.04F, 0, 0, 0, 0, 0, 0, 0, 0)),
+            new Equipment("catapult_electromagnetic", Kind.CATAPULT, 4200,     s(0, 0, 0, 0, .1F, -.04F, 0, 0, 0, 0, 0, 0, 0, 0)));
 }

@@ -65,6 +65,19 @@ public class ShipTankItem extends Item {
         return id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getValue(id);
     }
 
+    /** One bucket of this fluid into the tank; false when full or holding another fluid. */
+    public static boolean addBucket(ItemStack stack, Fluid fluid) {
+        if (!(stack.getItem() instanceof ShipTankItem tank)) {
+            return false;
+        }
+        Fluid have = fluidOf(stack);
+        if ((have != Fluids.EMPTY && have != fluid) || amount(stack) >= tank.capacity) {
+            return false;
+        }
+        set(stack, fluid, amount(stack) + 1);
+        return true;
+    }
+
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);

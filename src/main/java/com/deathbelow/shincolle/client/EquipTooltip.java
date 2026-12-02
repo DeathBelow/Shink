@@ -135,7 +135,13 @@ public final class EquipTooltip {
             if (tpl > 0) {
                 add.add(Component.translatable("tooltip.shincolle.equip.triple_shot", tpl).withStyle(ChatFormatting.AQUA));
             }
-            if (eq.kind().aircraft()) {
+            if (eq.kind() == Equipment.Kind.DRUM) {
+                add.add(Component.translatable("tooltip.shincolle.equip.drum").withStyle(ChatFormatting.AQUA));
+            }
+            if (eq.kind() == Equipment.Kind.PUMP) {
+                add.add(Component.translatable("tooltip.shincolle.equip.pump").withStyle(ChatFormatting.AQUA));
+            }
+            if (eq.kind().carrierOnly()) {
                 add.add(Component.translatable("tooltip.shincolle.equip.carrier_only").withStyle(ChatFormatting.GOLD));
             }
             if (Equipment.extraFighters(eq) > 0) {

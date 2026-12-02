@@ -201,6 +201,13 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return equipStats;
     }
 
+    private int drums, pumps;
+
+    /** Drum Canister fitted: a crane hauls more per turn and keeps more in stock for her. */
+    public boolean hasDrum() {
+        return drums > 0;
+    }
+
     private void updateEquipment() {
         Equipment.Stats sum = Equipment.Stats.NONE;
         float dbl = 0, tpl = 0;
@@ -234,6 +241,15 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         this.hasFlare = flare;
         this.hasSearchlight = light;
+        int drum = 0, pump = 0;
+        for (ItemStack stack : equipment.getItems()) {
+            if (stack.getItem() instanceof EquipmentItem item) {
+                drum += item.equipment().kind() == Equipment.Kind.DRUM ? 1 : 0;
+                pump += item.equipment().kind() == Equipment.Kind.PUMP ? 1 : 0;
+            }
+        }
+        this.drums = drum;
+        this.pumps = pump;
         this.regenBonus = regen;
         this.extraFighters = ef;
         this.extraBombers = eb;
@@ -1388,9 +1404,88 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        // Pumps Station: faster with level and with more pumps (every 40 ticks at Lv 1, 10 at Lv 150).
+        if (pumps > 0 && this.isTame() && this.tickCount % Math.max(5, (40 - getShipLevel() / 5) / pumps) == 0) {
+            pump(level);
+        }
         if (bossBar != null) {
             bossBar.setProgress(this.getHealth() / this.getMaxHealth());
         }
+    }
+
+    /**
+     * Pumps Station: takes one fluid source from under her (3x3, down to 2 below) into an empty bucket or Ship Tank in her cargo.
+     * Water with at least two source neighbours refills itself (like a vanilla infinite source), so open sea isn't drained;
+     * lava is always taken.
+     */
+    private void pump(ServerLevel level) {
+        BlockPos base = this.blockPosition();
+        for (int dy = 0; dy >= -2; dy--) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos p = base.offset(dx, dy, dz);
+                    net.minecraft.world.level.material.FluidState fs = level.getFluidState(p);
+                    if (!fs.isSource()) {
+                        continue;
+                    }
+                    net.minecraft.world.level.material.Fluid f = fs.getType();
+                    boolean water = f.isSame(net.minecraft.world.level.material.Fluids.WATER);
+                    boolean lava = f.isSame(net.minecraft.world.level.material.Fluids.LAVA);
+                    if (!water && !lava) {
+                        continue;
+                    }
+                    if (!storeFluid(water ? net.minecraft.world.level.material.Fluids.WATER : net.minecraft.world.level.material.Fluids.LAVA)) {
+                        return; // nowhere to put it
+                    }
+                    if (lava || !infiniteWater(level, p)) {
+                        level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    }
+                    level.playSound(null, p, lava ? net.minecraft.sounds.SoundEvents.BUCKET_FILL_LAVA : net.minecraft.sounds.SoundEvents.BUCKET_FILL,
+                            net.minecraft.sounds.SoundSource.NEUTRAL, 0.4F, 1.2F);
+                    return;
+                }
+            }
+        }
+    }
+
+    private static boolean infiniteWater(ServerLevel level, BlockPos p) {
+        int n = 0;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            net.minecraft.world.level.material.FluidState o = level.getFluidState(p.relative(d));
+            if (o.isSource() && o.getType().isSame(net.minecraft.world.level.material.Fluids.WATER)) {
+                n++;
+            }
+        }
+        return n >= 2;
+    }
+
+    /** Ship Tanks first, then an empty bucket (swapped for a filled one). */
+    private boolean storeFluid(net.minecraft.world.level.material.Fluid fluid) {
+        SimpleContainer cargo = getCargo();
+        for (int i = 0; i < cargo.getContainerSize(); i++) {
+            ItemStack s = cargo.getItem(i);
+            if (com.deathbelow.shincolle.item.ShipTankItem.addBucket(s, fluid)) {
+                cargo.setChanged();
+                return true;
+            }
+        }
+        ItemStack full = new ItemStack(fluid == net.minecraft.world.level.material.Fluids.LAVA ? Items.LAVA_BUCKET : Items.WATER_BUCKET);
+        for (int i = 0; i < cargo.getContainerSize(); i++) {
+            ItemStack s = cargo.getItem(i);
+            if (s.is(Items.BUCKET)) {
+                if (s.getCount() == 1) {
+                    cargo.setItem(i, full);
+                } else if (cargo.canAddItem(full)) {
+                    s.shrink(1);
+                    cargo.addItem(full);
+                } else {
+                    continue;
+                }
+                cargo.setChanged();
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Bigger abyssals drop more, and bosses can drop their own spawn egg (like the boss Shimakaze). */
