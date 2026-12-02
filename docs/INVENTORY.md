@@ -127,4 +127,5 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [x] Marriage Ring powers (Conduit Power in water; 6 marriages: Dolphin's Grace; 12: Fire Resistance)
 - [x] Abyssal loot in shipwreck, buried treasure and big ocean ruin chests
 - [ ] Waypoint -> Crane stops on patrol routes
-- [ ] Admiral data for ships in unloaded chunks; chunk loading; Hime mounts; hourly voice lines
+- [ ] Admiral data for ships in unloaded chunks; chunk loading; hourly voice lines
+- [cut] Rideable rigging (Hime mounts) — not wanted
