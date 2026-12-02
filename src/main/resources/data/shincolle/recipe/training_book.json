@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "shincolle:xp_grudge",
+    "shincolle:xp_grudge",
+    "shincolle:xp_grudge",
+    "shincolle:xp_grudge",
+    "minecraft:writable_book",
+    "shincolle:modernization_kit"
+  ],
+  "result": {
+    "id": "shincolle:training_book",
+    "count": 1
+  }
+}

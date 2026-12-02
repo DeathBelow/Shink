@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "g": "shincolle:grudge",
+    "b": "minecraft:writable_book"
+  },
+  "pattern": [
+    "ggg",
+    "gbg",
+    "ggg"
+  ],
+  "result": {
+    "id": "shincolle:guide_book",
+    "count": 1
+  }
+}

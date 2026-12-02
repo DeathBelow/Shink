@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "m": "shincolle:polymetal",
+    "t": "minecraft:cauldron"
+  },
+  "pattern": [
+    "mtm",
+    "mtm",
+    "mtm"
+  ],
+  "result": {
+    "id": "shincolle:ship_tank",
+    "count": 1
+  }
+}

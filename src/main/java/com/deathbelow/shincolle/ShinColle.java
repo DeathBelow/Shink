@@ -21,6 +21,7 @@ public final class ShinColle {
         ModBlocks.BLOCK_ENTITIES.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         ModParticles.PARTICLES.register(modBus);
+        ModAttachments.ATTACHMENTS.register(modBus);
         modBus.addListener(ModEntities::onAttributes);
         modBus.addListener(ModEntities::onSpawnPlacements);
         modBus.addListener(RenameShipPayload::register);

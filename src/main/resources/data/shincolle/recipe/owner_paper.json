@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "shincolle:grudge"
+  ],
+  "result": {
+    "id": "shincolle:owner_paper",
+    "count": 1
+  }
+}

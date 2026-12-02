@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "m": "shincolle:heavy_grudge_block",
+    "t": "shincolle:abyssium_ship_tank"
+  },
+  "pattern": [
+    "mmm",
+    "mtm",
+    "mmm"
+  ],
+  "result": {
+    "id": "shincolle:grudge_ship_tank",
+    "count": 1
+  }
+}

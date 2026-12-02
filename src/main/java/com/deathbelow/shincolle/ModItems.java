@@ -79,6 +79,36 @@ public final class ModItems {
     public static final DeferredItem<com.deathbelow.shincolle.item.ShipCapsuleItem> SHIP_CAPSULE = ITEMS.registerItem("ship_capsule",
             com.deathbelow.shincolle.item.ShipCapsuleItem::new, p -> p.stacksTo(16).fireResistant());
 
+    // ---- Tools and supplies (original items) ----
+    public static final DeferredItem<com.deathbelow.shincolle.item.OwnerPaperItem> OWNER_PAPER = ITEMS.registerItem("owner_paper",
+            com.deathbelow.shincolle.item.OwnerPaperItem::new, p -> p.stacksTo(1));
+    public static final DeferredItem<Item> TRAINING_BOOK = ITEMS.registerItem("training_book", Item::new, p -> p.stacksTo(16));
+    public static final DeferredItem<com.deathbelow.shincolle.item.ShipyardToolItem.InstantConstruction> INSTANT_CONSTRUCTION =
+            ITEMS.registerItem("instant_construction_material", com.deathbelow.shincolle.item.ShipyardToolItem.InstantConstruction::new, p -> p);
+    public static final DeferredItem<com.deathbelow.shincolle.item.ShipyardToolItem.RecipePaper> RECIPE_PAPER =
+            ITEMS.registerItem("recipe_paper", com.deathbelow.shincolle.item.ShipyardToolItem.RecipePaper::new, p -> p.stacksTo(1));
+    public static final DeferredItem<com.deathbelow.shincolle.item.TargetWrenchItem> TARGET_WRENCH = ITEMS.registerItem("target_wrench",
+            com.deathbelow.shincolle.item.TargetWrenchItem::new, p -> p.stacksTo(1));
+    public static final DeferredItem<com.deathbelow.shincolle.item.AdmiralItem> GUIDE_BOOK = ITEMS.registerItem("guide_book",
+            p -> new com.deathbelow.shincolle.item.AdmiralItem(p, com.deathbelow.shincolle.client.screen.AdmiralScreen.GUIDE,
+                    com.deathbelow.shincolle.client.screen.AdmiralScreen.GUIDE), p -> p.stacksTo(1));
+    public static final DeferredItem<com.deathbelow.shincolle.item.AdmiralItem> RADAR = ITEMS.registerItem("radar",
+            p -> new com.deathbelow.shincolle.item.AdmiralItem(p, com.deathbelow.shincolle.client.screen.AdmiralScreen.RADAR
+                    | com.deathbelow.shincolle.client.screen.AdmiralScreen.SHIPS, com.deathbelow.shincolle.client.screen.AdmiralScreen.RADAR),
+            p -> p.stacksTo(1));
+    public static final DeferredItem<com.deathbelow.shincolle.item.ShipTankItem> SHIP_TANK = ITEMS.registerItem("ship_tank",
+            p -> new com.deathbelow.shincolle.item.ShipTankItem(p, 32), p -> p.stacksTo(1));
+    public static final DeferredItem<com.deathbelow.shincolle.item.ShipTankItem> OBSIDIAN_SHIP_TANK = ITEMS.registerItem("obsidian_ship_tank",
+            p -> new com.deathbelow.shincolle.item.ShipTankItem(p, 128), p -> p.stacksTo(1));
+    public static final DeferredItem<com.deathbelow.shincolle.item.ShipTankItem> ABYSSIUM_SHIP_TANK = ITEMS.registerItem("abyssium_ship_tank",
+            p -> new com.deathbelow.shincolle.item.ShipTankItem(p, 512), p -> p.stacksTo(1));
+    public static final DeferredItem<com.deathbelow.shincolle.item.ShipTankItem> GRUDGE_SHIP_TANK = ITEMS.registerItem("grudge_ship_tank",
+            p -> new com.deathbelow.shincolle.item.ShipTankItem(p, 2048), p -> p.stacksTo(1).fireResistant());
+    /** Toy Airplane: a treat for carriers (planes ready again). */
+    public static final DeferredItem<Item> TOY_AIRPLANE = ITEMS.registerItem("toy_airplane", Item::new, p -> p.stacksTo(16));
+    /** XP Grudge: experience for a ship (and some fuel). */
+    public static final DeferredItem<Item> XP_GRUDGE = ITEMS.registerItem("xp_grudge", Item::new, p -> p);
+
     /** Repair Bucket: right-click a ship (or keep it in her cargo) to repair her. */
     public static final DeferredItem<Item> REPAIR_BUCKET = ITEMS.registerItem("repair_bucket", Item::new, p -> p.stacksTo(16));
 

@@ -75,6 +75,17 @@ public class SmallShipyardBlockEntity extends BaseContainerBlockEntity {
         }
     };
 
+    /** Instant Construction Material: the build in progress completes on the next tick. */
+    public boolean finishInstantly() {
+        if (goal <= 0) {
+            return false;
+        }
+        progress = Math.max(progress, goal - 1);
+        fuelLeft = Math.max(fuelLeft, 1);
+        setChanged();
+        return true;
+    }
+
     /** Mode button pressed: off -> once -> repeat -> off (pressing the other mode switches to it, once). */
     public void pressMode(int pressed) {
         if (mode != pressed) {

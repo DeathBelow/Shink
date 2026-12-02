@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "m": "shincolle:abyssium_block",
+    "t": "shincolle:obsidian_ship_tank"
+  },
+  "pattern": [
+    "mmm",
+    "mtm",
+    "mmm"
+  ],
+  "result": {
+    "id": "shincolle:abyssium_ship_tank",
+    "count": 1
+  }
+}

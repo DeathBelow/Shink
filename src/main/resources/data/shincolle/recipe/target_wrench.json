@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "shincolle:abyss_metal"
+  },
+  "pattern": [
+    "aa",
+    " a",
+    " a"
+  ],
+  "result": {
+    "id": "shincolle:target_wrench",
+    "count": 1
+  }
+}

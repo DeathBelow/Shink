@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "g": "shincolle:grudge",
+    "x": "minecraft:experience_bottle"
+  },
+  "pattern": [
+    "xxx",
+    "xgx",
+    "xxx"
+  ],
+  "result": {
+    "id": "shincolle:xp_grudge",
+    "count": 1
+  }
+}

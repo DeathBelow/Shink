@@ -49,8 +49,45 @@ public final class EquipTooltip {
             return;
         }
         var simple = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem());
-        if (simple.getNamespace().equals("shincolle") && java.util.Set.of("marriage_ring", "modernization_kit", "kaitai_hammer").contains(simple.getPath())) {
+        if (simple.getNamespace().equals("shincolle") && java.util.Set.of("marriage_ring", "modernization_kit", "kaitai_hammer", "training_book",
+                "instant_construction_material", "target_wrench", "guide_book", "radar", "toy_airplane", "xp_grudge").contains(simple.getPath())) {
             event.getToolTip().add(Component.translatable("tooltip.shincolle." + simple.getPath()).withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        var st = event.getItemStack();
+        if (st.getItem() instanceof com.deathbelow.shincolle.item.OwnerPaperItem) {
+            event.getToolTip().add(Component.translatable("tooltip.shincolle.owner_paper").withStyle(ChatFormatting.GRAY));
+            String from = com.deathbelow.shincolle.item.OwnerPaperItem.signerName(st, "From");
+            String to = com.deathbelow.shincolle.item.OwnerPaperItem.signerName(st, "To");
+            if (!from.isEmpty()) {
+                event.getToolTip().add(Component.translatable("tooltip.shincolle.owner_paper.from", from).withStyle(ChatFormatting.YELLOW));
+            }
+            if (!to.isEmpty()) {
+                event.getToolTip().add(Component.translatable("tooltip.shincolle.owner_paper.to", to).withStyle(ChatFormatting.YELLOW));
+            }
+            return;
+        }
+        if (st.getItem() instanceof com.deathbelow.shincolle.item.ShipyardToolItem.RecipePaper) {
+            event.getToolTip().add(Component.translatable("tooltip.shincolle.recipe_paper").withStyle(ChatFormatting.GRAY));
+            int[] a = com.deathbelow.shincolle.item.ShipyardToolItem.RecipePaper.amounts(st);
+            if (a != null) {
+                event.getToolTip().add(Component.translatable("tooltip.shincolle.recipe_paper.amounts", a[0], a[1], a[2], a[3])
+                        .withStyle(ChatFormatting.YELLOW));
+            }
+            return;
+        }
+        if (st.getItem() instanceof com.deathbelow.shincolle.item.ShipTankItem tank) {
+            event.getToolTip().add(Component.translatable("tooltip.shincolle.ship_tank").withStyle(ChatFormatting.GRAY));
+            int n = com.deathbelow.shincolle.item.ShipTankItem.amount(st);
+            String fid = com.deathbelow.shincolle.item.ShipTankItem.fluidId(st);
+            if (n > 0) {
+                var id = net.minecraft.resources.Identifier.tryParse(fid);
+                Component fname = id == null ? Component.literal(fid)
+                        : net.minecraft.core.registries.BuiltInRegistries.FLUID.getValue(id).defaultFluidState().createLegacyBlock().getBlock().getName();
+                event.getToolTip().add(Component.translatable("tooltip.shincolle.ship_tank.amount", fname, n, tank.capacity()).withStyle(ChatFormatting.AQUA));
+            } else {
+                event.getToolTip().add(Component.translatable("tooltip.shincolle.ship_tank.empty", tank.capacity()).withStyle(ChatFormatting.DARK_GRAY));
+            }
             return;
         }
         if (event.getItemStack().getItem() instanceof com.deathbelow.shincolle.item.ShipwreckItem) {

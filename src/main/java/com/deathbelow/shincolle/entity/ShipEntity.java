@@ -748,7 +748,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         // Owned ships: also hostile monsters (zombies, skeletons, ...) on sight.
         this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.Mob.class, true,
                 (target, level) -> this.isTame() && !this.isWild() && !this.isPassive() && this.isOnsight()
-                        && target instanceof net.minecraft.world.entity.monster.Enemy && !(target instanceof ShipEntity)));
+                        && target instanceof net.minecraft.world.entity.monster.Enemy && !(target instanceof ShipEntity)
+                        && !ownerIgnores(target)));
         // Enemy aircraft on sight (owned ships: abyssal planes; wild ships: the player's planes).
         this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Aircraft.class, true,
                 (target, level) -> !this.isPassive() && (this.isWild() || this.isOnsight()) && !this.isFriendlyTo(target)));
@@ -1153,6 +1154,87 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
     }
 
+    // ------------------------------------------------------------------ original tool items
+
+    /** Owner Paper signed by you and the new owner: she changes hands (the new owner must be online). */
+    private InteractionResult useOwnerPaper(Player player, ItemStack held) {
+        if (!(this.level() instanceof ServerLevel server)) {
+            return InteractionResult.SUCCESS;
+        }
+        java.util.UUID from = com.deathbelow.shincolle.item.OwnerPaperItem.signer(held, "From");
+        java.util.UUID to = com.deathbelow.shincolle.item.OwnerPaperItem.signer(held, "To");
+        if (from == null || to == null || !from.equals(player.getUUID())) {
+            say(player, Component.translatable("message.shincolle.owner_paper.unsigned"));
+            return InteractionResult.FAIL;
+        }
+        ServerPlayer newOwner = server.getServer().getPlayerList().getPlayer(to);
+        if (newOwner == null) {
+            say(player, Component.translatable("message.shincolle.owner_paper.offline",
+                    com.deathbelow.shincolle.item.OwnerPaperItem.signerName(held, "To")));
+            return InteractionResult.FAIL;
+        }
+        leaveFleet();
+        this.setOrderedToSit(true);
+        this.tame(newOwner);
+        held.shrink(1);
+        Component msg = Component.translatable("message.shincolle.owner_paper.given", getDisplayName(), newOwner.getDisplayName());
+        player.sendSystemMessage(msg);
+        newOwner.sendSystemMessage(msg);
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    /** Training Book: +5..10 levels (up to her level cap). */
+    private InteractionResult useTrainingBook(Player player, ItemStack held) {
+        if (this.level().isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+        if (getShipLevel() >= levelCap()) {
+            say(player, Component.translatable("message.shincolle.training.capped", getDisplayName(), levelCap()));
+            return InteractionResult.FAIL;
+        }
+        int level = Math.min(levelCap(), getShipLevel() + 5 + this.random.nextInt(6));
+        setShipLevel(level);
+        this.entityData.set(DATA_XP, 0);
+        this.setHealth(this.getMaxHealth());
+        this.playSound(ModSounds.LEVEL_UP.get(), 1.0F, 1.0F);
+        emote(com.deathbelow.shincolle.ModParticles.NOTE, true);
+        if (!player.getAbilities().instabuild) {
+            held.shrink(1);
+        }
+        say(player, Component.translatable("message.shincolle.level_up", getDisplayName(), level));
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    /** Toy Airplane: carriers get planes back (and everyone a little morale). XP Grudge: 100 XP and a grudge's worth of fuel. */
+    private InteractionResult useTreatItem(Player player, ItemStack held) {
+        if (this.level().isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+        if (held.getItem() == ModItems.TOY_AIRPLANE.get()) {
+            if (stats().carrier()) {
+                this.entityData.set(DATA_AIR_F, Math.min(maxFighters(), getFightersReady() + 1 + this.random.nextInt(3)));
+                this.entityData.set(DATA_AIR_B, Math.min(maxBombers(), getBombersReady() + 1 + this.random.nextInt(3)));
+            }
+            addMorale(150);
+            emote(com.deathbelow.shincolle.ModParticles.NOTE, true);
+        } else {
+            addXp(100);
+            this.entityData.set(DATA_FUEL, getFuel() + FUEL_PER_GRUDGE);
+            emote(com.deathbelow.shincolle.ModParticles.HEART, true);
+        }
+        if (!player.getAbilities().instabuild) {
+            held.shrink(1);
+        }
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    /** Mobs the owner told the ships to leave alone (Target Wrench). */
+    private boolean ownerIgnores(LivingEntity target) {
+        return this.getOwner() instanceof Player p
+                && p.getData(com.deathbelow.shincolle.ModAttachments.IGNORED_TARGETS)
+                        .contains(EntityType.getKey(target.getType()).toString());
+    }
+
     // ------------------------------------------------------------------ carriers
 
     public int getFightersReady() { return this.entityData.get(DATA_AIR_F); }
@@ -1296,6 +1378,18 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             }
             if (held.getItem() == ModItems.SHIP_CAPSULE.get() && !com.deathbelow.shincolle.item.ShipCapsuleItem.isFilled(held)) {
                 return useCapsule(player, held);
+            }
+            if (held.getItem() == ModItems.OWNER_PAPER.get() && player.isShiftKeyDown()) {
+                return useOwnerPaper(player, held);
+            }
+            if (held.getItem() == ModItems.TRAINING_BOOK.get()) {
+                return useTrainingBook(player, held);
+            }
+            if (held.getItem() == ModItems.TOY_AIRPLANE.get() || held.getItem() == ModItems.XP_GRUDGE.get()) {
+                return useTreatItem(player, held);
+            }
+            if (held.getItem() == ModItems.TARGET_WRENCH.get()) {
+                return InteractionResult.PASS;
             }
         }
         int foodValue = foodMorale(held);

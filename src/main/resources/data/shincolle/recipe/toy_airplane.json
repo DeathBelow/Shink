@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "p": "shincolle:polymetal"
+  },
+  "pattern": [
+    " p ",
+    "ppp",
+    " p "
+  ],
+  "result": {
+    "id": "shincolle:toy_airplane",
+    "count": 1
+  }
+}

@@ -194,6 +194,21 @@ public class LargeShipyardBlockEntity extends BaseContainerBlockEntity {
         setChanged();
     }
 
+    /** Instant Construction Material: the build in progress completes on the next tick. */
+    public boolean finishInstantly() {
+        if (goal <= 0) {
+            return false;
+        }
+        progress = Math.max(progress, goal - 1);
+        fuelLeft = Math.max(fuelLeft, 1);
+        setChanged();
+        return true;
+    }
+
+    public int getAmount(int material) {
+        return amounts[material];
+    }
+
     public void setAmount(int material, int value) {
         amounts[material] = Mth.clamp(value, ShipyardRecipes.LARGE_MIN, ShipyardRecipes.LARGE_MAX);
         setChanged();

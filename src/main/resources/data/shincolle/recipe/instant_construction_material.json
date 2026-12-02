@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "shincolle:abyss_metal",
+    "i": "shincolle:grudge_block"
+  },
+  "pattern": [
+    " a ",
+    "aia",
+    " a "
+  ],
+  "result": {
+    "id": "shincolle:instant_construction_material",
+    "count": 1
+  }
+}

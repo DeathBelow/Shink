@@ -84,6 +84,16 @@ public class SmallShipyardBlock extends BaseEntityBlock {
         }
     }
 
+    /** Shipyard tools (Instant Construction Material, Recipe Paper) act on the shipyard instead of opening it. */
+    @Override
+    protected InteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                          Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof com.deathbelow.shincolle.item.ShipyardToolItem) {
+            return InteractionResult.PASS;
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SmallShipyardBlockEntity shipyard) {
