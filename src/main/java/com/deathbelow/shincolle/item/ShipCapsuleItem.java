@@ -83,7 +83,7 @@ public class ShipCapsuleItem extends Item {
         }
         stack.shrink(1);
         if (player != null && !player.getInventory().add(empty)) {
-            player.drop(empty, false);
+            net.minecraft.world.Containers.dropItemStack(level, player.getX(), player.getY(), player.getZ(), empty);
         }
         return InteractionResult.SUCCESS_SERVER;
     }
