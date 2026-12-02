@@ -56,6 +56,10 @@ public final class EquipTooltip {
             if (tpl > 0) {
                 add.add(Component.translatable("tooltip.shincolle.equip.triple_shot", tpl).withStyle(ChatFormatting.AQUA));
             }
+            int regen = Math.round(Equipment.regenBonus(eq) * 100);
+            if (regen > 0) {
+                add.add(Component.translatable("tooltip.shincolle.equip.regen", regen).withStyle(ChatFormatting.GREEN));
+            }
             if (Equipment.isClusterBomb(eq)) {
                 add.add(Component.translatable("tooltip.shincolle.equip.cluster").withStyle(ChatFormatting.AQUA));
             }

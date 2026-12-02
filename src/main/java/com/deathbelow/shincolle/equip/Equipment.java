@@ -106,6 +106,16 @@ public record Equipment(String id, Kind kind, int rarity, Stats stats) {
         return e.id.equals("shell_cluster_bomb");
     }
 
+    /** Faster health recovery (original "HP regen" column): anti-torpedo bulges and belt armor. */
+    public static float regenBonus(Equipment e) {
+        return switch (e.id) {
+            case "torpedo_bulge_s", "belt_armor" -> 0.10F;
+            case "torpedo_bulge_m" -> 0.15F;
+            case "torpedo_bulge_l" -> 0.30F;
+            default -> 0F;
+        };
+    }
+
     /** Torpedoes turn heavy attacks on the water into torpedo runs. */
     public static boolean isTorpedo(Equipment e) {
         return e.kind == Kind.TORPEDO || e.kind == Kind.HEAVY_TORPEDO;

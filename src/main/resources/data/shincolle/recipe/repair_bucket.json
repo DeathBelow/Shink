@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:lava_bucket",
+    "shincolle:grudge"
+  ],
+  "result": {
+    "id": "shincolle:repair_bucket",
+    "count": 1
+  }
+}

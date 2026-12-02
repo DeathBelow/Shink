@@ -139,6 +139,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     /** Gun mounts: chance that one trigger pull fires two (twin mounts) or three (triple/quad turrets) shots. */
     private float doubleShot, tripleShot;
     private boolean hasTorpedoes, hasCluster;
+    private float regenBonus;
 
     protected ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
         super(type, level);
@@ -163,6 +164,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         Equipment.Stats sum = Equipment.Stats.NONE;
         float dbl = 0, tpl = 0;
         boolean torp = false, cluster = false;
+        float regen = 0;
         for (ItemStack stack : equipment.getItems()) {
             if (stack.getItem() instanceof EquipmentItem item) {
                 sum = sum.plus(item.equipment().stats());
@@ -170,6 +172,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 tpl += Equipment.tripleShotChance(item.equipment());
                 torp |= Equipment.isTorpedo(item.equipment());
                 cluster |= Equipment.isClusterBomb(item.equipment());
+                regen += Equipment.regenBonus(item.equipment());
             }
         }
         this.equipStats = sum;
@@ -177,6 +180,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.tripleShot = Math.min(tpl, 0.5F);
         this.hasTorpedoes = torp;
         this.hasCluster = cluster;
+        this.regenBonus = regen;
         if (this.level().isClientSide()) {
             return;
         }
@@ -271,6 +275,13 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 if (this.tickCount % 20 == 0) {
                     restockFromCargo();
                     checkSupplyWarnings();
+                }
+                if (this.tickCount % 32 == 0 && this.isAlive()) {
+                    autoRepair();
+                }
+                // Original: every 256 ticks (~13 s) she recovers 3% of her max HP + 1, more with repair-boosting gear.
+                if (this.tickCount % 256 == 0 && this.isAlive() && this.getHealth() < this.getMaxHealth()) {
+                    this.heal((this.getMaxHealth() * 0.03F + 1.0F) * getRegenMultiplier());
                 }
                 if (isPickupEnabled() && this.isAlive() && this.tickCount % 5 == 0) {
                     collectNearbyItems();
@@ -684,6 +695,20 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (held.getItem() == ModItems.REPAIR_BUCKET.get() && this.isTame() && this.isOwnedBy(player)
+                && this.getHealth() < this.getMaxHealth()) {
+            if (!this.level().isClientSide()) {
+                repairWithBucket();
+                if (!player.getAbilities().instabuild) {
+                    held.shrink(1);
+                    ItemStack bucket = new ItemStack(net.minecraft.world.item.Items.BUCKET);
+                    if (!player.getInventory().add(bucket)) {
+                        this.spawnAtLocation((ServerLevel) this.level(), bucket);
+                    }
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (!held.isEmpty() && this.isTame() && this.isOwnedBy(player) && isSupplyItem(held)) {
             if (!this.level().isClientSide()) {
                 int count = player.isShiftKeyDown() ? held.getCount() : 1;
@@ -792,6 +817,40 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     protected boolean isImmobile() {
         return super.isImmobile() || !hasFuel();
+    }
+
+    /** Health recovery multiplier: 1 + equipment bonuses (anti-torpedo bulges, belt armor...). */
+    public float getRegenMultiplier() {
+        return 1.0F + regenBonus;
+    }
+
+    /** Repair Bucket: heals 8% of max HP + 15 (original). */
+    public static final float BUCKET_HEAL_SHARE = 0.08F, BUCKET_HEAL_FLAT = 15.0F;
+
+    private void repairWithBucket() {
+        this.heal(this.getMaxHealth() * BUCKET_HEAL_SHARE + BUCKET_HEAL_FLAT);
+        this.playSound(net.minecraft.sounds.SoundEvents.GENERIC_DRINK.value(), 0.8F, 1.0F);
+        if (this.level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.HEART, this.getX(), this.getY(1.0), this.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
+        }
+    }
+
+    /** Badly hurt (missing more than 10% + 5 HP): drink a Repair Bucket from her own cargo. */
+    private void autoRepair() {
+        if (this.getMaxHealth() - this.getHealth() <= this.getMaxHealth() * 0.1F + 5.0F) {
+            return;
+        }
+        for (int i = 0; i < cargo.getContainerSize(); i++) {
+            if (cargo.getItem(i).getItem() == ModItems.REPAIR_BUCKET.get()) {
+                cargo.removeItem(i, 1);
+                repairWithBucket();
+                ItemStack rest = cargo.addItem(new ItemStack(net.minecraft.world.item.Items.BUCKET));
+                if (!rest.isEmpty()) {
+                    this.spawnAtLocation((ServerLevel) this.level(), rest);
+                }
+                return;
+            }
+        }
     }
 
     private boolean isSupplyItem(ItemStack stack) {

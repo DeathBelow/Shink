@@ -60,7 +60,7 @@
   "gui.shincolle.follow_max.tip": "She starts following once you are farther away than this (blocks). Far away, she teleports to you.",
   "gui.shincolle.pickup": "Pick up",
   "gui.shincolle.pickup.tip": "On: she walks to nearby drops when idle and puts them in her cargo.",
-  "gui.shincolle.stat.hp.tip": "Health. Grows with her level.",
+  "gui.shincolle.stat.hp.tip": "Health. Grows with her level. She slowly recovers it over time (faster with anti-torpedo bulges or belt armor), and drinks Repair Buckets from her cargo when badly hurt.",
   "gui.shincolle.stat.firepower.tip": "Light-gun damage per shot. Grows with her level; cannons and other equipment add to it.",
   "gui.shincolle.stat.range.tip": "How far her guns reach, in blocks. Some equipment adds range.",
   "gui.shincolle.stat.reload.tip": "Seconds between light shots. Heavy shells take 1.7x as long. Equipment with fire rate shortens both.",
@@ -227,5 +227,7 @@
   "tooltip.shincolle.shipwreck.cost": "Requires %s experience levels to redeploy",
   "tooltip.shincolle.shipwreck.hint": "Right-click a block to redeploy her, with her cargo and equipment.",
   "message.shincolle.sunk": "%s has sunk! Pick up her Shipwreck to redeploy her (costs %s experience levels).",
-  "message.shincolle.redeploy_cost": "You need %s experience levels to redeploy her."
+  "message.shincolle.redeploy_cost": "You need %s experience levels to redeploy her.",
+  "item.shincolle.repair_bucket": "Repair Bucket",
+  "tooltip.shincolle.equip.regen": "+%s%% Health recovery"
 }

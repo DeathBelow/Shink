@@ -54,6 +54,9 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> DESTROYER_NI_SPAWN_EGG = ITEMS.registerItem("destroyer_ni_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.DESTROYER_NI.get()));
 
+    /** Repair Bucket: right-click a ship (or keep it in her cargo) to repair her. */
+    public static final DeferredItem<Item> REPAIR_BUCKET = ITEMS.registerItem("repair_bucket", Item::new, p -> p.stacksTo(16));
+
     /** An owned ship's remains; right-click to redeploy her. */
     public static final DeferredItem<com.deathbelow.shincolle.item.ShipwreckItem> SHIPWRECK = ITEMS.registerItem("shipwreck",
             com.deathbelow.shincolle.item.ShipwreckItem::new, p -> p.stacksTo(1).fireResistant());
