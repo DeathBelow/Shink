@@ -1051,7 +1051,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     private boolean beamCharged;
 
-    /** Ships with a beam cannon (Kirishima): heavy attacks first charge up, the next one fires a piercing beam. */
+    /** Ships with a beam cannon (the original's Yamato Cannon; no ship has it yet): heavy attacks first charge up, the next one fires a piercing beam. */
     public boolean hasBeamCannon() {
         return false;
     }

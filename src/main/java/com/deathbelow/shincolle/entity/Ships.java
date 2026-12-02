@@ -217,7 +217,7 @@ public final class Ships {
         }
     }
 
-    /** Kirishima (Kongou class): her heavy attack is a charged beam cannon. */
+    /** Kirishima (Kongou class battleship). */
     public static class Kirishima extends ShipEntity {
         private static final ShipStats STATS = new ShipStats(50, 24F, true, true);
 
@@ -228,11 +228,6 @@ public final class Ships {
         @Override
         public ShipStats stats() {
             return STATS;
-        }
-
-        @Override
-        public boolean hasBeamCannon() {
-            return true;
         }
     }
 }
