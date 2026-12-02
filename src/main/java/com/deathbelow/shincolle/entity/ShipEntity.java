@@ -695,7 +695,11 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     public void setTarget(LivingEntity target) {
         // Combat off, or out of ammo/fuel: don't lock onto anything.
+        LivingEntity before = this.getTarget();
         super.setTarget(isPassive() || !canFight() || isFleeing() ? null : target);
+        if (target != null && before == null && this.getTarget() == target && this.isTame()) {
+            emote(com.deathbelow.shincolle.ModParticles.EXCLAIM, false); // "!" when she starts a fight
+        }
     }
 
     /** Light guns: instant hit (no projectile), like the original mod's light attacks. Uses ammo. */
@@ -816,15 +820,6 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
         lastEmote = this.tickCount;
         server.sendParticles(type.get(), this.getX(), this.getY() + this.getBbHeight() + 0.45, this.getZ(), 1, 0, 0, 0, 0);
-    }
-
-    @Override
-    public void setTarget(LivingEntity target) {
-        LivingEntity before = this.getTarget();
-        super.setTarget(target);
-        if (target != null && before == null && this.getTarget() == target && this.isTame()) {
-            emote(com.deathbelow.shincolle.ModParticles.EXCLAIM, false);
-        }
     }
 
     // ------------------------------------------------------------------ bond, marriage, modernization

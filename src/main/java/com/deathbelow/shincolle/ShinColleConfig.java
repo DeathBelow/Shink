@@ -2,7 +2,7 @@ package com.deathbelow.shincolle;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** config/shincolle-common.toml */
+/** Per-world config: saves/<world>/serverconfig/shincolle-server.toml */
 public final class ShinColleConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.BooleanValue SPAWN_ABYSSALS;
