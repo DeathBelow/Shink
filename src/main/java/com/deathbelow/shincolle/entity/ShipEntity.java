@@ -264,13 +264,16 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return Mth.clamp(equipStats.dodge() + MORALE_DODGE[getMoraleLevel()] + formation().dodge(), 0.0F, MAX_DODGE);
     }
 
+    private int lastDodgeText = -100;
+
     /** Equipment evasion and defense. Damage that ignores armor (falling into the void, /kill...) ignores these too. */
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (!source.is(DamageTypeTags.BYPASSES_ARMOR) && amount > 0) {
             if (getDodge() > 0 && this.random.nextFloat() < getDodge()) {
                 level.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY(0.5), this.getZ(), 4, 0.3, 0.2, 0.3, 0.02);
-                if (this.invulnerableTime <= 10) {
+                if (this.tickCount - lastDodgeText >= 10) {
+                    lastDodgeText = this.tickCount;
                     CombatText.show(level, this, CombatText.DODGE);
                 }
                 return false;
