@@ -283,5 +283,6 @@
   "gui.shincolle.fleet.none": "Not in a fleet",
   "gui.shincolle.fleet.tip": "In fleet \"%s\" (Command Scepter). Click to leave the fleet. Also the way out if that scepter is lost.",
   "message.shincolle.fleet.other": "%s is already in fleet \"%s\". Remove her with that scepter, or use Leave fleet in her screen.",
-  "tooltip.shincolle.scepter.guard": "Guarding at %s, %s, %s"
+  "tooltip.shincolle.scepter.guard": "Guarding at %s, %s, %s",
+  "gui.shincolle.fleet.leave": "Leave fleet"
 }
