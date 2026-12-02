@@ -1580,21 +1580,43 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     protected EntityType<? extends Aircraft> bomberType() { return ModEntities.AIRCRAFT_TAKOYAKI.get(); }
 
     /** Launch one plane at the target; false if none is ready. */
+    /** Planes per launch: a bigger air wing (level, catapults, plane equipment) sends bigger waves. */
+    private int waveSize(boolean bomber) {
+        return Math.max(1, (bomber ? maxBombers() : maxFighters()) / 3);
+    }
+
     private boolean launchAircraft(ServerLevel server, LivingEntity target, boolean bomber) {
         int ready = bomber ? getBombersReady() : getFightersReady();
         if (ready <= 0) {
             return false;
         }
-        Aircraft plane = (bomber ? bomberType() : fighterType()).create(server, EntitySpawnReason.MOB_SUMMONED);
-        if (plane == null) {
+        int n = Math.min(ready, waveSize(bomber));
+        float dmg = bomber ? getHeavyDamage() : (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * damageMultiplier() * 0.8F;
+        int sent = 0;
+        for (int i = 0; i < n; i++) {
+            Aircraft plane = (bomber ? bomberType() : fighterType()).create(server, EntitySpawnReason.MOB_SUMMONED);
+            if (plane == null) {
+                break;
+            }
+            plane.launch(this, target, dmg);
+            if (i > 0) { // spread the wave out a little
+                plane.setPos(plane.getX() + (this.random.nextDouble() - 0.5) * 2, plane.getY() + i * 0.4, plane.getZ() + (this.random.nextDouble() - 0.5) * 2);
+            }
+            server.addFreshEntity(plane);
+            sent++;
+        }
+        if (sent == 0) {
             return false;
         }
-        float dmg = bomber ? getHeavyDamage() : (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * damageMultiplier() * 0.8F;
-        plane.launch(this, target, dmg);
-        server.addFreshEntity(plane);
-        this.entityData.set(bomber ? DATA_AIR_B : DATA_AIR_F, ready - 1);
+        this.entityData.set(bomber ? DATA_AIR_B : DATA_AIR_F, ready - sent);
         this.playSound(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8F, 0.8F + this.random.nextFloat() * 0.2F);
         return true;
+    }
+
+    /** Her planes still flying. */
+    private int airborne(boolean bomber) {
+        return this.level().getEntitiesOfClass(Aircraft.class, this.getBoundingBox().inflate(96.0),
+                a -> a.getHost() == this && a.isBomber() == bomber).size();
     }
 
     /** A plane is back on deck. */
@@ -1606,12 +1628,12 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
     }
 
-    /** Lost planes are replaced over time. */
+    /** Lost planes are replaced over time (planes still in the air count toward her air wing). */
     private void restockAircraft() {
-        if (getFightersReady() < maxFighters()) {
+        if (getFightersReady() + airborne(false) < maxFighters()) {
             this.entityData.set(DATA_AIR_F, getFightersReady() + 1);
         }
-        if (getBombersReady() < maxBombers()) {
+        if (getBombersReady() + airborne(true) < maxBombers()) {
             this.entityData.set(DATA_AIR_B, getBombersReady() + 1);
         }
         if (getFightersReady() > maxFighters()) {
