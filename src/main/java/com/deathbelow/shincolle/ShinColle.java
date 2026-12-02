@@ -27,7 +27,7 @@ public final class ShinColle {
         ModItems.ITEMS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         ModMenus.MENUS.register(modBus);
-        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, ShinColleConfig.SPEC);
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SYNCED, ShinColleConfig.SPEC);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ShinColleCommands::register);
         LOGGER.info("ShinColle Rewrite loaded");
     }
