@@ -47,9 +47,9 @@ public final class ShipWork {
     /** Work-tab status lines (gui.shincolle.work.state.*). */
     public static final int STATE_IDLE = 0, STATE_WORKING = 1, STATE_NO_TOOL = 2, STATE_CARGO_FULL = 3, STATE_NOTHING = 4,
             STATE_NO_STATION = 5, STATE_NO_LINK = 6, STATE_NO_FUEL = 7, STATE_BUSY = 8, STATE_NO_RECIPE = 9, STATE_NO_MATERIALS = 10,
-            STATE_TARGET_FULL = 11;
+            STATE_TARGET_FULL = 11, STATE_NO_WAYPOINT = 12;
     public static final String[] STATE_KEYS = {"idle", "working", "no_tool", "cargo_full", "nothing", "no_station", "no_link",
-            "no_fuel", "busy", "no_recipe", "no_materials", "target_full"};
+            "no_fuel", "busy", "no_recipe", "no_materials", "target_full", "no_waypoint"};
 
     private static final TagKey<net.minecraft.world.level.block.Block> ORES =
             TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores"));
@@ -73,11 +73,13 @@ public final class ShipWork {
             state = STATE_NO_FUEL;
         } else if (ship.getTarget() != null) {
             state = STATE_BUSY;
-        } else if (!stationed(ship)) {
+        } else if (task == TASK_MINING && !atWaypoint(ship, level)) {
+            state = STATE_NO_WAYPOINT;
+        } else if (task != TASK_MINING && !stationed(ship)) {
             state = STATE_NO_STATION;
         } else {
             state = switch (task) {
-                case TASK_MINING -> mine(ship, level);
+                case TASK_MINING -> ship.getTaskState() == STATE_IDLE ? STATE_NOTHING : ship.getTaskState(); // MineGoal reports
                 case TASK_FISHING -> fish(ship, level);
                 case TASK_COOKING -> cook(ship, level);
                 default -> craft(ship, level);
@@ -95,6 +97,10 @@ public final class ShipWork {
         return Math.max(10, 60 - lv / 3);
     }
 
+    static boolean atWaypoint(ShipEntity ship, ServerLevel level) {
+        return ship.getGuardPos() != null && !ship.isOrderedToSit() && level.getBlockEntity(ship.getGuardPos()) instanceof WaypointBlockEntity;
+    }
+
     /** Sitting, or guarding a spot she has reached. */
     private static boolean stationed(ShipEntity ship) {
         if (ship.isOrderedToSit()) {
@@ -104,53 +110,97 @@ public final class ShipWork {
         return at != null && ship.distanceToSqr(at.x, ship.getY(), at.z) < 4.0 * 4.0;
     }
 
-    // ------------------------------------------------------------------ mining
+    // ------------------------------------------------------------------ mining (see MineGoal)
 
-    private static boolean mineable(BlockState s) {
-        return s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(ORES) || s.is(GRAVELS)
-                || s.is(net.minecraft.world.level.block.Blocks.GRAVEL);
+    public static final int MAX_AREA = 32;
+    private static final int TUNNEL_LENGTH = 32;
+
+    /** Natural blocks worth taking from tunnel walls. */
+    private static boolean ore(BlockState s) {
+        return s.is(ORES);
     }
 
-    private static int mine(ShipEntity ship, ServerLevel level) {
-        ItemStack tool = ship.getWork().getItem(0);
-        if (!tool.is(ItemTags.PICKAXES)) {
-            return STATE_NO_TOOL;
+    /** Can she dig this out? Not air or fluid, no block entity, not unbreakable, and no fluid next to it (no flooding). */
+    static boolean diggable(ServerLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        if (s.isAir() || !s.getFluidState().isEmpty() || s.hasBlockEntity() || s.getDestroySpeed(level, p) < 0
+                || s.getBlock() instanceof com.deathbelow.shincolle.block.WaypointBlock) {
+            return false;
         }
-        BlockPos feet = ship.blockPosition();
-        BlockPos best = null;
-        double bestD = Double.MAX_VALUE;
-        for (int dy = 1; dy >= -3; dy--) {
-            for (int dx = -MINE_RADIUS; dx <= MINE_RADIUS; dx++) {
-                for (int dz = -MINE_RADIUS; dz <= MINE_RADIUS; dz++) {
-                    if (dx == 0 && dz == 0) {
-                        continue; // not the ground she stands on
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            if (!level.getFluidState(p.relative(d)).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Her next block. With a mining area linked to her waypoint: the box, top layer first, nearest first.
+     * Otherwise a 1 x 2 tunnel straight ahead from the waypoint (the way you faced when placing it), plus any ore in its walls.
+     */
+    static BlockPos nextMineTarget(ShipEntity ship, ServerLevel level, java.util.Set<BlockPos> skip) {
+        BlockPos g = ship.getGuardPos();
+        if (g == null || !(level.getBlockEntity(g) instanceof WaypointBlockEntity wp)) {
+            return null;
+        }
+        BlockPos under = ship.blockPosition().below();
+        if (wp.getMineCorner() != null) {
+            BlockPos c = wp.getMineCorner();
+            int x0 = Math.min(g.getX(), c.getX()), x1 = Math.max(g.getX(), c.getX());
+            int y0 = Math.min(g.getY(), c.getY()), y1 = Math.max(g.getY(), c.getY());
+            int z0 = Math.min(g.getZ(), c.getZ()), z1 = Math.max(g.getZ(), c.getZ());
+            for (int y = y1; y >= y0; y--) {
+                BlockPos best = null;
+                double bestD = Double.MAX_VALUE;
+                for (int x = x0; x <= x1; x++) {
+                    for (int z = z0; z <= z1; z++) {
+                        BlockPos p = new BlockPos(x, y, z);
+                        if (p.equals(under) || skip.contains(p) || !diggable(level, p)) {
+                            continue;
+                        }
+                        double d = ship.distanceToSqr(Vec3.atCenterOf(p));
+                        if (d < bestD) {
+                            bestD = d;
+                            best = p;
+                        }
                     }
-                    BlockPos p = feet.offset(dx, dy, dz);
-                    BlockState s = level.getBlockState(p);
-                    if (!mineable(s) || !tool.isCorrectToolForDrops(s)) {
-                        continue;
+                }
+                if (best != null) {
+                    return best;
+                }
+            }
+            return null;
+        }
+        net.minecraft.core.Direction dir = level.getBlockState(g).getValue(com.deathbelow.shincolle.block.WaypointBlock.FACING).getCounterClockWise();
+        for (int i = 1; i <= TUNNEL_LENGTH; i++) {
+            BlockPos floor = g.relative(dir, i);
+            // ore in the walls, floor or ceiling of what's already dug
+            for (int h = -1; h <= 2; h++) {
+                for (net.minecraft.core.Direction side : new net.minecraft.core.Direction[] {dir.getClockWise(), dir.getCounterClockWise(), null}) {
+                    BlockPos p = side == null ? floor.above(h) : floor.above(h).relative(side);
+                    if ((side == null && h >= 0 && h <= 1) || (side != null && (h < 0 || h > 1))) {
+                        continue; // tunnel cells themselves come below; corners skipped
                     }
-                    double d = p.distSqr(feet) + (dy < 0 ? 0.5 : 0); // prefer what's beside her over digging down
-                    if (d < bestD) {
-                        bestD = d;
-                        best = p;
+                    if (!skip.contains(p) && i > 1 && ore(level.getBlockState(p)) && diggable(level, p)
+                            && level.getBlockState(floor).isAir()) {
+                        return p;
                     }
                 }
             }
+            for (int h = 0; h <= 1; h++) {
+                BlockPos p = floor.above(h);
+                BlockState s = level.getBlockState(p);
+                if (s.isAir() || s.getCollisionShape(level, p).isEmpty()) {
+                    continue;
+                }
+                if (skip.contains(p) || !diggable(level, p)) {
+                    return null; // blocked (fluid, a machine, bedrock): the tunnel ends here
+                }
+                return p;
+            }
         }
-        if (best == null) {
-            return STATE_NOTHING;
-        }
-        BlockState s = level.getBlockState(best);
-        List<ItemStack> drops = Block.getDrops(s, level, best, level.getBlockEntity(best), ship, tool);
-        if (!fits(ship.getCargo(), drops)) {
-            return STATE_CARGO_FULL;
-        }
-        level.destroyBlock(best, false, ship);
-        drops.forEach(d -> ship.getCargo().addItem(d));
-        ship.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(best));
-        tool.hurtAndBreak(1, level, ship, item -> { });
-        return STATE_WORKING;
+        return null;
     }
 
     // ------------------------------------------------------------------ fishing
@@ -367,6 +417,139 @@ public final class ShipWork {
                 } else if (pass == 1 && t.isEmpty() && c.canPlaceItem(i, stack)) {
                     c.setItem(i, stack.split(Math.min(c.getMaxStackSize(), stack.getMaxStackSize())));
                 }
+            }
+        }
+    }
+
+    /**
+     * Mining: she walks up to her next block (see nextMineTarget), looks at it, and the block cracks over the work time
+     * before it breaks. Drops go into her cargo, the pickaxe wears down.
+     */
+    public static class MineGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private final ShipEntity ship;
+        private BlockPos target;
+        private int progress, needed, walking;
+        private final java.util.Set<BlockPos> skip = new java.util.HashSet<>();
+        private int skipClear;
+
+        public MineGoal(ShipEntity ship) {
+            this.ship = ship;
+            setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private ServerLevel level() {
+            return (ServerLevel) ship.level();
+        }
+
+        private boolean ready() {
+            return ship.getTask() == TASK_MINING && ship.isTame() && ship.getFuel() > 0 && ship.getTarget() == null
+                    && !ship.level().isClientSide() && atWaypoint(ship, level());
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!ready() || ship.tickCount % 20 != 0) {
+                return false;
+            }
+            if (++skipClear > 30) { // retry blocks she couldn't reach, now and then
+                skip.clear();
+                skipClear = 0;
+            }
+            if (!ship.getWork().getItem(0).is(ItemTags.PICKAXES)) {
+                ship.setTaskState(STATE_NO_TOOL);
+                return false;
+            }
+            target = nextMineTarget(ship, level(), skip);
+            if (target == null) {
+                ship.setTaskState(STATE_NOTHING);
+                return false;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return target != null && ready();
+        }
+
+        @Override
+        public void start() {
+            begin();
+        }
+
+        private void begin() {
+            progress = 0;
+            walking = 0;
+            BlockState s = level().getBlockState(target);
+            float hardness = Math.max(0.5F, Math.min(4.0F, s.getDestroySpeed(level(), target) / 1.5F));
+            needed = (int) (Math.max(10, 60 - ship.getShipLevel() / 3) * hardness);
+            ship.setTaskState(STATE_WORKING);
+        }
+
+        @Override
+        public void stop() {
+            if (target != null) {
+                level().destroyBlockProgress(ship.getId(), target, -1);
+            }
+            target = null;
+            ship.getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            ServerLevel level = level();
+            ItemStack tool = ship.getWork().getItem(0);
+            if (!tool.is(ItemTags.PICKAXES) || !diggable(level, target)) {
+                next();
+                return;
+            }
+            Vec3 c = Vec3.atCenterOf(target);
+            ship.getLookControl().setLookAt(c.x, c.y, c.z);
+            double reach = 3.2;
+            if (ship.distanceToSqr(c) > reach * reach) {
+                if (++walking > 200) { // can't get there
+                    skip.add(target);
+                    next();
+                    return;
+                }
+                if (walking % 20 == 1) {
+                    ship.getNavigation().moveTo(c.x, target.getY(), c.z, 1.0);
+                }
+                return;
+            }
+            ship.getNavigation().stop();
+            progress++;
+            level.destroyBlockProgress(ship.getId(), target, Math.min(9, progress * 10 / needed));
+            if (progress % 5 == 0) {
+                level.playSound(null, target, level.getBlockState(target).getSoundType().getHitSound(), SoundSource.NEUTRAL, 0.5F, 0.8F);
+            }
+            if (progress < needed) {
+                return;
+            }
+            BlockState s = level.getBlockState(target);
+            List<ItemStack> drops = Block.getDrops(s, level, target, null, ship, tool);
+            if (!fits(ship.getCargo(), drops)) {
+                ship.setTaskState(STATE_CARGO_FULL);
+                level.destroyBlockProgress(ship.getId(), target, -1);
+                target = null;
+                return;
+            }
+            level.destroyBlockProgress(ship.getId(), target, -1);
+            level.destroyBlock(target, false, ship);
+            drops.forEach(d -> ship.getCargo().addItem(d));
+            tool.hurtAndBreak(1, level, ship, item -> { });
+            next();
+        }
+
+        private void next() {
+            if (target != null) {
+                level().destroyBlockProgress(ship.getId(), target, -1);
+            }
+            target = ready() ? nextMineTarget(ship, level(), skip) : null;
+            if (target != null) {
+                begin();
+            } else {
+                ship.setTaskState(STATE_NOTHING);
             }
         }
     }

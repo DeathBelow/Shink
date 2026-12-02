@@ -471,7 +471,7 @@
   "block.shincolle.heavy_grudge_deco": "Decorative Heavy Grudge Block",
   "block.shincolle.frame": "Frame",
   "message.shincolle.crane.mode": "Crane: %s",
-  "message.shincolle.crane.mode.0": "unload ships",
+  "message.shincolle.crane.mode.0": "unload ships (they keep their ammo, grudge and rations)",
   "message.shincolle.crane.mode.1": "load ships",
   "message.shincolle.crane.mode.2": "resupply ships",
   "message.shincolle.crane.linked": "Crane linked to the chest.",
@@ -510,7 +510,7 @@
   "gui.shincolle.work.task.cooking": "Cooking",
   "gui.shincolle.work.task.crafting": "Crafting",
   "gui.shincolle.work.slot.none": "Pick a task first",
-  "gui.shincolle.work.slot.mining.0": "Pickaxe: mines natural stone, deepslate, ores and gravel within 4 blocks into her cargo",
+  "gui.shincolle.work.slot.mining.0": "Pickaxe: she digs a tunnel ahead of her waypoint (the way you faced placing it), or clears the area linked to it",
   "gui.shincolle.work.slot.fishing.0": "Fishing rod: fishes in water next to her, the catch goes into her cargo",
   "gui.shincolle.work.slot.cooking.0": "What to cook: she feeds this from her cargo into the furnace linked to her waypoint",
   "gui.shincolle.work.slot.cooking.1": "Fuel: she keeps the furnace stocked with this from her cargo",
@@ -530,5 +530,9 @@
   "gui.shincolle.work.state.no_recipe": "No recipe",
   "gui.shincolle.work.state.no_materials": "No materials",
   "gui.shincolle.work.state.target_full": "Chest full",
-  "gui.shincolle.work.state.tip": "Mining and fishing work anywhere she stays put. Cooking and crafting need her to guard a Waypoint that's linked (Target Wrench) to a furnace or chest."
+  "gui.shincolle.work.state.tip": "Mining: guard a Waypoint. She tunnels ahead of it (2 high, up to 32 blocks, ores in the walls too), or clears the box between the waypoint and a block you link it to with the Target Wrench. Fishing works anywhere she stays put. Cooking and crafting need her to guard a Waypoint linked to a furnace or chest.",
+  "gui.shincolle.work.state.no_waypoint": "Guard a waypoint",
+  "message.shincolle.waypoint.mine": "Mining area set: %s x %s x %s (link the same block again to go back to tunneling)",
+  "message.shincolle.waypoint.mine_cleared": "Mining area removed: ships tunnel ahead of this waypoint again",
+  "message.shincolle.waypoint.mine_too_big": "Mining area too big (at most %s blocks per side)"
 }

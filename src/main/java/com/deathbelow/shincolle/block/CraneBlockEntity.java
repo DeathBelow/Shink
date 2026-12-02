@@ -100,7 +100,7 @@ public class CraneBlockEntity extends BlockEntity {
             moved = switch (be.mode) {
                 case LOAD -> move(chest, ship.getCargo(), null, 0, batch(ship));
                 case SUPPLY -> supply(chest, ship);
-                default -> move(ship.getCargo(), chest, null, 0, batch(ship));
+                default -> unload(ship, chest);
             };
             if (moved) {
                 be.served.put(ship.getUUID(), level.getGameTime());
@@ -141,10 +141,20 @@ public class CraneBlockEntity extends BlockEntity {
     }
 
     /** Moves up to {@code batch} items (and at most {@code max}, if above 0) from one container to the other. */
+    /** Unload: everything but her reserve (ammo, heavy ammo, grudge, combat rations). */
+    private static boolean unload(ShipEntity ship, Container chest) {
+        return move(ship.getCargo(), chest, null, 0, batch(ship), ShipEntity::isReserveItem);
+    }
+
     private static boolean move(Container from, Container to, List<Item> only, int max, int batch) {
+        return move(from, to, only, max, batch, s -> false);
+    }
+
+    private static boolean move(Container from, Container to, List<Item> only, int max, int batch,
+                                java.util.function.Predicate<ItemStack> keep) {
         for (int i = 0; i < from.getContainerSize(); i++) {
             ItemStack s = from.getItem(i);
-            if (s.isEmpty() || (only != null && !only.contains(s.getItem()))) {
+            if (s.isEmpty() || (only != null && !only.contains(s.getItem())) || keep.test(s)) {
                 continue;
             }
             ItemStack part = s.copyWithCount(Math.min(max > 0 ? Math.min(batch, max) : batch, s.getCount()));

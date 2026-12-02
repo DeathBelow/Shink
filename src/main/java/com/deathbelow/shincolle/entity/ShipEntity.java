@@ -813,6 +813,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.goalSelector.addGoal(2, new ShipGoals.Flee(this));
         this.goalSelector.addGoal(3, new ShipGoals.RangedAttack(this, false));
         this.goalSelector.addGoal(3, new ShipGoals.RangedAttack(this, true)); // sitting: fire without moving
+        this.goalSelector.addGoal(3, new ShipWork.MineGoal(this));
         this.goalSelector.addGoal(4, new ShipGoals.Follow(this));
         this.goalSelector.addGoal(5, new ShipGoals.Pickup(this));
         this.goalSelector.addGoal(6, new RandomStrollGoal(this, 0.8) {
@@ -2227,6 +2228,12 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 return;
             }
         }
+    }
+
+    /** Her reserve: a crane unloading her cargo leaves these with her. */
+    public static boolean isReserveItem(ItemStack stack) {
+        return stack.getItem() == ModItems.AMMO.get() || stack.getItem() == ModItems.HEAVY_AMMO.get()
+                || stack.getItem() == ModItems.GRUDGE.get() || ModItems.rationMorale(stack) > 0;
     }
 
     private boolean isSupplyItem(ItemStack stack) {
