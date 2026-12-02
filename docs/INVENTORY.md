@@ -105,7 +105,7 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 ## 10. Later polish (noted during testing)
 - [x] Floating combat text over targets (Dodge / Critical / Double Hit), like the original
 - [ ] Summoner ships: Shimakaze summons Rensouhou-chan turrets that fight alongside her
-- [ ] Hostile boss variants with bigger scale levels (original hostile ships came in sizes 0-3, bigger = boss bar, stronger)
+- [x] Hostile boss variants: sizes 0-3 (5% / 0.8% / 0.2%), boss bars on 2-3, more loot, egg drops
 - [x] Low / out of ammo and fuel warnings from the ship (to the owner), only when she has nothing left to restock from
 - [x] Combat AI: keeps ~60% of her range, backs off, circles the target; sitting ships fire as turrets
 - [x] Light shots are real projectiles that can hit whatever is in the way
@@ -123,3 +123,8 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [ ] Boss-level hostile Shimakaze drops her spawnable unit (egg) when defeated (seen in the original)
 - [x] Owner Paper, Training Book, Instant Construction Material, Recipe Paper (Large Shipyard), Target Wrench, Ship Tanks, Toy Airplane, XP Grudge
 - [x] Submarines hit submerged targets (3D torpedo runs, shots through water)
+- [x] Married ship auras (original effects per ship), Kirishima blinding hits, flares/searchlights at night, no firing through friends
+- [x] Marriage Ring powers (Conduit Power in water; 6 marriages: Dolphin's Grace; 12: Fire Resistance)
+- [x] Abyssal loot in shipwreck, buried treasure and big ocean ruin chests
+- [ ] Waypoint -> Crane stops on patrol routes
+- [ ] Admiral data for ships in unloaded chunks; chunk loading; player skills / metamorph; Hime mounts; hourly voice lines
