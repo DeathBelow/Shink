@@ -114,7 +114,7 @@ public final class ShinColleClient {
                 new com.deathbelow.shincolle.client.model.SubmarineModel(ctx.bakeLayer(ModModelLayers.SUBMARINE_KA), 0.47F, 1.78F, 0.5F,
                         "body_main1", "butt1", "boob_l", "boob_r"), "submarine_ka", 0.4F));
         event.registerEntityRenderer(ModEntities.SUBMARINE_RO500.get(), ctx -> new ShipRenderer<>(ctx,
-                new com.deathbelow.shincolle.client.model.SubmarineModel(ctx.bakeLayer(ModModelLayers.SUBMARINE_RO500), 0.36F, 2.86F, 0.38F, "flower_base"),
+                new com.deathbelow.shincolle.client.model.SubmarineModel(ctx.bakeLayer(ModModelLayers.SUBMARINE_RO500), 0.36F, 2.86F, 0.52F, "flower_base"),
                 "submarine_ro500", 0.4F));
         event.registerEntityRenderer(ModEntities.AIRCRAFT_ABYSS.get(), ctx -> new com.deathbelow.shincolle.client.renderer.AircraftRenderer(ctx,
                 new com.deathbelow.shincolle.client.model.AircraftModel(ctx.bakeLayer(ModModelLayers.AIRCRAFT_ABYSS), 0.5F, 2.5F), "aircraft_abyss"));
