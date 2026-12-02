@@ -9,6 +9,8 @@ public class ShipRenderState extends LivingEntityRenderState {
     public boolean noFuel;
     /** Submarine standing on the water: drawn sunk a little. */
     public boolean submerged;
+    /** On the water: gentle bobbing (original hover). */
+    public boolean onWater;
     /** Per-ship offset for idle/pose cycles, so ships don't all switch poses in sync. */
     public int poseSeed;
 }

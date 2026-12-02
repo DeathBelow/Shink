@@ -99,6 +99,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Boolean> DATA_MARRIED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     /** Modernization points, 2 bits per stat (0..3): HP, firepower, heavy, defense, reload, evasion. */
     private static final EntityDataAccessor<Integer> DATA_BONUS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    /** Submarine camouflage: on the water and not firing for a few seconds, she's hard to see and to notice. */
+    private static final EntityDataAccessor<Boolean> DATA_CAMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     /** Carriers: aircraft ready on deck (fighters, bombers). */
     private static final EntityDataAccessor<Integer> DATA_AIR_F = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_AIR_B = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
@@ -293,6 +295,39 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return isSubmarine() && onWater(this);
     }
 
+    private int lastAttackTick = -1000;
+
+    public boolean isCamouflaged() {
+        return this.entityData.get(DATA_CAMO);
+    }
+
+    /** Camouflaged subs count as invisible for mobs' detection (they notice her only up close). */
+    @Override
+    public boolean isInvisible() {
+        return super.isInvisible() || isCamouflaged();
+    }
+
+    /** Foam where she cuts through the water (client only). */
+    private void waterFoam() {
+        if (!onWater(this) || this.tickCount % 2 != 0) {
+            return;
+        }
+        Vec3 v = this.getDeltaMovement();
+        double speed = v.horizontalDistance();
+        if (speed < 0.03) {
+            return;
+        }
+        double y = Math.floor(this.getY() - 0.1) + 0.95;
+        for (int i = 0; i < 2; i++) {
+            double ox = (this.random.nextDouble() - 0.5) * this.getBbWidth();
+            double oz = (this.random.nextDouble() - 0.5) * this.getBbWidth();
+            this.level().addParticle(ParticleTypes.SPLASH, this.getX() + ox, y, this.getZ() + oz, -v.x, 0.05, -v.z);
+        }
+        if (this.random.nextInt(3) == 0) {
+            this.level().addParticle(ParticleTypes.CLOUD, this.getX() - v.x * 4, y, this.getZ() - v.z * 4, 0, 0.01, 0);
+        }
+    }
+
     private int lastDodgeText = -100;
     private double fuelDebt;
 
@@ -348,8 +383,15 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     @Override
     public void tick() {
         super.tick();
+        if (this.level().isClientSide()) {
+            waterFoam();
+        }
         if (!this.level().isClientSide()) {
             stayOnWaterSurface();
+            boolean camo = isSubmerged() && this.isAlive() && this.tickCount - lastAttackTick > 60;
+            if (camo != isCamouflaged()) {
+                this.entityData.set(DATA_CAMO, camo);
+            }
             if (stats().carrier() && this.tickCount % 80 == 0 && this.isAlive()) {
                 restockAircraft();
             }
@@ -465,6 +507,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_AMMO, 0);
         builder.define(DATA_HEAVY_AMMO, 0);
         builder.define(DATA_AIR_F, 0);
+        builder.define(DATA_CAMO, false);
         builder.define(DATA_AFFECTION, 0);
         builder.define(DATA_MARRIED, false);
         builder.define(DATA_BONUS, 0);
@@ -709,6 +752,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (!(this.level() instanceof ServerLevel server) || isPassive() || !canFight() || !canUseLight()) {
             return;
         }
+        lastAttackTick = this.tickCount;
         if (stats().carrier()) {
             if (launchAircraft(server, target, false) && usesSupplies()) {
                 this.entityData.set(DATA_AMMO, getAmmo() - 1);
@@ -756,6 +800,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (!(this.level() instanceof ServerLevel server) || isPassive() || !canFight() || !canUseHeavy()) {
             return;
         }
+        lastAttackTick = this.tickCount;
         if (stats().carrier()) {
             if (launchAircraft(server, target, true) && usesSupplies()) {
                 this.entityData.set(DATA_HEAVY_AMMO, getHeavyAmmo() - 1);
@@ -1070,7 +1115,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return target.isInWater() || onWater(target);
     }
 
-    private static boolean onWater(net.minecraft.world.entity.Entity e) {
+    public static boolean onWater(net.minecraft.world.entity.Entity e) {
         BlockPos p = e.blockPosition();
         return e.level().getFluidState(p).is(FluidTags.WATER) || e.level().getFluidState(p.below()).is(FluidTags.WATER);
     }

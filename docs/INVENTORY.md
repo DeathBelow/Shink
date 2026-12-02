@@ -120,3 +120,4 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [x] Submarines (Ka, Ro-500): submerged on water, torpedoes, anti-sub needed
 - [ ] Carrier/sub original sit and out-of-fuel poses (Akagi, Kaga, Ka, Ro-500 use generic poses)
 - [ ] Shimakaze + Rensouhou-chan summons
+- [ ] Boss-level hostile Shimakaze drops her spawnable unit (egg) when defeated (seen in the original)

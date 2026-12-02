@@ -27,6 +27,12 @@ public class ShipRenderer<T extends ShipEntity> extends MobRenderer<T, ShipRende
         state.sitting = entity.isInSittingPose();
         state.noFuel = !entity.hasFuel();
         state.submerged = entity.isSubmerged() && !entity.isInSittingPose() && entity.hasFuel();
+        state.onWater = ShipEntity.onWater(entity);
+        if (entity.isCamouflaged()) {
+            // Submarine camouflage: drawn as a faint ghost (the vanilla see-invisible look) for everyone.
+            state.isInvisible = true;
+            state.isInvisibleToPlayer = false;
+        }
         state.poseSeed = Math.floorMod(entity.getUUID().hashCode(), 512);
     }
 

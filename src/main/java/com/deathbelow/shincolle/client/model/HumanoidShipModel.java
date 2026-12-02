@@ -130,6 +130,11 @@ public class HumanoidShipModel extends ShipModel {
             root.y += scale * sitPose(state) * 16.0F;
         }
 
+        if (state.onWater && !state.noFuel) {
+            // Original: floating on the water bobs a little (translate cos(age*0.08)*0.05 + 0.025, after scaling).
+            root.y += scale * (Mth.cos(state.ageInTicks * 0.08F) * 0.05F + 0.025F) * 16.0F;
+        }
+
         // Face layer follows body/neck/head.
         copyRotation(body, glowBody);
         if (neck != null && glowNeck != null) {

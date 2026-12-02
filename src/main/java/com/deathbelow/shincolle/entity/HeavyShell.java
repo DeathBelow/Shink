@@ -248,6 +248,15 @@ public class HeavyShell extends Projectile implements ItemSupplier {
             }
             return;
         }
+        // Shells from opposing sides that meet in the air blow each other up (like the original's physical shells).
+        if (!isTorpedo() && this.getOwner() instanceof ShipEntity me) {
+            for (HeavyShell other : this.level().getEntitiesOfClass(HeavyShell.class, this.getBoundingBox().inflate(0.6),
+                    o -> o != this && !o.isRemoved() && !o.isTorpedo() && o.getOwner() instanceof ShipEntity them && !me.isFriendlyTo(them))) {
+                other.burst();
+                burst();
+                return;
+            }
+        }
         if (this.entityData.get(DATA_CLUSTER) == 1 && age >= 8 && age <= 40 && age % 8 == 0
                 && this.level() instanceof ServerLevel server) {
             dropBomblet(server);
