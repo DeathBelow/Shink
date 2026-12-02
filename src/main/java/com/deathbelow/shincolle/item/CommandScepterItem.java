@@ -113,7 +113,9 @@ public class CommandScepterItem extends Item {
     }
 
     private static void say(Player player, Component msg) {
-        player.displayClientMessage(msg, true);
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket(msg));
+        }
     }
 
     // ---- interactions ----
