@@ -407,6 +407,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                     fuelDebt -= burn;
                     this.entityData.set(DATA_FUEL, Math.max(0, getFuel() - burn));
                 }
+                if (this.tickCount % 10 == 0) {
+                    followPatrol();
+                }
                 if (this.tickCount % 20 == 0) {
                     restockFromCargo();
                     checkSupplyWarnings();
@@ -1652,6 +1655,22 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     public BlockPos getGuardPos() {
         return guardPos;
+    }
+
+    /** Guarding at a Waypoint: when she reaches her place, move on to the waypoint it leads to. */
+    private void followPatrol() {
+        if (guardPos == null || !(this.level().getBlockEntity(guardPos) instanceof com.deathbelow.shincolle.block.WaypointBlockEntity wp)
+                || wp.getNext() == null) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 at = stationPoint();
+        if (at == null || this.distanceToSqr(at.x, this.getY(), at.z) > 3.0 * 3.0) {
+            return;
+        }
+        BlockPos next = wp.getNext();
+        float yaw = (float) (Math.atan2(-(next.getX() - guardPos.getX()), next.getZ() - guardPos.getZ()) * 180 / Math.PI);
+        this.guardPos = next;
+        this.guardYaw = yaw;
     }
 
     /** Guard a spot (null = follow the owner again). */

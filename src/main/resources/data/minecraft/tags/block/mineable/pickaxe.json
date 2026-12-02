@@ -4,6 +4,12 @@
     "shincolle:polymetal_block",
     "shincolle:polymetal_ore",
     "shincolle:small_shipyard",
-    "shincolle:heavy_grudge_block"
+    "shincolle:heavy_grudge_block",
+    "shincolle:crane",
+    "shincolle:admiral_desk",
+    "shincolle:vol_core",
+    "shincolle:vol_block",
+    "shincolle:heavy_grudge_deco",
+    "shincolle:frame"
   ]
 }

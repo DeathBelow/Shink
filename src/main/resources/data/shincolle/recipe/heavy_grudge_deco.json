@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "shincolle:grudge_block",
+    "shincolle:grudge_block"
+  ],
+  "result": {
+    "id": "shincolle:heavy_grudge_deco",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "shincolle:radar",
+    "b": "shincolle:guide_book",
+    "c": "minecraft:black_wool",
+    "o": "minecraft:obsidian"
+  },
+  "pattern": [
+    "abc",
+    "ooo",
+    "o o"
+  ],
+  "result": {
+    "id": "shincolle:admiral_desk",
+    "count": 1
+  }
+}

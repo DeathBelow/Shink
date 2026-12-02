@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "a": "shincolle:abyss_metal",
+    "i": "minecraft:obsidian"
+  },
+  "pattern": [
+    "aa",
+    "i ",
+    "aa"
+  ],
+  "result": {
+    "id": "shincolle:frame",
+    "count": 16
+  }
+}

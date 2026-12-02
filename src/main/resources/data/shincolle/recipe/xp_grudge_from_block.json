@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "shincolle:grudge_xp_block"
+  ],
+  "result": {
+    "id": "shincolle:xp_grudge",
+    "count": 9
+  }
+}

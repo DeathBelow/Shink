@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "shincolle:grudge",
+    "i": "minecraft:stick"
+  },
+  "pattern": [
+    "a",
+    "i"
+  ],
+  "result": {
+    "id": "shincolle:waypoint",
+    "count": 16
+  }
+}

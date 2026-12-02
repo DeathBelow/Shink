@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/cube",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "shincolle:block/frame_top",
+    "down": "shincolle:block/frame_bottom",
+    "up": "shincolle:block/frame_top",
+    "east": "shincolle:block/frame_east",
+    "west": "shincolle:block/frame_west",
+    "north": "shincolle:block/frame_north",
+    "south": "shincolle:block/frame_south"
+  }
+}

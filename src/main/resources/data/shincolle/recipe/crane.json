@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "a": "shincolle:abyss_metal",
+    "x": "shincolle:grudge_block",
+    "z": "minecraft:piston"
+  },
+  "pattern": [
+    "aaa",
+    "axa",
+    "aza"
+  ],
+  "result": {
+    "id": "shincolle:crane",
+    "count": 1
+  }
+}

@@ -452,5 +452,20 @@
   "guide.shincolle.10.title": "Vol Core",
   "guide.shincolle.10.text": "Fed with grudge, the Vol Core next to water heals and cheers up ships resting nearby. Without water around it, it burns anything that isn't a ship. The Admiral's Desk holds this guide, the radar and your ship list.",
   "guide.shincolle.11.title": "Abyssals",
-  "guide.shincolle.11.text": "Wild abyssal ships roam the oceans and attack you and your ships. They drop materials. Some carriers launch their own planes; your ships shoot those down. Keep a fleet close when sailing."
+  "guide.shincolle.11.text": "Wild abyssal ships roam the oceans and attack you and your ships. They drop materials. Some carriers launch their own planes; your ships shoot those down. Keep a fleet close when sailing.",
+  "block.shincolle.crane": "Crane",
+  "block.shincolle.admiral_desk": "Admiral's Desk",
+  "block.shincolle.waypoint": "Waypoint",
+  "block.shincolle.vol_core": "Vol Core",
+  "block.shincolle.vol_block": "Vol Block",
+  "block.shincolle.grudge_xp_block": "Block of XP Grudge",
+  "block.shincolle.heavy_grudge_deco": "Decorative Heavy Grudge Block",
+  "block.shincolle.frame": "Frame",
+  "message.shincolle.crane.mode": "Crane: %s",
+  "message.shincolle.crane.mode.0": "unload ships into the chest",
+  "message.shincolle.crane.mode.1": "load the chest into ships",
+  "message.shincolle.crane.mode.2": "resupply ships (ammo, heavy ammo, grudge)",
+  "message.shincolle.crane.linked": "Crane linked to the chest.",
+  "message.shincolle.waypoint.linked": "Waypoint linked to %s, %s, %s.",
+  "message.shincolle.vol_core.fuel": "Vol Core: about %s minutes of grudge left"
 }

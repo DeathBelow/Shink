@@ -1,0 +1,60 @@
+package com.deathbelow.shincolle.block;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/** A waypoint remembers the next waypoint of its route. */
+public class WaypointBlockEntity extends BlockEntity {
+    private BlockPos next;
+
+    public WaypointBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlocks.WAYPOINT_BE.get(), pos, state);
+    }
+
+    public BlockPos getNext() {
+        return next;
+    }
+
+    public void setNext(BlockPos next) {
+        this.next = next;
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput out) {
+        super.saveAdditional(out);
+        if (next != null) {
+            out.putInt("NextX", next.getX());
+            out.putInt("NextY", next.getY());
+            out.putInt("NextZ", next.getZ());
+        }
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput in) {
+        super.loadAdditional(in);
+        next = in.getInt("NextY").isPresent()
+                ? new BlockPos(in.getIntOr("NextX", 0), in.getIntOr("NextY", 0), in.getIntOr("NextZ", 0)) : null;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+}

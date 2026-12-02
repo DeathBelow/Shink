@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "m": "minecraft:magma_block",
+    "g": "shincolle:grudge_block",
+    "o": "minecraft:obsidian"
+  },
+  "pattern": [
+    "mom",
+    "ogo",
+    "mom"
+  ],
+  "result": {
+    "id": "shincolle:vol_block",
+    "count": 1
+  }
+}

@@ -254,7 +254,9 @@ public class CommandScepterItem extends Item {
             say(player, Component.translatable("message.shincolle.fleet.empty"));
             return InteractionResult.FAIL;
         }
-        BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
+        // On a Waypoint: guard there, and patrol its route.
+        BlockPos pos = level.getBlockState(ctx.getClickedPos()).getBlock() instanceof com.deathbelow.shincolle.block.WaypointBlock
+                ? ctx.getClickedPos() : ctx.getClickedPos().relative(ctx.getClickedFace());
         for (ShipEntity s : ships) {
             s.setGuard(pos, player.getYRot());
             s.getNavigation().stop();

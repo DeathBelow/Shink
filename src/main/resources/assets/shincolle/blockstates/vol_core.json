@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "shincolle:block/vol_core"
+    },
+    "active=true": {
+      "model": "shincolle:block/vol_core"
+    }
+  }
+}

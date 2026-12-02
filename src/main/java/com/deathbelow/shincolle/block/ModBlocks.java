@@ -51,5 +51,32 @@ public final class ModBlocks {
             BLOCK_ENTITIES.register("small_shipyard",
                     () -> new BlockEntityType<>(SmallShipyardBlockEntity::new, SMALL_SHIPYARD.get()));
 
+    // ---- Original utility and decoration blocks ----
+    public static final DeferredBlock<CraneBlock> CRANE = BLOCKS.registerBlock("crane", CraneBlock::new,
+            p -> p.mapColor(MapColor.COLOR_GRAY).strength(3.5F).requiresCorrectToolForDrops().sound(SoundType.METAL));
+    public static final DeferredBlock<DeskBlock> ADMIRAL_DESK = BLOCKS.registerBlock("admiral_desk", DeskBlock::new,
+            p -> p.mapColor(MapColor.COLOR_BLACK).strength(3.0F).requiresCorrectToolForDrops().noOcclusion());
+    public static final DeferredBlock<WaypointBlock> WAYPOINT = BLOCKS.registerBlock("waypoint", WaypointBlock::new,
+            p -> p.mapColor(MapColor.COLOR_RED).strength(0.2F).noCollision().noOcclusion());
+    public static final DeferredBlock<VolCoreBlock> VOL_CORE = BLOCKS.registerBlock("vol_core", VolCoreBlock::new,
+            p -> p.mapColor(MapColor.COLOR_ORANGE).strength(6.0F).requiresCorrectToolForDrops()
+                    .lightLevel(state -> state.getValue(VolCoreBlock.ACTIVE) ? 15 : 7));
+    public static final DeferredBlock<Block> VOL_BLOCK = BLOCKS.registerSimpleBlock("vol_block",
+            p -> p.mapColor(MapColor.COLOR_ORANGE).strength(3.0F).requiresCorrectToolForDrops().lightLevel(state -> 15));
+    public static final DeferredBlock<Block> GRUDGE_XP_BLOCK = BLOCKS.registerSimpleBlock("grudge_xp_block",
+            p -> p.mapColor(MapColor.COLOR_GREEN).strength(1.0F).sound(SoundType.SAND).lightLevel(state -> 15));
+    public static final DeferredBlock<Block> HEAVY_GRUDGE_DECO = BLOCKS.registerSimpleBlock("heavy_grudge_deco",
+            p -> p.mapColor(MapColor.COLOR_BLACK).strength(3.0F).requiresCorrectToolForDrops().sound(SoundType.METAL).lightLevel(state -> 15));
+    /** Frame: a see-through climbable frame (like scaffolding, but you climb inside it like vines). */
+    public static final DeferredBlock<Block> FRAME = BLOCKS.registerSimpleBlock("frame",
+            p -> p.mapColor(MapColor.METAL).strength(0.1F).noCollision().noOcclusion().sound(SoundType.METAL));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CraneBlockEntity>> CRANE_BE =
+            BLOCK_ENTITIES.register("crane", () -> new BlockEntityType<>(CraneBlockEntity::new, CRANE.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WaypointBlockEntity>> WAYPOINT_BE =
+            BLOCK_ENTITIES.register("waypoint", () -> new BlockEntityType<>(WaypointBlockEntity::new, WAYPOINT.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VolCoreBlockEntity>> VOL_CORE_BE =
+            BLOCK_ENTITIES.register("vol_core", () -> new BlockEntityType<>(VolCoreBlockEntity::new, VOL_CORE.get()));
+
     private ModBlocks() {}
 }

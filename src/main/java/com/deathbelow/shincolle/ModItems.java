@@ -34,6 +34,14 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ABYSSIUM_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.ABYSSIUM_BLOCK);
     public static final DeferredItem<BlockItem> GRUDGE_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.GRUDGE_BLOCK);
     public static final DeferredItem<BlockItem> HEAVY_GRUDGE_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.HEAVY_GRUDGE_BLOCK);
+    public static final DeferredItem<BlockItem> CRANE = ITEMS.registerSimpleBlockItem(ModBlocks.CRANE);
+    public static final DeferredItem<BlockItem> ADMIRAL_DESK = ITEMS.registerSimpleBlockItem(ModBlocks.ADMIRAL_DESK);
+    public static final DeferredItem<BlockItem> WAYPOINT = ITEMS.registerSimpleBlockItem(ModBlocks.WAYPOINT);
+    public static final DeferredItem<BlockItem> VOL_CORE = ITEMS.registerSimpleBlockItem(ModBlocks.VOL_CORE);
+    public static final DeferredItem<BlockItem> VOL_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.VOL_BLOCK);
+    public static final DeferredItem<BlockItem> GRUDGE_XP_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.GRUDGE_XP_BLOCK);
+    public static final DeferredItem<BlockItem> HEAVY_GRUDGE_DECO = ITEMS.registerSimpleBlockItem(ModBlocks.HEAVY_GRUDGE_DECO);
+    public static final DeferredItem<BlockItem> FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.FRAME);
 
     public static final DeferredItem<SpawnEggItem> AKATSUKI_SPAWN_EGG = ITEMS.registerItem("akatsuki_spawn_egg",
             SpawnEggItem::new, p -> p.spawnEgg(ModEntities.AKATSUKI.get()));
