@@ -25,7 +25,7 @@ public final class Timekeeping {
             return;
         }
         ServerLevel level = player.level();
-        long dayTime = level.getDayTime();
+        long dayTime = level.getDefaultClockTime();
         int hour = (int) ((dayTime / 1000 + 6) % 24); // day time 0 is 6:00
         Last last = LAST.get(player.getUUID());
         LAST.put(player.getUUID(), new Last(hour, dayTime));
