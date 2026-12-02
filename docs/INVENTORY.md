@@ -51,7 +51,7 @@ Done so far: Akatsuki, Hibiki, Ikazuchi, Inazuma, Kongou; abyssal Destroyers I, 
 - [~] Custom pathfinding — walk on water surface done; air movement TODO
 - [x] Marriage ring (needs 100% bond), repair (bucket, Repair Goddess), modernization kit, combat rations / food
 - [ ] Chunk loading by ships
-- [ ] Timekeeping voice lines (hourly)
+- [x] Timekeeping voice lines (hourly; one ship, once per hour change, never with time stopped)
 - [x] Ship Capsule (store ship as item), spawn eggs, Kaitai Hammer (dismantle)
 
 ## 4. Blocks & machines
@@ -126,6 +126,6 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [x] Married ship auras (original effects per ship), Kirishima blinding hits, flares/searchlights at night, no firing through friends
 - [x] Marriage Ring powers (Conduit Power in water; 6 marriages: Dolphin's Grace; 12: Fire Resistance)
 - [x] Abyssal loot in shipwreck, buried treasure and big ocean ruin chests
-- [ ] Waypoint -> Crane stops on patrol routes
-- [ ] Admiral data for ships in unloaded chunks; chunk loading; hourly voice lines
+- [x] Waypoint -> Crane stops on patrol routes; crane serves ships in turns
+- [x] Admiral ship list remembers ships in unloaded areas (no chunk loading, on purpose); hourly voice lines
 - [cut] Rideable rigging (Hime mounts) — not wanted
