@@ -130,10 +130,6 @@ public class HumanoidShipModel extends ShipModel {
             root.y += scale * sitPose(state) * 16.0F;
         }
 
-        if (state.submerged) {
-            root.y += 0.9F * 16.0F;
-        }
-
         // Face layer follows body/neck/head.
         copyRotation(body, glowBody);
         if (neck != null && glowNeck != null) {

@@ -764,6 +764,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             return;
         }
         boolean torpedo = canLaunchTorpedoAt(target);
+        if (isSubmarine() && !torpedo) {
+            return; // submarines' heavy weapon is torpedoes only: no target on the water, no heavy attack
+        }
         int shots = rollShots();
         java.util.Map<LivingEntity, Float> salvo = shots > 1 ? new java.util.HashMap<>() : null;
         java.util.List<HeavyShell> ready = new java.util.ArrayList<>();

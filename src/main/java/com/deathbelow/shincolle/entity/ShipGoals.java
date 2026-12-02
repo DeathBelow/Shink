@@ -108,7 +108,13 @@ public final class ShipGoals {
 
         @Override
         public boolean canUse() {
-            return ship.getViewer() != null;
+            // A sitting ship already stays put; taking over her MOVE flag would make her stand up.
+            return ship.getViewer() != null && !ship.isOrderedToSit();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
         }
 
         @Override
