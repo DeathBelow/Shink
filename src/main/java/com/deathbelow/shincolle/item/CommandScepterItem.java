@@ -157,8 +157,8 @@ public class CommandScepterItem extends Item {
         }
         if (pruned) {
             save(stack, ids, names, formation(stack));
-            applyFormation(level, player, stack);
         }
+        applyFormation(level, player, stack); // also gives fleets from older builds their order
         return out;
     }
 

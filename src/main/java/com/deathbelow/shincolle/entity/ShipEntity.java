@@ -2032,7 +2032,66 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     /** Set by the Command Scepter: formation (0 = none) and this ship's place in it. */
     public void setFormation(int formation, int slot) {
         this.entityData.set(DATA_FORMATION, formation);
-        this.formationSlot = formation > 0 ? slot : -1;
+        this.formationSlot = slot; // her place in the fleet, kept without a formation too (patrol order, crane turns)
+    }
+
+    /** Her place in the fleet (0 = the first ship added), or -1. */
+    public int getFleetSlot() {
+        return inFleet() ? formationSlot : -1;
+    }
+
+    // ---- fleet patrol: the first ship leads along the waypoints, the others keep to her ----
+
+    private ShipEntity patrolLeader;
+    private int leaderCheck;
+
+    /**
+     * The fleet-mate leading this patrol (the loaded one with the lowest fleet slot, within 48 blocks), or null when
+     * she leads herself (or isn't patrolling in a fleet).
+     */
+    public ShipEntity patrolLeader() {
+        if (!inFleet() || guardPos == null || getFleetSlot() < 0) {
+            return null;
+        }
+        if (this.tickCount >= leaderCheck || (patrolLeader != null && (!patrolLeader.isAlive() || !getFleetId().equals(patrolLeader.getFleetId())))) {
+            leaderCheck = this.tickCount + 20;
+            ShipEntity best = null;
+            for (ShipEntity s : this.level().getEntitiesOfClass(ShipEntity.class, this.getBoundingBox().inflate(48),
+                    s -> s != this && s.isAlive() && getFleetId().equals(s.getFleetId()) && s.getFleetSlot() >= 0
+                            && s.getFleetSlot() < getFleetSlot() && s.getGuardPos() != null && !s.isOrderedToSit())) {
+                if (best == null || s.getFleetSlot() < best.getFleetSlot()) {
+                    best = s;
+                }
+            }
+            patrolLeader = best;
+        }
+        return patrolLeader;
+    }
+
+    /** Keeping to a fleet leader on patrol (rather than to her owner or a guard point). */
+    public boolean followsLeader() {
+        return patrolLeader() != null;
+    }
+
+    /** Can a ship stand at this spot (open space, ground or water within 2 below)? */
+    private boolean standable(net.minecraft.world.phys.Vec3 at) {
+        BlockPos p = BlockPos.containing(at);
+        for (int dy = 1; dy >= -1; dy--) {
+            BlockPos q = p.above(dy);
+            if (this.level().getBlockState(q).isCollisionShapeFullBlock(this.level(), q)) {
+                continue;
+            }
+            if (this.level().getBlockState(q.above()).isCollisionShapeFullBlock(this.level(), q.above())) {
+                continue;
+            }
+            for (int d = 1; d <= 3; d++) {
+                BlockPos b = q.below(d);
+                if (!this.level().getBlockState(b).getCollisionShape(this.level(), b).isEmpty() || !this.level().getFluidState(b).isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public String getFleetId() {
@@ -2092,6 +2151,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     /** Guarding at a Waypoint: when she reaches her place, move on to the waypoint it leads to. */
     private void followPatrol() {
+        if (patrolLeader() != null) {
+            return; // the leader decides when the fleet moves on
+        }
         if (guardPos == null || !(this.level().getBlockEntity(guardPos) instanceof com.deathbelow.shincolle.block.WaypointBlockEntity wp)
                 || wp.getNext() == null) {
             return;
@@ -2110,7 +2172,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                 return;
             }
             int waited = this.tickCount - waitStart;
-            if (waited < 100 || (crane.isServing(this) && waited < 1200)) {
+            if (waited < 100 || (fleetAtCrane(crane) && waited < 1200 + 400 * fleetSize())) {
                 return;
             }
         }
@@ -2119,6 +2181,28 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         float yaw = (float) (Math.atan2(-(next.getX() - guardPos.getX()), next.getZ() - guardPos.getZ()) * 180 / Math.PI);
         this.guardPos = next;
         this.guardYaw = yaw;
+    }
+
+    /** She or a fleet-mate following her is still being served by this crane. */
+    private boolean fleetAtCrane(com.deathbelow.shincolle.block.CraneBlockEntity crane) {
+        if (crane.isServing(this)) {
+            return true;
+        }
+        if (!inFleet()) {
+            return false;
+        }
+        for (ShipEntity s : this.level().getEntitiesOfClass(ShipEntity.class, this.getBoundingBox().inflate(24),
+                s -> s != this && getFleetId().equals(s.getFleetId()) && s.patrolLeader() == this)) {
+            if (crane.isServing(s) || s.distanceToSqr(this) > 8 * 8) {
+                return true; // being served, or still on her way in
+            }
+        }
+        return false;
+    }
+
+    private int fleetSize() {
+        return inFleet() ? this.level().getEntitiesOfClass(ShipEntity.class, this.getBoundingBox().inflate(24),
+                s -> getFleetId().equals(s.getFleetId())).size() : 1;
     }
 
     /** Guard a spot (null = follow the owner again). */
@@ -2138,6 +2222,29 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     public net.minecraft.world.phys.Vec3 stationPoint() {
         net.minecraft.world.phys.Vec3 anchor;
         float yaw;
+        ShipEntity lead = patrolLeader();
+        if (lead != null) {
+            // Patrolling in a fleet: keep to the leader, not to the waypoints.
+            this.guardPos = lead.getGuardPos();
+            this.guardYaw = lead.guardYaw;
+            if (lead.waitingAt != null && lead.waitingAt.equals(lead.getGuardPos())) {
+                // She is stopped at a crane: gather at the waypoint so the crane reaches everyone.
+                return net.minecraft.world.phys.Vec3.atBottomCenterOf(lead.getGuardPos());
+            }
+            if (!inFormation()) {
+                return lead.position(); // in line behind her, at the follow distance
+            }
+            double[][] slots = formation().slots();
+            double[] o = slots[Math.min(formationSlot, slots.length - 1)];
+            double[] l = slots[Math.min(Math.max(lead.formationSlot, 0), slots.length - 1)];
+            double rad = lead.getYRot() * Mth.DEG_TO_RAD;
+            double fx = -Math.sin(rad), fz = Math.cos(rad);
+            double rx = -Math.cos(rad), rz = -Math.sin(rad);
+            double dx = o[0] - l[0], dz = o[1] - l[1];
+            net.minecraft.world.phys.Vec3 spot = lead.position().add(rx * dx + fx * dz, 0, rz * dx + fz * dz);
+            // A narrow path: no room for her place in the formation, so fall in behind the leader instead.
+            return standable(spot) ? spot : lead.position();
+        }
         if (guardPos != null) {
             anchor = net.minecraft.world.phys.Vec3.atBottomCenterOf(guardPos);
             yaw = guardYaw;

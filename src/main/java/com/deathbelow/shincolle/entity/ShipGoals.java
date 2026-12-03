@@ -44,6 +44,9 @@ public final class ShipGoals {
             if (ship.inFormation()) {
                 return d > 2.0 * 2.0;
             }
+            if (ship.followsLeader()) {
+                return d > 4.0 * 4.0; // close behind the fleet's leader
+            }
             double max = ship.getFollowMax();
             return d > max * max;
         }
@@ -59,6 +62,9 @@ public final class ShipGoals {
             }
             if (ship.inFormation()) {
                 return d > 0.8 * 0.8;
+            }
+            if (ship.followsLeader()) {
+                return d > 2.5 * 2.5;
             }
             double min = ship.getFollowMin();
             return d > min * min && !ship.getNavigation().isDone();

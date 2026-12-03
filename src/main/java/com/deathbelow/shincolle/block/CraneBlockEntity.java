@@ -92,7 +92,9 @@ public class CraneBlockEntity extends BlockEntity {
             return;
         }
         // Take turns: one ship per cycle, so a whole fleet shares the chest instead of the first one taking it all.
-        ships.sort(java.util.Comparator.comparing(s -> s.getUUID()));
+        // In fleet order (flagship first), then the rest.
+        ships.sort(java.util.Comparator.<ShipEntity>comparingInt(s -> s.getFleetSlot() < 0 ? 99 : s.getFleetSlot())
+                .thenComparing(s -> s.getUUID()));
         boolean moved = false;
         ShipEntity ship = null;
         for (int k = 0; k < ships.size() && !moved; k++) {
