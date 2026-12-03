@@ -662,6 +662,13 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.entityData.set(DATA_LEVEL, level);
         applyLevelBonus(Attributes.MAX_HEALTH, level);
         applyLevelBonus(Attributes.ATTACK_DAMAGE, level);
+        updateBossName();
+    }
+
+    private void updateBossName() {
+        if (bossBar != null) {
+            bossBar.setName(this.getDisplayName().copy().append(" Lv " + getShipLevel()));
+        }
     }
 
     private void applyLevelBonus(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, int level) {
@@ -1437,6 +1444,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             bossBar = new net.minecraft.server.level.ServerBossEvent(this.getUUID(), this.getDisplayName(),
                     size == 3 ? net.minecraft.world.BossEvent.BossBarColor.RED : net.minecraft.world.BossEvent.BossBarColor.PURPLE,
                     net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10);
+            updateBossName();
         }
     }
 
@@ -2381,13 +2389,19 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
     }
 
+    /** False until her first supply check after loading: what she lacked before isn't news. */
+    private boolean supplyChecked;
+
     private int warn(int slot, boolean inUse, int amount, int lowMark, net.minecraft.world.item.Item restock) {
         int level = !inUse ? 0 : amount <= 0 ? 2 : amount < lowMark ? 1 : 0;
         if (level > 0 && cargo.hasAnyMatching(st -> st.getItem() == restock)) {
             level = 0; // she will restock herself
         }
-        if (level > warned[slot] && this.isTame() && stats().voiced()) {
-            this.playSound(ModSounds.HURT.get(), 0.6F, 1.3F);
+        if (level > warned[slot] && supplyChecked && this.isTame() && stats().voiced()) {
+            voice(ModSounds.HURT.get(), 0.6F, 1.3F);
+        }
+        if (slot == 2) {
+            supplyChecked = true;
         }
         warned[slot] = level;
         return level;
@@ -2501,6 +2515,12 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return super.finalizeSpawn(level, difficulty, reason, data);
     }
 
+    /** Pathfinding never takes drops that would hurt her, even mid-fight (vanilla mobs with a target accept big falls). */
+    @Override
+    public int getMaxFallDistance() {
+        return 3;
+    }
+
     @Override
     public boolean removeWhenFarAway(double distanceSqr) {
         return isWild() && getSize() < 2; // bosses stay
@@ -2593,6 +2613,37 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         if (this.getOwner() instanceof ServerPlayer owner) {
             owner.sendSystemMessage(Component.translatable("message.shincolle.sunk", this.getDisplayName(),
                     com.deathbelow.shincolle.item.ShipwreckItem.levelCost(newLevel)).withStyle(net.minecraft.ChatFormatting.RED));
+        }
+    }
+
+    @Override
+    /**
+     * Voice lines go through one "radio": while one ship is talking (about 3 seconds), others nearby stay quiet,
+     * so loading a world or a fleet's reactions don't come out as a chorus.
+     */
+    private static final java.util.Map<net.minecraft.resources.ResourceKey<Level>, Long> RADIO = new java.util.HashMap<>();
+
+    private boolean takeRadio() {
+        long now = this.level().getGameTime();
+        Long busy = RADIO.get(this.level().dimension());
+        if (busy != null && now < busy && busy - now < 200) {
+            return false;
+        }
+        RADIO.put(this.level().dimension(), now + 60);
+        return true;
+    }
+
+    public void voice(SoundEvent sound, float volume, float pitch) {
+        if (this.level().isClientSide() || takeRadio()) {
+            this.playSound(sound, volume, pitch);
+        }
+    }
+
+    @Override
+    public void playAmbientSound() {
+        // Nobody chatters in the first seconds after loading, and only one at a time after that.
+        if (this.tickCount > 100 && takeRadio()) {
+            super.playAmbientSound();
         }
     }
 

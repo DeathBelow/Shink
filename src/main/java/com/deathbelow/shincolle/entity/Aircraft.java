@@ -206,14 +206,44 @@ public class Aircraft extends PathfinderMob {
         return false;
     }
 
+    /** Shot down: a small burst, then she falls trailing smoke and fire, and explodes where she hits the ground. */
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        this.noPhysics = false;
         if (this.level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 2, 0.3, 0.3, 0.3, 0);
-            server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 8, 0.3, 0.3, 0.3, 0.02);
+            server.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 1, 0.1, 0.1, 0.1, 0);
         }
-        this.discard();
+    }
+
+    @Override
+    protected void tickDeath() {
+        this.deathTime++;
+        this.noPhysics = false;
+        Vec3 v = this.getDeltaMovement();
+        v = new Vec3(v.x * 0.96, Math.max(-1.2, v.y - 0.05), v.z * 0.96);
+        this.setDeltaMovement(v);
+        this.move(net.minecraft.world.entity.MoverType.SELF, v);
+        this.setYRot(this.getYRot() + 18.0F); // spinning down
+        if (this.level().isClientSide()) {
+            this.level().addParticle(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.2, getZ(), 0, 0.02, 0);
+            if (this.deathTime % 2 == 0) {
+                this.level().addParticle(ParticleTypes.FLAME, getX(), getY() + 0.2, getZ(), 0, 0, 0);
+            }
+            return;
+        }
+        boolean landed = this.onGround() || this.horizontalCollision || this.isInWater() || this.isInLava();
+        if (landed || this.deathTime > 200) {
+            if (this.level() instanceof ServerLevel server) {
+                server.sendParticles(this.isInWater() ? ParticleTypes.SPLASH : ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(),
+                        this.isInWater() ? 20 : 2, 0.3, 0.2, 0.3, 0.05);
+                server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.2, getZ(), 10, 0.3, 0.3, 0.3, 0.03);
+                server.playSound(null, getX(), getY(), getZ(), this.isInWater() ? net.minecraft.sounds.SoundEvents.GENERIC_SPLASH
+                                : net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.HOSTILE,
+                        0.6F, 1.4F + this.random.nextFloat() * 0.3F);
+            }
+            this.remove(RemovalReason.KILLED);
+        }
     }
 
     @Override

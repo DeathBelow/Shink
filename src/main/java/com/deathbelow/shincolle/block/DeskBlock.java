@@ -36,10 +36,19 @@ public class DeskBlock extends HorizontalDirectionalBlock {
         return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
     }
 
+    private static final java.util.Map<BlockPos, Long> LAST_WARNING = new java.util.HashMap<>();
+
     /** A "!" rises over the desk while one of your ships is out of ammo, grudge or patience (details on the Ships tab). */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
-        if (random.nextInt(12) == 0 && com.deathbelow.shincolle.client.ClientHooks.anyShipInTrouble()) {
+        // One "!" at a time per desk, however many ships need something.
+        long now = level.getGameTime();
+        Long last = LAST_WARNING.get(pos);
+        if (last != null && now - last < 60 && now >= last) {
+            return;
+        }
+        if (com.deathbelow.shincolle.client.ClientHooks.anyShipInTrouble()) {
+            LAST_WARNING.put(pos.immutable(), now);
             level.addParticle(com.deathbelow.shincolle.ModParticles.EXCLAIM.get(), pos.getX() + 0.5, pos.getY() + 1.3, pos.getZ() + 0.5, 0, 0, 0);
         }
     }
