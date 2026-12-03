@@ -36,6 +36,14 @@ public class DeskBlock extends HorizontalDirectionalBlock {
         return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
     }
 
+    /** A "!" rises over the desk while one of your ships is out of ammo, grudge or patience (details on the Ships tab). */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (random.nextInt(12) == 0 && com.deathbelow.shincolle.client.ClientHooks.anyShipInTrouble()) {
+            level.addParticle(com.deathbelow.shincolle.ModParticles.EXCLAIM.get(), pos.getX() + 0.5, pos.getY() + 1.3, pos.getZ() + 0.5, 0, 0, 0);
+        }
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPE;
