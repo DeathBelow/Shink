@@ -191,7 +191,7 @@ public final class Poses {
         m.offSet("equip_d02", 'y', -0.5F);
     }
 
-    public static final float SITKIRISHIMA_OFFSET = 1.223F;
+    public static final float SITKIRISHIMA_OFFSET = 1.655F;
     public static void sitKirishima(HumanoidShipModel m) {
         m.rotAdd("head", 'x', 0.1F);
         m.rotSet("body_main", 'x', -0.1F);
@@ -321,7 +321,7 @@ public final class Poses {
         m.offSet("leg_right02", 'z', 0.0F);
     }
 
-    public static final float SITKA_OFFSET = 0.687F;
+    public static final float SITKA_OFFSET = 1.277F;
     public static void sitKa(HumanoidShipModel m) {
         m.rotAdd("head", 'x', -0.7F);
         m.rotSet("body_main", 'x', 0.5236F);
@@ -333,6 +333,9 @@ public final class Poses {
         m.rotSet("leg_right01", 'x', -2.18F);
         m.rotSet("leg_left01", 'y', -0.3491F);
         m.rotSet("leg_right01", 'y', 0.3491F);
+        // Her back is bent forward: looking up or far aside swings her long hair through her body.
+        m.head.xRot = net.minecraft.util.Mth.clamp(m.head.xRot, 0.05F, 0.9F);
+        m.head.yRot = net.minecraft.util.Mth.clamp(m.head.yRot, -0.6F, 0.6F);
     }
 
     public static final float DEADKA_OFFSET = 0.648F;

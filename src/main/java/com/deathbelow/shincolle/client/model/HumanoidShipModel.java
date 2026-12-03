@@ -12,7 +12,7 @@ public class HumanoidShipModel extends ShipModel {
     private final float scale;
     private final float offsetY;
     private final ModelPart body;
-    private final ModelPart head;
+    protected final ModelPart head;
     private final ModelPart armLeft;
     private final ModelPart armRight;
     private final ModelPart legLeft;

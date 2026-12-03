@@ -1958,7 +1958,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     /** Wild abyssals have unlimited supplies; owned ships use ammo and fuel. */
     public boolean usesSupplies() {
-        return this.isTame() && !this.isWild();
+        return !this.isWild(); // a fresh, unclaimed ship from an egg has no grudge either: she lies there until supplied
     }
 
     public boolean hasFuel() {

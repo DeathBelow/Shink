@@ -232,7 +232,7 @@ public class KongouModel extends HumanoidShipModel {
         legRight2.xRot = 2.75F;
         legRight2.zRot = -0.02F;
         offset(legRight2, 0, 0, 0.37F);
-        return 1.158F; // lowest point on the ground (tools/convert_pose.py; 1.69 sank the legs)
+        return 1.655F; // her lowest leg on the ground (the dress hem may touch the floor; it used to hold her up)
     }
 
     /** Original bored sit: leaning far back on her hands, legs out. */
@@ -248,6 +248,6 @@ public class KongouModel extends HumanoidShipModel {
         rot(legRight, -0.2F, 0F, 0.1F);
         legRight2.xRot = 0F;
         hideEquip = true;
-        return 0.668F;
+        return 2.026F; // legs on the ground (her hair used to hold her up)
     }
 }

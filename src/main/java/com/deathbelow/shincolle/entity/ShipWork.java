@@ -480,10 +480,32 @@ public final class ShipWork {
         private void begin() {
             progress = 0;
             walking = 0;
-            BlockState s = level().getBlockState(target);
-            float hardness = Math.max(0.5F, Math.min(4.0F, s.getDestroySpeed(level(), target) / 1.5F));
-            needed = (int) (Math.max(10, 60 - ship.getShipLevel() / 3) * hardness);
+            needed = breakTicks(ship, level(), target, ship.getWork().getItem(0));
             ship.setTaskState(STATE_WORKING);
+        }
+
+        /**
+         * Like a player: block hardness against the pickaxe's speed (tier) plus Efficiency, at 30 ticks per
+         * hardness/speed. Her level helps on top: half a player's speed at Lv 1, a player's at Lv 100, 1.5x at Lv 200.
+         */
+        static int breakTicks(ShipEntity ship, ServerLevel level, BlockPos pos, ItemStack tool) {
+            BlockState s = level.getBlockState(pos);
+            float hardness = s.getDestroySpeed(level, pos);
+            if (hardness <= 0) {
+                return 2;
+            }
+            float speed = tool.getDestroySpeed(s);
+            if (speed > 1.0F) {
+                int eff = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                        level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.EFFICIENCY), tool);
+                if (eff > 0) {
+                    speed += eff * eff + 1;
+                }
+            }
+            speed *= 0.5F + ship.getShipLevel() / 200.0F;
+            float perTick = speed / hardness / (tool.isCorrectToolForDrops(s) ? 30.0F : 100.0F);
+            return Math.max(2, (int) Math.ceil(1.0F / perTick));
         }
 
         @Override
@@ -520,7 +542,7 @@ public final class ShipWork {
             ship.getNavigation().stop();
             progress++;
             level.destroyBlockProgress(ship.getId(), target, Math.min(9, progress * 10 / needed));
-            if (progress % 5 == 0) {
+            if (progress % 4 == 0) {
                 level.playSound(null, target, level.getBlockState(target).getSoundType().getHitSound(), SoundSource.NEUTRAL, 0.5F, 0.8F);
             }
             if (progress < needed) {

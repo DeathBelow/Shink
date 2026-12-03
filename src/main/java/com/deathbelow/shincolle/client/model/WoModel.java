@@ -95,6 +95,10 @@ public class WoModel extends HumanoidShipModel {
     /** Original sit: sideways on the ground, staff across her lap. */
     @Override
     protected float sitPose(ShipRenderState state) {
+        if (!state.onWater) {
+            // Her sitting pose dangles her legs into the water; on land she sits back with her knees up instead.
+            return exhaustedPose(state);
+        }
         float a = Mth.cos(state.ageInTicks * 0.08F);
         rot(armL, 0.4F, 0F, -0.32F);
         rot(armR, 0.34F, 0F, 0.5236F);
