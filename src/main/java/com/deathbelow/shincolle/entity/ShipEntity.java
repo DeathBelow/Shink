@@ -2049,6 +2049,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     /** Small talk (ShipGoals.SmallTalk): who is talking to her right now, and when she may start a chat herself. */
     public ShipEntity chatPartner;
+    public int chatSince;
     public int nextTalk = 400;
 
     private ShipEntity patrolLeader;

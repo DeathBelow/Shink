@@ -460,6 +460,10 @@ public final class ShipGoals {
                 return false;
             }
             if (ship.chatPartner != null) { // someone started talking to her
+                if (ship.tickCount - ship.chatSince > END_AT + 120) {
+                    ship.chatPartner = null; // the other one never got going
+                    return false;
+                }
                 partner = ship.chatPartner;
                 speaker = false;
                 return true;
@@ -474,6 +478,7 @@ public final class ShipGoals {
             if (!mates.isEmpty()) {
                 partner = mates.get(ship.getRandom().nextInt(mates.size()));
                 partner.chatPartner = ship;
+                partner.chatSince = partner.tickCount;
                 partner.nextTalk = partner.tickCount + 400;
                 speaker = true;
                 topic = pickTopic();
@@ -520,7 +525,8 @@ public final class ShipGoals {
                 return listener.isAlive() && ship.distanceToSqr(listener) < 12 * 12;
             }
             return partner != null && partner.isAlive() && ship.distanceToSqr(partner) < 12 * 12
-                    && (speaker ? partner.chatPartner == ship : ship.chatPartner == partner);
+                    && (speaker ? partner.chatPartner == ship
+                            : ship.chatPartner == partner && ship.tickCount - ship.chatSince <= END_AT + 120);
         }
 
         @Override
