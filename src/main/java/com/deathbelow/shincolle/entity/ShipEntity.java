@@ -493,6 +493,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
                     marriageAura();
                 }
                 if (this.tickCount % 20 == 0) {
+                    greetOwner();
                     restockFromCargo();
                     checkSupplyWarnings();
                 }
@@ -712,6 +713,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         addXp(Math.max(1, Math.round(victim.getMaxHealth() * (1.0F + Math.max(0.0F, equipStats.xp())))));
         addMorale(20);
         this.entityData.set(DATA_KILLS, getKills() + 1);
+        if (this.isTame() && this.random.nextInt(3) == 0) {
+            emote(com.deathbelow.shincolle.ModParticles.NOTE, false); // got one!
+        }
         return super.killedEntity(level, victim, source);
     }
 
@@ -841,6 +845,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.goalSelector.addGoal(3, new ShipWork.MineGoal(this));
         this.goalSelector.addGoal(4, new ShipGoals.Follow(this));
         this.goalSelector.addGoal(5, new ShipGoals.Pickup(this));
+        this.goalSelector.addGoal(6, new ShipGoals.SmallTalk(this));
         this.goalSelector.addGoal(6, new RandomStrollGoal(this, 0.8) {
             @Override
             public boolean canUse() {
@@ -2042,6 +2047,10 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     // ---- fleet patrol: the first ship leads along the waypoints, the others keep to her ----
 
+    /** Small talk (ShipGoals.SmallTalk): who is talking to her right now, and when she may start a chat herself. */
+    public ShipEntity chatPartner;
+    public int nextTalk = 400;
+
     private ShipEntity patrolLeader;
     private int leaderCheck;
 
@@ -2066,6 +2075,29 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             patrolLeader = best;
         }
         return patrolLeader;
+    }
+
+    /** Ticks her owner has been away (more than 24 blocks); a long absence gets a welcome when they come back. */
+    private int ownerAway;
+
+    private void greetOwner() {
+        if (!(this.getOwner() instanceof Player p) || p.level() != this.level()) {
+            ownerAway += 20;
+            return;
+        }
+        double d = this.distanceToSqr(p);
+        if (d > 24 * 24) {
+            ownerAway += 20;
+        } else if (d < 8 * 8) {
+            if (ownerAway >= 2400 && this.getTarget() == null && hasFuel() && this.tickCount > 200) {
+                emote(com.deathbelow.shincolle.ModParticles.EXCLAIM, true);
+                if (stats().voiced()) {
+                    voice(ModSounds.IDLE.get(), 0.8F, 1.1F);
+                }
+                nextTalk = this.tickCount + 40 + this.random.nextInt(40); // then come say hi
+            }
+            ownerAway = 0;
+        }
     }
 
     /** Keeping to a fleet leader on patrol (rather than to her owner or a guard point). */

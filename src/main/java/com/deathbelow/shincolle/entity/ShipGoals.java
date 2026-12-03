@@ -428,4 +428,159 @@ public final class ShipGoals {
     }
 
     private ShipGoals() {}
+
+    /**
+     * Small talk: now and then an idle ship walks over to a crewmate (or turns to you) and "says" something with an
+     * emote and a voice line; the other one turns to her and answers a moment later. Ships that sit just turn their
+     * heads. Nobody chats while fighting, working, walking a route or with her screen open.
+     */
+    public static class SmallTalk extends Goal {
+        private static final int REPLY_AT = 65, SECOND_AT = 130, END_AT = 170;
+        private final ShipEntity ship;
+        private ShipEntity partner;
+        private Player listener;
+        private boolean speaker, secondLine;
+        private int t;
+        private net.minecraft.core.particles.SimpleParticleType[] topic;
+
+        public SmallTalk(ShipEntity ship) {
+            this.ship = ship;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        static boolean idle(ShipEntity s) {
+            return s.isAlive() && s.isTame() && s.hasFuel() && s.getTarget() == null && s.getViewer() == null
+                    && !(s.getTask() != ShipWork.TASK_NONE && s.getTaskState() == ShipWork.STATE_WORKING)
+                    && s.chatPartner == null && !s.followsLeader();
+        }
+
+        @Override
+        public boolean canUse() {
+            if (ship.level().isClientSide()) {
+                return false;
+            }
+            if (ship.chatPartner != null) { // someone started talking to her
+                partner = ship.chatPartner;
+                speaker = false;
+                return true;
+            }
+            if (ship.tickCount < ship.nextTalk || !idle(ship) || !ship.getNavigation().isDone()) {
+                return false;
+            }
+            ship.nextTalk = ship.tickCount + 600 + ship.getRandom().nextInt(1200);
+            List<ShipEntity> mates = ship.level().getEntitiesOfClass(ShipEntity.class, ship.getBoundingBox().inflate(8),
+                    s -> s != ship && idle(s) && s.getOwnerReference() != null && ship.getOwnerReference() != null
+                            && s.getOwnerReference().getUUID().equals(ship.getOwnerReference().getUUID()));
+            if (!mates.isEmpty()) {
+                partner = mates.get(ship.getRandom().nextInt(mates.size()));
+                partner.chatPartner = ship;
+                partner.nextTalk = partner.tickCount + 400;
+                speaker = true;
+                topic = pickTopic();
+                return true;
+            }
+            LivingEntity owner = ship.getOwner();
+            if (owner instanceof Player p && ship.distanceToSqr(p) < 7 * 7 && ship.getRandom().nextInt(2) == 0) {
+                listener = p;
+                speaker = true;
+                topic = pickTopic();
+                return true;
+            }
+            return false;
+        }
+
+        /** What she brings up, and how the other one reacts. */
+        private net.minecraft.core.particles.SimpleParticleType[] pickTopic() {
+            var P = com.deathbelow.shincolle.ModParticles.class;
+            int mood = ship.getMoraleLevel();
+            java.util.List<net.minecraft.core.particles.SimpleParticleType[]> t = new java.util.ArrayList<>();
+            if (ship.getHealth() < ship.getMaxHealth() * 0.5F) {
+                t.add(new net.minecraft.core.particles.SimpleParticleType[] {com.deathbelow.shincolle.ModParticles.CRY.get(), com.deathbelow.shincolle.ModParticles.SWEAT.get()});
+            }
+            if (mood <= 1) {
+                t.add(new net.minecraft.core.particles.SimpleParticleType[] {com.deathbelow.shincolle.ModParticles.ANGER.get(), com.deathbelow.shincolle.ModParticles.SWEAT.get()});
+                t.add(new net.minecraft.core.particles.SimpleParticleType[] {com.deathbelow.shincolle.ModParticles.DOTS.get(), com.deathbelow.shincolle.ModParticles.QUESTION.get()});
+            } else {
+                t.add(new net.minecraft.core.particles.SimpleParticleType[] {com.deathbelow.shincolle.ModParticles.NOTE.get(), com.deathbelow.shincolle.ModParticles.NOTE.get()});
+                t.add(new net.minecraft.core.particles.SimpleParticleType[] {com.deathbelow.shincolle.ModParticles.QUESTION.get(), com.deathbelow.shincolle.ModParticles.EXCLAIM.get()});
+                t.add(new net.minecraft.core.particles.SimpleParticleType[] {com.deathbelow.shincolle.ModParticles.EXCLAIM.get(), com.deathbelow.shincolle.ModParticles.NOTE.get()});
+            }
+            if (ship.getAffection() >= 50 || mood >= 3) {
+                t.add(new net.minecraft.core.particles.SimpleParticleType[] {com.deathbelow.shincolle.ModParticles.HEART.get(), com.deathbelow.shincolle.ModParticles.HEART.get()});
+            }
+            return t.get(ship.getRandom().nextInt(t.size()));
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            if (t > END_AT || ship.getTarget() != null || ship.getViewer() != null) {
+                return false;
+            }
+            if (listener != null) {
+                return listener.isAlive() && ship.distanceToSqr(listener) < 12 * 12;
+            }
+            return partner != null && partner.isAlive() && ship.distanceToSqr(partner) < 12 * 12
+                    && (speaker ? partner.chatPartner == ship : ship.chatPartner == partner);
+        }
+
+        @Override
+        public void start() {
+            t = 0;
+            secondLine = ship.getRandom().nextInt(2) == 0;
+        }
+
+        @Override
+        public void stop() {
+            if (speaker && partner != null && partner.chatPartner == ship) {
+                partner.chatPartner = null;
+            }
+            if (!speaker) {
+                ship.chatPartner = null;
+            }
+            partner = null;
+            listener = null;
+            ship.getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity other = listener != null ? listener : partner;
+            if (other == null) {
+                return;
+            }
+            ship.getLookControl().setLookAt(other, 30.0F, 30.0F);
+            if (!speaker) {
+                return; // she listens; the speaker's goal makes her answer (see reply)
+            }
+            double d = ship.distanceToSqr(other);
+            boolean canWalk = !ship.isOrderedToSit() && ship.getGuardPos() == null;
+            if (t == 0 && canWalk && d > 3.0 * 3.0) {
+                // walk over first (up to 3 seconds)
+                if (ship.tickCount % 10 == 0) {
+                    ship.getNavigation().moveTo(other, 0.9);
+                }
+                if (d > 3.0 * 3.0 && ship.getNavigation().isInProgress()) {
+                    return;
+                }
+            }
+            if (t == 0) {
+                ship.getNavigation().stop();
+            }
+            t++;
+            if (t == 1) {
+                say(ship, topic[0]);
+            } else if (t == REPLY_AT && partner != null) {
+                say(partner, topic[1]);
+            } else if (t == SECOND_AT && secondLine) {
+                ship.emote(() -> topic[1], true);
+            }
+        }
+
+        private static void say(ShipEntity s, net.minecraft.core.particles.SimpleParticleType emote) {
+            s.emote(() -> emote, true);
+            if (s.stats().voiced()) {
+                s.voice(com.deathbelow.shincolle.ModSounds.IDLE.get(), 0.7F, 0.95F + s.getRandom().nextFloat() * 0.15F);
+            }
+        }
+    }
 }
