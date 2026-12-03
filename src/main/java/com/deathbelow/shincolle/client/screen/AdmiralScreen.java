@@ -214,10 +214,7 @@ public class AdmiralScreen extends Screen {
      */
     private List<Component> supplyCell(GuiGraphicsExtractor g, Row r, int x, int y, int mouseX, int mouseY) {
         if (!r.status().isEmpty()) {
-            List<Component> t = supplyCell(g, r, left + C_STATUS, y, mouseX, mouseY);
-            if (t != null) {
-                tip = t;
-            }
+            cell(g, r.status(), C_STATUS, C_FLEET - C_STATUS - 4, y, r.statusColor());
             return null;
         }
         List<Component> tip = new ArrayList<>();
@@ -272,7 +269,10 @@ public class AdmiralScreen extends Screen {
             cell(g, String.valueOf(r.level()), C_LV, C_HP - C_LV - 4, y, TEXT);
             cell(g, r.hp() + "/" + r.maxHp(), C_HP, C_WHERE - C_HP - 4, y, r.hp() < r.maxHp() * 0.3F ? 0xFFFF9040 : TEXT);
             cell(g, r.where(), C_WHERE, C_STATUS - C_WHERE - 4, y, DIM);
-            cell(g, r.status(), C_STATUS, C_FLEET - C_STATUS - 4, y, r.statusColor());
+            List<Component> t = supplyCell(g, r, left + C_STATUS, y, mouseX, mouseY);
+            if (t != null) {
+                tip = t;
+            }
             cell(g, r.fleet(), C_FLEET, W - C_FLEET - 8, y, "-".equals(r.fleet()) ? DIM : 0xFF8FB0FF);
             y += 12;
         }
