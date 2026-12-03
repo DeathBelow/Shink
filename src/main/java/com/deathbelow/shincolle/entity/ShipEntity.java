@@ -104,6 +104,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     /** Wild abyssals: size 0 normal, 1 large, 2 boss, 3 huge boss (original scale levels). */
     private static final EntityDataAccessor<Integer> DATA_SIZE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     /** Work task (ShipWork.TASK_*) and what's happening with it (ShipWork.STATE_*), for the Work tab. */
+    /** Supply state for the Admiral's Desk: 2 bits each (0 fine, 1 low, 2 out) for ammo, heavy ammo, grudge, mood. */
+    private static final EntityDataAccessor<Integer> DATA_SUPPLY = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TASK = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TASK_STATE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     /** Carriers: aircraft ready on deck (fighters, bombers). */
@@ -596,6 +598,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_CAMO, false);
         builder.define(DATA_SIZE, 0);
         builder.define(DATA_TASK, 0);
+        builder.define(DATA_SUPPLY, 0);
         builder.define(DATA_TASK_STATE, 0);
         builder.define(DATA_AFFECTION, 0);
         builder.define(DATA_MARRIED, false);
@@ -1576,7 +1579,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
             map.put(key, new com.deathbelow.shincolle.ShipRecord(getDisplayName().getString(),
                     EntityType.getKey(getType()).toString(), getShipLevel(), Math.round(getHealth()), Math.round(getMaxHealth()),
                     getBlockX(), getBlockY(), getBlockZ(), this.level().dimension().identifier().toString(),
-                    this.level().getGameTime(), status, getFleetName()));
+                    this.level().getGameTime(), status, getFleetName(), getSupplyFlags()));
         }
         owner.setData(com.deathbelow.shincolle.ModAttachments.SHIPS, java.util.Map.copyOf(map));
     }
@@ -2353,32 +2356,41 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
     }
 
-    // Supply warnings: 0 = fine, 1 = low, 2 = out. A message goes to the owner only when the level gets worse,
-    // and only when nothing in her cargo can restock it.
+    // Supply state per slot: 0 = fine, 1 = low, 2 = out (counting what her cargo can restock). Shown on the
+    // Admiral's Desk; no chat messages. She sighs (hurt sound) when one gets worse.
     private final int[] warned = new int[3];
 
+    public int getSupplyFlags() {
+        return this.entityData.get(DATA_SUPPLY);
+    }
+
     private void checkSupplyWarnings() {
-        warn(0, "ammo", usesLightGuns(), getAmmo(), SHOTS_PER_AMMO, ModItems.AMMO.get());
-        warn(1, "heavy_ammo", usesHeavyGuns(), getHeavyAmmo(), SHOTS_PER_HEAVY_AMMO, ModItems.HEAVY_AMMO.get());
-        warn(2, "fuel", true, getFuel(), 20 * 60, ModItems.GRUDGE.get());
+        if (!usesSupplies()) {
+            return;
+        }
+        int flags = warn(0, usesLightGuns(), getAmmo(), SHOTS_PER_AMMO, ModItems.AMMO.get())
+                | warn(1, usesHeavyGuns(), getHeavyAmmo(), SHOTS_PER_HEAVY_AMMO, ModItems.HEAVY_AMMO.get()) << 2
+                | warn(2, true, getFuel(), 20 * 60, ModItems.GRUDGE.get()) << 4;
+        int mood = getMoraleLevel();
+        flags |= (mood == 0 ? 2 : mood == 1 ? 1 : 0) << 6;
+        if (flags != getSupplyFlags()) {
+            this.entityData.set(DATA_SUPPLY, flags);
+        }
         if (getFuel() <= 0 && this.tickCount % 200 == 0) {
             emote(com.deathbelow.shincolle.ModParticles.DOTS, false); // exhausted
         }
     }
 
-    private void warn(int slot, String key, boolean inUse, int amount, int lowMark, net.minecraft.world.item.Item restock) {
+    private int warn(int slot, boolean inUse, int amount, int lowMark, net.minecraft.world.item.Item restock) {
         int level = !inUse ? 0 : amount <= 0 ? 2 : amount < lowMark ? 1 : 0;
         if (level > 0 && cargo.hasAnyMatching(st -> st.getItem() == restock)) {
             level = 0; // she will restock herself
         }
-        if (level > warned[slot] && this.getOwner() instanceof ServerPlayer owner) {
-            owner.sendSystemMessage(Component.translatable("message.shincolle." + (level == 2 ? "out_of_" : "low_") + key,
-                    this.getDisplayName()).withStyle(level == 2 ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.GOLD));
-            if (stats().voiced()) {
-                this.playSound(ModSounds.HURT.get(), 0.6F, 1.3F);
-            }
+        if (level > warned[slot] && this.isTame() && stats().voiced()) {
+            this.playSound(ModSounds.HURT.get(), 0.6F, 1.3F);
         }
         warned[slot] = level;
+        return level;
     }
 
     /** Admin refill (/shincolle ship ... refill): plenty of ammo and fuel, full morale. */

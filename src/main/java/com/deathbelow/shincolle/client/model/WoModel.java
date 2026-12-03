@@ -157,6 +157,6 @@ public class WoModel extends HumanoidShipModel {
         cloak3.xRot = -0.9425F;
         staffAt(1.309F, -0.5934F, -0.2094F, -0.3F, -1.5F, -1.7F);
         tentacles(0F, true);
-        return 0.41F;
+        return 1.242F; // her shoes on the ground (computed from the original model; 0.41 left her hovering)
     }
 }

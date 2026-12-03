@@ -73,7 +73,7 @@ Abyss Metal [x], Nugget, Ammo [x] (+ heavy [x]), Grudge [x], Instant Constructio
 - [~] Worldgen: polymetal ore [x] / seabed gravel [x], chest loot TODO
 - [~] Hostile ship spawning — wild Destroyer I-class on oceans (hostile, unclaimable, drops loot); more abyssal types TODO
 - [ ] Player capability "Teitoku" (admiral data, teams)
-- [~] Commands: /shincolle ship <targets> info|refill|heal|level|bond|owner|free, /shincolle clearwild
+- [x] Commands: /shincolle ship <targets> info|refill|heal|level|size|bond|owner|free, /shincolle clearwild, /shincolle spawnwild <type> [size]
 - [cut] Player skills / Metamorph (playing as a ship) — not wanted
 - [ ] ~20 custom particles (lasers, lightning, emotions, text, team markers…)
 - [x] Config options (spawnAbyssals, abyssalSpawnChance, abyssalMaxNearby, mobGrudgeChance, planeRecoverySeconds, fuelUse, buildTime, redeployCostsXp, bondMinutes, timekeeping)

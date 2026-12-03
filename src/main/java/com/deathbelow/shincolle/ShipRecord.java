@@ -12,7 +12,12 @@ import java.util.Map;
  * @param seen   game time of the last update
  */
 public record ShipRecord(String name, String type, int level, int hp, int maxHp, int x, int y, int z, String dim,
-                         long seen, String status, String fleet) {
+                         long seen, String status, String fleet, int supply) {
+    /** Supply flags, 2 bits each (0 fine, 1 low, 2 out): ammo, heavy ammo, grudge, mood (see ShipEntity#getSupplyFlags). */
+    public static int flag(int supply, int slot) {
+        return (supply >> (slot * 2)) & 3;
+    }
+
     public static final Codec<ShipRecord> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("name").forGetter(ShipRecord::name),
             Codec.STRING.fieldOf("type").forGetter(ShipRecord::type),
@@ -25,7 +30,8 @@ public record ShipRecord(String name, String type, int level, int hp, int maxHp,
             Codec.STRING.fieldOf("dim").forGetter(ShipRecord::dim),
             Codec.LONG.fieldOf("seen").forGetter(ShipRecord::seen),
             Codec.STRING.fieldOf("status").forGetter(ShipRecord::status),
-            Codec.STRING.fieldOf("fleet").forGetter(ShipRecord::fleet)
+            Codec.STRING.fieldOf("fleet").forGetter(ShipRecord::fleet),
+            Codec.INT.optionalFieldOf("supply", 0).forGetter(ShipRecord::supply)
     ).apply(i, ShipRecord::new));
 
     /** Ship UUID -> record. */

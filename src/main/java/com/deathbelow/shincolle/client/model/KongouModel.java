@@ -247,7 +247,6 @@ public class KongouModel extends HumanoidShipModel {
         legLeft2.xRot = 0F;
         rot(legRight, -0.2F, 0F, 0.1F);
         legRight2.xRot = 0F;
-        hideEquip = true;
         return 2.026F; // legs on the ground (her hair used to hold her up)
     }
 }

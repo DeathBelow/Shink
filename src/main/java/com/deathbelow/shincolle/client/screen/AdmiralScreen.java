@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -92,7 +93,7 @@ public class AdmiralScreen extends Screen {
         switch (tab) {
             case GUIDE -> guide(g);
             case RADAR -> radar(g, mouseX, mouseY);
-            default -> ships(g);
+            default -> ships(g, mouseX, mouseY);
         }
     }
 
@@ -159,7 +160,7 @@ public class AdmiralScreen extends Screen {
     private static final int C_NAME = 8, C_LV = 92, C_HP = 116, C_WHERE = 166, C_STATUS = 236, C_FLEET = 290;
 
     /** One row of the ship table: a ship nearby (live) or one remembered from the ship list. */
-    private record Row(String name, int level, int hp, int maxHp, String where, String status, int statusColor, String fleet) {}
+    private record Row(String name, int level, int hp, int maxHp, String where, String status, int statusColor, String fleet, int supply) {}
 
     private List<Row> rows(Player me) {
         List<Row> rows = new ArrayList<>();
@@ -167,8 +168,8 @@ public class AdmiralScreen extends Screen {
         for (ShipEntity s : nearbyShips(me, true)) {
             loaded.add(s.getUUID().toString());
             rows.add(new Row(s.getDisplayName().getString(), s.getShipLevel(), Math.round(s.getHealth()), Math.round(s.getMaxHealth()),
-                    s.getBlockX() + ", " + s.getBlockZ(), (int) Math.sqrt(s.distanceToSqr(me)) + "m", TEXT,
-                    s.inFleet() ? s.getFleetName() : "-"));
+                    s.getBlockX() + ", " + s.getBlockZ(), "", TEXT,
+                    s.inFleet() ? s.getFleetName() : "-", s.getSupplyFlags()));
         }
         String here = me.level().dimension().identifier().toString();
         long now = me.level().getGameTime();
@@ -187,17 +188,64 @@ public class AdmiralScreen extends Screen {
                 case "sunk" -> { status = Component.translatable("gui.shincolle.admiral.status.sunk").getString(); color = 0xFFFF6060; }
                 case "capsule" -> { status = Component.translatable("gui.shincolle.admiral.status.capsule").getString(); color = 0xFFC0A0FF; }
                 default -> {
-                    long min = Math.max(0, now - r.seen()) / 1200;
-                    status = Component.translatable("gui.shincolle.admiral.status.away", min).getString();
+                    status = "";
                     color = DIM;
                 }
             }
-            rows.add(new Row(r.name(), r.level(), r.hp(), r.maxHp(), where, status, color, r.fleet().isEmpty() ? "-" : r.fleet()));
+            rows.add(new Row(r.name(), r.level(), r.hp(), r.maxHp(), where, status, color, r.fleet().isEmpty() ? "-" : r.fleet(), r.supply()));
         }
         return rows;
     }
 
-    private void ships(GuiGraphicsExtractor g) {
+    private static final String[] SUPPLY_KEYS = {"ammo", "heavy_ammo", "fuel", "mood"};
+
+    private static ItemStack supplyIcon(int slot) {
+        return new ItemStack(switch (slot) {
+            case 0 -> com.deathbelow.shincolle.ModItems.AMMO.get();
+            case 1 -> com.deathbelow.shincolle.ModItems.HEAVY_AMMO.get();
+            case 2 -> com.deathbelow.shincolle.ModItems.GRUDGE.get();
+            default -> com.deathbelow.shincolle.ModItems.COMBAT_RATIONS.get(0).get();
+        });
+    }
+
+    /**
+     * Status cell: sunk / in capsule as text; otherwise one small icon per problem (ammo, heavy ammo, grudge, mood),
+     * with an orange bar under it when low and red when out, or a green tick when all is well. Returns the hover text.
+     */
+    private List<Component> supplyCell(GuiGraphicsExtractor g, Row r, int x, int y, int mouseX, int mouseY) {
+        if (!r.status().isEmpty()) {
+            List<Component> t = supplyCell(g, r, left + C_STATUS, y, mouseX, mouseY);
+            if (t != null) {
+                tip = t;
+            }
+            return null;
+        }
+        List<Component> tip = new ArrayList<>();
+        int ix = x;
+        for (int slot = 0; slot < 4; slot++) {
+            int lv = com.deathbelow.shincolle.ShipRecord.flag(r.supply(), slot);
+            if (lv == 0) {
+                continue;
+            }
+            g.pose().pushMatrix();
+            g.pose().translate(ix, y - 1);
+            g.pose().scale(0.625F, 0.625F);
+            g.item(supplyIcon(slot), 0, 0);
+            g.pose().popMatrix();
+            g.fill(ix, y + 9, ix + 10, y + 10, lv == 2 ? 0xFFFF4040 : 0xFFFFA030);
+            tip.add(Component.translatable("gui.shincolle.admiral.supply." + (lv == 2 ? "out." : "low.") + SUPPLY_KEYS[slot])
+                    .withStyle(lv == 2 ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.GOLD));
+            ix += 12;
+        }
+        if (tip.isEmpty()) {
+            g.text(font, "\u2714", x + 1, y, 0xFF60D060, false);
+            return null;
+        }
+        boolean hover = mouseX >= x && mouseX < x + 50 && mouseY >= y - 2 && mouseY < y + 10;
+        return hover ? tip : null;
+    }
+
+    private void ships(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         Player me = Minecraft.getInstance().player;
         if (me == null) {
             return;
@@ -214,6 +262,7 @@ public class AdmiralScreen extends Screen {
         g.fill(left + 4, hy + 10, left + W - 4, hy + 11, FRAME);
         scroll = Mth.clamp(scroll, 0, Math.max(0, list.size() - SHIP_ROWS));
         int y = hy + 14;
+        List<Component> tip = null;
         for (int i = scroll; i < list.size() && i < scroll + SHIP_ROWS; i++) {
             Row r = list.get(i);
             if ((i & 1) == 0) {
@@ -226,6 +275,9 @@ public class AdmiralScreen extends Screen {
             cell(g, r.status(), C_STATUS, C_FLEET - C_STATUS - 4, y, r.statusColor());
             cell(g, r.fleet(), C_FLEET, W - C_FLEET - 8, y, "-".equals(r.fleet()) ? DIM : 0xFF8FB0FF);
             y += 12;
+        }
+        if (tip != null) {
+            g.setTooltipForNextFrame(font, tip.stream().map(Component::getVisualOrderText).toList(), mouseX, mouseY);
         }
         if (list.isEmpty()) {
             g.text(font, Component.translatable("gui.shincolle.admiral.ships.none"), left + 10, y, DIM, false);

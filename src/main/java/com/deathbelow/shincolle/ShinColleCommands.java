@@ -22,6 +22,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <pre>
  * /shincolle ship &lt;targets&gt; info | refill | heal | level &lt;n&gt; | size &lt;0-3&gt; | bond &lt;n&gt; | owner &lt;player&gt; | free
  * /shincolle clearwild [radius]
+ * /shincolle spawnwild &lt;ship type&gt; [size 0-3]   (a hostile abyssal at your position; size 2-3 are bosses)
  * </pre>
  */
 public final class ShinColleCommands {
@@ -54,10 +55,41 @@ public final class ShinColleCommands {
                                     s.setTame(false, true);
                                     s.setOwner(null);
                                 })))))
+                .then(Commands.literal("spawnwild")
+                        .then(Commands.argument("type", net.minecraft.commands.arguments.IdentifierArgument.id())
+                                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(
+                                        net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.keySet().stream()
+                                                .filter(k -> k.getNamespace().equals(ShinColle.MOD_ID)), b))
+                                .executes(c -> spawnWild(c, -1))
+                                .then(Commands.argument("size", IntegerArgumentType.integer(0, 3))
+                                        .executes(c -> spawnWild(c, IntegerArgumentType.getInteger(c, "size"))))))
                 .then(Commands.literal("clearwild")
                         .executes(c -> clearWild(c, 64))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 512))
                                 .executes(c -> clearWild(c, IntegerArgumentType.getInteger(c, "radius"))))));
+    }
+
+    private static int spawnWild(CommandContext<CommandSourceStack> c, int size) {
+        net.minecraft.resources.Identifier id = net.minecraft.commands.arguments.IdentifierArgument.getId(c, "type");
+        net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+        var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(id);
+        Entity e = type.isPresent() ? type.get().create(level, net.minecraft.world.entity.EntitySpawnReason.NATURAL) : null;
+        if (!(e instanceof ShipEntity ship)) {
+            if (e != null) {
+                e.discard();
+            }
+            c.getSource().sendFailure(Component.translatable("commands.shincolle.not_a_ship", id.toString()));
+            return 0;
+        }
+        net.minecraft.world.phys.Vec3 at = c.getSource().getPosition();
+        ship.snapTo(at.x, at.y, at.z, c.getSource().getRotation().y, 0F);
+        ship.finalizeSpawn(level, level.getCurrentDifficultyAt(ship.blockPosition()), net.minecraft.world.entity.EntitySpawnReason.NATURAL, null);
+        if (size >= 0) {
+            ship.setSize(size);
+        }
+        level.addFreshEntity(ship);
+        c.getSource().sendSuccess(() -> Component.translatable("commands.shincolle.spawned", ship.getDisplayName(), ship.getSize()), true);
+        return 1;
     }
 
     private static int each(CommandContext<CommandSourceStack> c, Consumer<ShipEntity> action) throws CommandSyntaxException {
