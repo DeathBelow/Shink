@@ -2616,7 +2616,6 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         }
     }
 
-    @Override
     /**
      * Voice lines go through one "radio": while one ship is talking (about 3 seconds), others nearby stay quiet,
      * so loading a world or a fleet's reactions don't come out as a chorus.
