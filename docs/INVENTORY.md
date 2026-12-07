@@ -52,7 +52,9 @@ Done so far: Akatsuki, Hibiki, Ikazuchi, Inazuma, Kongou; abyssal Destroyers I, 
 - [~] Custom pathfinding — walk on water surface done; air movement TODO
 - [x] Marriage ring (needs 100% bond), repair (bucket, Repair Goddess), modernization kit, combat rations / food
 - [cut] Chunk loading by ships (ships are remembered with coordinates instead)
-- [x] Work tasks (Work tab: tool + fuel slots): mining, fishing, cooking at a linked furnace, crafting into a linked chest (Recipe Paper)
+- [x] Work areas: Operations Table inside a Frame outline (4×4 to 48×48 inside, pillar sets height); fleet assigned with the scepter;
+      jobs Quarry (3-block layers, wall staircase, stops at fluids), Logging, Farming, Fishing, Kitchen, Workshop, Ranching, Port;
+      cranes in the outline join with tags (Name Tag) and are controlled from the table; ships unload / resupply / load at them
 - [x] Timekeeping voice lines (hourly; one ship, once per hour change, never with time stopped)
 - [x] Ship Capsule (store ship as item), spawn eggs, Kaitai Hammer (dismantle)
 

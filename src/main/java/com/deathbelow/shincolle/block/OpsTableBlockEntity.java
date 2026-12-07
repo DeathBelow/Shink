@@ -319,6 +319,9 @@ public class OpsTableBlockEntity extends BlockEntity implements MenuProvider {
                 areaState = AREA_NO_FRAMES;
             }
         } else {
+            if (areaState != AREA_OK || minX != found[0] || maxX != found[1] || minZ != found[4] || maxZ != found[5] || ringY != found[2]) {
+                quarryLayer = 0; // a new outline: the quarry starts over from the top (finished layers are skipped quickly)
+            }
             areaState = AREA_OK;
             minX = found[0];
             maxX = found[1];

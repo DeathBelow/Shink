@@ -368,7 +368,12 @@ public final class SiteWork {
             ServerLevel level = level();
             int x0 = site.minX() + 1, x1 = site.maxX() - 1, z0 = site.minZ() + 1, z1 = site.maxZ() - 1;
             int top = site.ringY() - 1;
-            List<int[]> ring = perimeter(x0, x1, z0, z1);
+            List<int[]> ringList = perimeter(x0, x1, z0, z1);
+            Map<Long, Integer> ring = new HashMap<>();
+            for (int i = 0; i < ringList.size(); i++) {
+                ring.put(((long) ringList.get(i)[0] << 32) ^ (ringList.get(i)[1] & 0xFFFFFFFFL), i);
+            }
+            int n = ringList.size();
             ItemStack tool = ship.getWork().getItem(0);
             BlockPos under = ship.blockPosition().below();
             for (int tries = 0; tries < 3; tries++) {
@@ -388,7 +393,7 @@ public final class SiteWork {
                             if (s.isAir() || s.getCollisionShape(level, p).isEmpty() && s.getFluidState().isEmpty()) {
                                 continue;
                             }
-                            if (isStep(ring, x, y, z, top) || s.getDestroySpeed(level, p) < 0 || s.hasBlockEntity()) {
+                            if (isStep(ring, n, x, y, z, top) || s.getDestroySpeed(level, p) < 0 || s.hasBlockEntity()) {
                                 continue;
                             }
                             if (!s.getFluidState().isEmpty() || nextToFluid(level, p)) {
@@ -437,16 +442,13 @@ public final class SiteWork {
         }
 
         /** Step i of the staircase sits at ring[i % n], i blocks below the ground. */
-        private static boolean isStep(List<int[]> ring, int x, int y, int z, int top) {
-            int n = ring.size();
-            for (int i = 0; i < n; i++) {
-                int[] c = ring.get(i);
-                if (c[0] == x && c[1] == z) {
-                    int depth = top - y - i;
-                    return depth >= 0 && depth % n == 0;
-                }
+        private static boolean isStep(Map<Long, Integer> ring, int n, int x, int y, int z, int top) {
+            Integer i = ring.get(((long) x << 32) ^ (z & 0xFFFFFFFFL));
+            if (i == null) {
+                return false;
             }
-            return false;
+            int depth = top - y - i;
+            return depth >= 0 && depth % n == 0;
         }
 
         private static boolean nextToFluid(ServerLevel level, BlockPos p) {
