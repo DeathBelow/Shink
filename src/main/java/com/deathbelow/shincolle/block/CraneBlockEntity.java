@@ -42,6 +42,49 @@ public class CraneBlockEntity extends BlockEntity {
         return mode;
     }
 
+    /** Name from a Name Tag (shown on the Operations Table), or empty. */
+    private String tag = "";
+
+    public String getTag() {
+        return tag;
+    }
+
+    public void setTag(String t) {
+        tag = t.length() > 16 ? t.substring(0, 16) : t;
+        setChanged();
+    }
+
+    public UUID owner() {
+        return owner;
+    }
+
+    public void setMode(int m) {
+        mode = Math.floorMod(m, 3);
+        setChanged();
+    }
+
+    public Container chest(Level level) {
+        return findChest(level);
+    }
+
+    /** The chest it works with (linked or touching), or null. */
+    public BlockPos chestPos(Level level) {
+        if (chest != null && level.getBlockEntity(chest) instanceof Container) {
+            return chest;
+        }
+        for (Direction d : Direction.values()) {
+            if (level.getBlockEntity(worldPosition.relative(d)) instanceof Container c && !(c instanceof CraneBlockEntity)) {
+                return worldPosition.relative(d);
+            }
+        }
+        return null;
+    }
+
+    /** The space where it serves ships: 4 blocks around, from 1 above down to 6 below. */
+    public AABB serviceArea() {
+        return new AABB(worldPosition).inflate(4, 1, 4).expandTowards(0, -5, 0);
+    }
+
     public int cycleMode() {
         mode = (mode + 1) % 3;
         setChanged();
@@ -85,7 +128,7 @@ public class CraneBlockEntity extends BlockEntity {
         if (chest == null) {
             return;
         }
-        AABB area = new AABB(pos).inflate(4, 1, 4).expandTowards(0, -5, 0);
+        AABB area = be.serviceArea();
         List<ShipEntity> ships = level.getEntitiesOfClass(ShipEntity.class, area,
                 s -> s.isAlive() && s.getOwnerReference() != null && be.owner.equals(s.getOwnerReference().getUUID()));
         if (ships.isEmpty()) {
@@ -204,6 +247,7 @@ public class CraneBlockEntity extends BlockEntity {
     protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
         out.putInt("Mode", mode);
+        out.putString("Tag", tag);
         if (owner != null) {
             out.putString("Owner", owner.toString());
         }
@@ -218,6 +262,7 @@ public class CraneBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
         mode = in.getIntOr("Mode", UNLOAD);
+        tag = in.getStringOr("Tag", "");
         String o = in.getStringOr("Owner", "");
         owner = o.isEmpty() ? null : UUID.fromString(o);
         chest = in.getInt("ChestY").isPresent()

@@ -19,5 +19,8 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<LargeShipyardMenu>> LARGE_SHIPYARD =
             MENUS.register("large_shipyard", () -> IMenuTypeExtension.create((id, inv, buf) -> new LargeShipyardMenu(id, inv)));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<OpsTableMenu>> OPS_TABLE =
+            MENUS.register("ops_table", () -> IMenuTypeExtension.create(OpsTableMenu::fromNetwork));
+
     private ModMenus() {}
 }

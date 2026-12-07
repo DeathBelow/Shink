@@ -71,6 +71,11 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> FRAME = BLOCKS.registerSimpleBlock("frame",
             p -> p.mapColor(MapColor.METAL).strength(0.1F).noCollision().noOcclusion().sound(SoundType.METAL));
 
+    /** Operations Table: runs a Frame-outlined work area. */
+    public static final DeferredBlock<OpsTableBlock> OPS_TABLE = BLOCKS.registerBlock("ops_table", OpsTableBlock::new,
+            p -> p.mapColor(MapColor.METAL).strength(3.0F).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OpsTableBlockEntity>> OPS_TABLE_BE =
+            BLOCK_ENTITIES.register("ops_table", () -> new BlockEntityType<>(OpsTableBlockEntity::new, OPS_TABLE.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CraneBlockEntity>> CRANE_BE =
             BLOCK_ENTITIES.register("crane", () -> new BlockEntityType<>(CraneBlockEntity::new, CRANE.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WaypointBlockEntity>> WAYPOINT_BE =

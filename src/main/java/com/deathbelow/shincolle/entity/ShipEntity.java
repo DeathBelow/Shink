@@ -103,11 +103,12 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     private static final EntityDataAccessor<Boolean> DATA_CAMO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     /** Wild abyssals: size 0 normal, 1 large, 2 boss, 3 huge boss (original scale levels). */
     private static final EntityDataAccessor<Integer> DATA_SIZE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
-    /** Work task (ShipWork.TASK_*) and what's happening with it (ShipWork.STATE_*), for the Work tab. */
+    /** Work-area job (SiteWork.JOB_*) and her status (SiteWork.ST_*), for her screen and the Operations Table. */
     /** Supply state for the Admiral's Desk: 2 bits each (0 fine, 1 low, 2 out) for ammo, heavy ammo, grudge, mood. */
     private static final EntityDataAccessor<Integer> DATA_SUPPLY = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TASK = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TASK_STATE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DATA_SITE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
     /** Carriers: aircraft ready on deck (fighters, bombers). */
     private static final EntityDataAccessor<Integer> DATA_AIR_F = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_AIR_B = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
@@ -167,10 +168,58 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         return this.entityData.get(DATA_TASK);
     }
 
-    public void cycleTask() {
-        this.entityData.set(DATA_TASK, (getTask() + 1) % ShipWork.TASKS);
-        this.entityData.set(DATA_TASK_STATE, 0);
-        this.workTimer = 20;
+    // ---- work area (Operations Table) ----
+
+    private com.deathbelow.shincolle.block.OpsTableBlockEntity siteCache;
+    private int siteCheck;
+
+    /** The Operations Table whose area she works in (server; rechecked every 2 seconds), or null. */
+    public com.deathbelow.shincolle.block.OpsTableBlockEntity site() {
+        if (this.level().isClientSide()) {
+            return null;
+        }
+        if (this.tickCount >= siteCheck || (siteCache != null && siteCache.isRemoved())) {
+            siteCheck = this.tickCount + 40;
+            siteCache = isTame() ? com.deathbelow.shincolle.block.OpsTableBlockEntity.find(this) : null;
+            int job = siteCache == null ? 0 : siteCache.getJob();
+            if (job != getTask()) {
+                this.entityData.set(DATA_TASK, job);
+            }
+            String name = siteCache == null ? "" : (siteCache.getName().isEmpty() ? "-" : siteCache.getName());
+            if (!name.equals(this.entityData.get(DATA_SITE))) {
+                this.entityData.set(DATA_SITE, name);
+            }
+        }
+        return siteCache != null && siteCache.areaValid() ? siteCache : null;
+    }
+
+    public boolean hasSite() {
+        return site() != null;
+    }
+
+    /** Name of her work area ("" = none, "-" = unnamed), for her screen. */
+    public String getSiteName() {
+        return this.entityData.get(DATA_SITE);
+    }
+
+    /** Status when she isn't actively working (the work goal sets the rest). */
+    private void updateWorkState() {
+        com.deathbelow.shincolle.block.OpsTableBlockEntity t = site();
+        int st = getTaskState();
+        if (t == null) {
+            st = SiteWork.ST_NO_SITE;
+        } else if (!hasFuel()) {
+            st = SiteWork.ST_NO_FUEL;
+        } else if (getTarget() != null) {
+            st = SiteWork.ST_BUSY;
+        } else if (isOrderedToSit()) {
+            st = SiteWork.ST_IDLE;
+        } else if (st == SiteWork.ST_NO_SITE || st == SiteWork.ST_NO_FUEL || st == SiteWork.ST_BUSY) {
+            st = SiteWork.ST_IDLE;
+        }
+        if (st != getTaskState()) {
+            setTaskState(st);
+        }
     }
 
     public int getTaskState() {
@@ -600,7 +649,8 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         builder.define(DATA_SIZE, 0);
         builder.define(DATA_TASK, 0);
         builder.define(DATA_SUPPLY, 0);
-        builder.define(DATA_TASK_STATE, 0);
+        builder.define(DATA_TASK_STATE, SiteWork.ST_NO_SITE);
+        builder.define(DATA_SITE, "");
         builder.define(DATA_AFFECTION, 0);
         builder.define(DATA_MARRIED, false);
         builder.define(DATA_BONUS, 0);
@@ -758,7 +808,6 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         ContainerHelper.saveAllItems(out.child("ShipCargo"), cargo.getItems());
         ContainerHelper.saveAllItems(out.child("ShipEquip"), equipment.getItems());
         ContainerHelper.saveAllItems(out.child("ShipWork"), work.getItems());
-        out.putInt("ShipTask", getTask());
     }
 
     @Override
@@ -817,7 +866,6 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         in.child("ShipCargo").ifPresent(c -> ContainerHelper.loadAllItems(c, cargo.getItems()));
         in.child("ShipEquip").ifPresent(c -> ContainerHelper.loadAllItems(c, equipment.getItems()));
         in.child("ShipWork").ifPresent(c -> ContainerHelper.loadAllItems(c, work.getItems()));
-        this.entityData.set(DATA_TASK, Math.floorMod(in.getIntOr("ShipTask", 0), ShipWork.TASKS));
         updateEquipment();
     }
 
@@ -842,14 +890,14 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
         this.goalSelector.addGoal(2, new ShipGoals.Flee(this));
         this.goalSelector.addGoal(3, new ShipGoals.RangedAttack(this, false));
         this.goalSelector.addGoal(3, new ShipGoals.RangedAttack(this, true)); // sitting: fire without moving
-        this.goalSelector.addGoal(3, new ShipWork.MineGoal(this));
+        this.goalSelector.addGoal(3, new SiteWork.Goal(this));
         this.goalSelector.addGoal(4, new ShipGoals.Follow(this));
         this.goalSelector.addGoal(5, new ShipGoals.Pickup(this));
         this.goalSelector.addGoal(6, new ShipGoals.SmallTalk(this));
         this.goalSelector.addGoal(6, new RandomStrollGoal(this, 0.8) {
             @Override
             public boolean canUse() {
-                return !inFormation() && super.canUse(); // ships in formation keep their place
+                return !inFormation() && !hasSite() && super.canUse(); // ships in formation or at work keep their place
             }
         });
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -1473,7 +1521,9 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         // Pumps Station: faster with level and with more pumps (every 40 ticks at Lv 1, 10 at Lv 150).
-        ShipWork.tick(this, level);
+        if (this.tickCount % 20 == 0) {
+            updateWorkState();
+        }
         if (pumps > 0 && this.isTame() && this.tickCount % Math.max(5, (40 - getShipLevel() / 5) / pumps) == 0) {
             pump(level);
         }
@@ -2184,7 +2234,7 @@ public abstract class ShipEntity extends TamableAnimal implements RangedAttackMo
 
     /** Guarding at a Waypoint: when she reaches her place, move on to the waypoint it leads to. */
     private void followPatrol() {
-        if (patrolLeader() != null) {
+        if (patrolLeader() != null || hasSite()) {
             return; // the leader decides when the fleet moves on
         }
         if (guardPos == null || !(this.level().getBlockEntity(guardPos) instanceof com.deathbelow.shincolle.block.WaypointBlockEntity wp)

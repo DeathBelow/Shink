@@ -41,6 +41,25 @@ public class CraneBlock extends BaseEntityBlock implements TargetWrenchItem.Link
         }
     }
 
+    /** A Name Tag on the crane names it (its tag on the Operations Table). */
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                          net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!stack.is(net.minecraft.world.item.Items.NAME_TAG) || stack.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME) == null) {
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        }
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CraneBlockEntity crane) {
+            crane.setTag(stack.getHoverName().getString());
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
+            if (player instanceof ServerPlayer sp) {
+                sp.sendSystemMessage(Component.translatable("message.shincolle.crane.named", crane.getTag()), true);
+            }
+        }
+        return InteractionResult.SUCCESS;
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CraneBlockEntity crane) {

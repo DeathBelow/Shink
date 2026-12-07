@@ -26,7 +26,6 @@ public class ShipMenu extends AbstractContainerMenu {
     public static final int BUTTON_HEAVY = 6;
     public static final int BUTTON_TURRET = 7;
     public static final int BUTTON_LEAVE_FLEET = 8;
-    public static final int BUTTON_TASK = 9;
     /** Work slots show only on the Work tab (the client screen flips this; the server keeps them on). */
     public boolean workSlotsActive = true;
     public static final int WORK_X = 179, WORK_Y = 151;
@@ -123,7 +122,6 @@ public class ShipMenu extends AbstractContainerMenu {
             case BUTTON_HEAVY -> ship.setUseHeavyGuns(!ship.usesHeavyGuns());
             case BUTTON_TURRET -> ship.setTurretMode(!ship.isTurretMode());
             case BUTTON_LEAVE_FLEET -> ship.leaveFleet();
-            case BUTTON_TASK -> ship.cycleTask();
             default -> { return false; }
         }
         return true;

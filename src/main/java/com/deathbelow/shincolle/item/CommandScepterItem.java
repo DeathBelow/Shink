@@ -251,6 +251,18 @@ public class CommandScepterItem extends Item {
             return InteractionResult.SUCCESS;
         }
         ItemStack stack = player.getItemInHand(ctx.getHand());
+        if (level.getBlockEntity(ctx.getClickedPos()) instanceof com.deathbelow.shincolle.block.OpsTableBlockEntity table) {
+            // Operations Table: put this fleet to work in its area (again: call it back).
+            if (table.getOwner() != null && !table.getOwner().equals(player.getUUID())) {
+                say(player, Component.translatable("message.shincolle.ops.not_yours"));
+                return InteractionResult.FAIL;
+            }
+            members(level, player, stack);
+            boolean on = table.assignFleet(fleetId(stack), fleetName(stack), fleet(stack), names(stack));
+            say(player, Component.translatable(on ? "message.shincolle.ops.assigned" : "message.shincolle.ops.released", fleetName(stack),
+                    table.getDisplayName()));
+            return InteractionResult.SUCCESS_SERVER;
+        }
         if (player.isShiftKeyDown()) {
             cycleFormation(level, player, stack);
             return InteractionResult.SUCCESS_SERVER;

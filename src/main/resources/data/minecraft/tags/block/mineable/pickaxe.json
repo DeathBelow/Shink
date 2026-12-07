@@ -10,6 +10,7 @@
     "shincolle:vol_core",
     "shincolle:vol_block",
     "shincolle:heavy_grudge_deco",
-    "shincolle:frame"
+    "shincolle:frame",
+    "shincolle:ops_table"
   ]
 }

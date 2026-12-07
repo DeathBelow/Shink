@@ -36,6 +36,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> HEAVY_GRUDGE_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.HEAVY_GRUDGE_BLOCK);
     public static final DeferredItem<BlockItem> CRANE = ITEMS.registerSimpleBlockItem(ModBlocks.CRANE);
     public static final DeferredItem<BlockItem> ADMIRAL_DESK = ITEMS.registerSimpleBlockItem(ModBlocks.ADMIRAL_DESK);
+    public static final DeferredItem<BlockItem> OPS_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.OPS_TABLE);
     public static final DeferredItem<BlockItem> WAYPOINT = ITEMS.registerSimpleBlockItem(ModBlocks.WAYPOINT);
     public static final DeferredItem<BlockItem> VOL_CORE = ITEMS.registerSimpleBlockItem(ModBlocks.VOL_CORE);
     public static final DeferredItem<BlockItem> VOL_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.VOL_BLOCK);

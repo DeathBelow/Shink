@@ -34,8 +34,8 @@ public final class ShipGoals {
         @Override
         public boolean canUse() {
             LivingEntity o = ship.getOwner();
-            if (o == null || o.isSpectator() || ship.isOrderedToSit() || ship.unableToMoveToOwner()) {
-                return false;
+            if (o == null || o.isSpectator() || ship.isOrderedToSit() || ship.unableToMoveToOwner() || ship.hasSite()) {
+                return false; // at work: the work area keeps her
             }
             double d = distSqr();
             if (d < 0) {
@@ -53,7 +53,7 @@ public final class ShipGoals {
 
         @Override
         public boolean canContinueToUse() {
-            if (ship.isOrderedToSit() || ship.getOwner() == null) {
+            if (ship.isOrderedToSit() || ship.getOwner() == null || ship.hasSite()) {
                 return false;
             }
             double d = distSqr();
@@ -450,7 +450,7 @@ public final class ShipGoals {
 
         static boolean idle(ShipEntity s) {
             return s.isAlive() && s.isTame() && s.hasFuel() && s.getTarget() == null && s.getViewer() == null
-                    && !(s.getTask() != ShipWork.TASK_NONE && s.getTaskState() == ShipWork.STATE_WORKING)
+                    && SiteWork.stateKind(s.getTaskState()) != 1
                     && s.chatPartner == null && !s.followsLeader();
         }
 

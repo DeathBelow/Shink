@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "m": "minecraft:map",
+    "c": "minecraft:cartography_table",
+    "p": "shincolle:polymetal_block",
+    "f": "shincolle:frame"
+  },
+  "pattern": [
+    "fmf",
+    "pcp",
+    "f f"
+  ],
+  "result": {
+    "id": "shincolle:ops_table",
+    "count": 1
+  }
+}
